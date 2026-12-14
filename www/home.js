@@ -694,7 +694,36 @@
     if (this.profile) g.appendChild(btn('mw-btn danger', '🗑 ' + T('حذف سجل المسائل لهذا الملف الشخصي', "Clear this profile's history", "Effacer l'historique de ce profil", "Borrar el historial de este perfil", "Apagar o histórico deste perfil"), gate(() => { localStorage.removeItem('mwk.hist.' + this.profile.id); this.toast(T('تم الحذف ✓', 'Cleared ✓', 'Effacé ✓', 'Borrado ✓', 'Apagado ✓')); })));
     { let armed = false; const ew = btn('mw-btn danger', '', () => { if (!armed) return App.openGate(() => { armed = true; ew.textContent = '⚠ ' + T('اضغط مرة أخرى للتأكيد: سيُحذف كل شيء', 'Tap again to confirm: everything will be erased', 'Touche encore pour confirmer : tout sera effacé', 'Toca otra vez para confirmar: se borrará todo', 'Toca novamente para confirmar: tudo será apagado'); }); Object.keys(localStorage).filter(k => k.indexOf('mwk.') === 0 && k !== 'mwk.wipe').forEach(k => localStorage.removeItem(k)); location.reload(); }); ew.textContent = '🧹 ' + T('احذف كل البيانات وابدأ من جديد', 'Erase all data and start again', 'Tout effacer et recommencer', 'Borrar todos los datos y empezar de cero', 'Apagar todos os dados e começar de novo'); g.appendChild(ew); }
     g = group(T('عن التطبيق', 'About', 'À propos', 'Acerca de', 'Sobre'));
-    g.appendChild(el('p', 'mw-about', T('MathSphere · الإصدار 1.9 (معاينة)\nكل البيانات على الجهاز فقط، ولا إعلانات للأطفال.', 'MathSphere · version 1.9 (preview)\nAll data stays on the device. No ads for children.', 'MathSphere · version 1.9 (aperçu)\nToutes les données restent sur l\'appareil. Pas de publicité pour les enfants.', 'MathSphere · versión 1.9 (vista previa)\nTodos los datos se quedan en el dispositivo. Sin anuncios para niños.', 'MathSphere · versão 1.9 (pré-visualização)\nTodos os dados ficam no dispositivo. Sem anúncios para crianças.')));
+    { // version + live updates (APK): app version, content version, check button and its status
+      const A = window.AndroidApp, has = !!(A && A.updateStatus);
+      const ver = el('div', 'mw-ver');
+      const line = (k, v) => { const r = el('div', 'mw-ver-r'); r.append(el('span', '', k), el('b', '', v)); r.querySelector('b').dir = 'ltr'; ver.appendChild(r); };
+      let appV = '', webV = ''; try { appV = A ? A.version() : ''; webV = A && A.webVersion ? String(A.webVersion()) : ''; } catch (e) {}
+      const vs = Array.from(document.scripts).map(x => (x.src.match(/[?&]v=(\d+)/) || [])[1]).find(Boolean) || '';
+      line(T('إصدار التطبيق', 'App version', 'Version de l’application', 'Versión de la aplicación', 'Versão da aplicação'), appV || '—');
+      line(T('إصدار المحتوى', 'Content version', 'Version du contenu', 'Versión del contenido', 'Versão do conteúdo'), webV || vs || '—');
+      g.appendChild(ver);
+      if (has) {
+        const st = el('p', 'mw-upd-st'); const go = btn('mw-btn', '🔄 ' + T('التحقق من التحديثات', 'Check for updates', 'Rechercher des mises à jour', 'Buscar actualizaciones', 'Procurar atualizações'), () => { try { A.checkUpdate(); } catch (e) {} paint(); });
+        const now = btn('mw-btn gold', '✨ ' + T('تحديث الآن', 'Update now', 'Mettre à jour', 'Actualizar', 'Atualizar'), () => { try { A.applyUpdate(); } catch (e) {} }); now.style.display = 'none';
+        const inst = btn('mw-btn gold', '⬇ ' + T('تنزيل النسخة الجديدة وتثبيتها', 'Download and install the new version', 'Télécharger et installer la nouvelle version', 'Descargar e instalar la nueva versión', 'Transferir e instalar a nova versão'), () => { try { A.installUpdate(); } catch (e) {} }); inst.style.display = 'none';
+        const paint = () => {
+          if (!st.isConnected && st._t) { clearInterval(st._t); return; }
+          let s = ''; try { s = A.updateStatus() || ''; } catch (e) {}
+          const [k, v] = [s.split(':')[0], s.slice(s.indexOf(':') + 1)];
+          st.textContent = k === 'checking' ? T('جارٍ البحث عن تحديث…', 'Checking for updates…', 'Recherche…', 'Buscando…', 'A procurar…')
+            : k === 'down' ? T('جارٍ تنزيل التحديث… ', 'Downloading the update… ', 'Téléchargement… ', 'Descargando… ', 'A transferir… ') + v
+            : k === 'ready' ? T('التحديث جاهز (المحتوى ' + v + ')', 'Update ready (content ' + v + ')', 'Mise à jour prête (' + v + ')', 'Actualización lista (' + v + ')', 'Atualização pronta (' + v + ')')
+            : k === 'apk' ? T('توجد نسخة جديدة من التطبيق: ' + v, 'A new app version is available: ' + v, 'Nouvelle version : ' + v, 'Nueva versión: ' + v, 'Nova versão: ' + v)
+            : k === 'latest' ? '✓ ' + T('لديك أحدث نسخة', 'You have the latest version', 'Vous avez la dernière version', 'Tienes la última versión', 'Tens a versão mais recente')
+            : k === 'error' ? T('تعذّر الاتصال بخادم التحديثات: ', 'Could not reach the update server: ', 'Serveur de mises à jour injoignable : ', 'No se pudo contactar con el servidor: ', 'Não foi possível contactar o servidor: ') + v
+            : '';
+          now.style.display = k === 'ready' ? '' : 'none'; inst.style.display = k === 'apk' ? '' : 'none';
+        };
+        g.append(go, st, now, inst); paint(); st._t = setInterval(paint, 800);
+      }
+    }
+    g.appendChild(el('p', 'mw-about', T('MathSphere\nكل البيانات على الجهاز فقط، ولا إعلانات للأطفال.', 'MathSphere\nAll data stays on the device. No ads for children.', 'MathSphere\nToutes les données restent sur l\'appareil. Pas de publicité pour les enfants.', 'MathSphere\nTodos los datos se quedan en el dispositivo. Sin anuncios para niños.', 'MathSphere\nTodos os dados ficam no dispositivo. Sem anúncios para crianças.')));
     this.show('settings');
   };
 
