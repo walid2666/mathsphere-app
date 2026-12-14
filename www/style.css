@@ -1273,9 +1273,9 @@ body[data-theme=light] .ms-src-card:not(.main){color:#f3eee4}
 .sv-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:99999;background:#14171e;color:#f1e6cc;border:1px solid #d9b46a;border-radius:12px;padding:10px 16px;max-width:86vw;font-size:14px;text-align:center}
 /* big writing area, blank page on open (Walid 2026-12-14) */
 .sv-in{align-items:stretch}
-textarea.sv-input{height:auto;min-height:132px;padding:14px 16px;font-size:26px;line-height:1.35;resize:none;overflow-y:auto;font-family:inherit}
+textarea.sv-input{height:auto;min-height:64px;max-height:120px;padding:10px 14px;font-size:22px;line-height:1.35;resize:none;overflow-y:auto;font-family:inherit}
 textarea.sv-input:placeholder-shown{font-size:18px}
-.sv-in .sv-go{height:auto;min-height:132px}
+.sv-in .sv-go{height:auto;min-height:64px}
 .sv-blank{min-height:38vh}
 /* maths keypad or phone keyboard (Walid 2026-12-14) */
 .sv-kbsw{display:flex;gap:8px;margin:4px 12px 4px;flex-shrink:0}
@@ -1295,3 +1295,15 @@ body[data-theme=light] .sv-kbsw-b{color:#1b2433}
 .mw-ver-r span{opacity:.8}.mw-ver-r b{color:#d9b46a;font-size:1.05em}
 .mw-upd-st{margin:6px 2px 8px;min-height:1.2em;font-size:.95em;color:#e9dcbc}
 .mw-btn.gold{background:linear-gradient(180deg,#e7c987,#c79c4d);color:#1a1408;border-color:transparent}
+
+/* empty page: the writing box fills the screen (Walid 2026-12-14) */
+#screen-solver.sv-empty{display:flex;flex-direction:column}
+#screen-solver.sv-empty .sv-in{flex:1 1 auto;min-height:150px}
+#screen-solver.sv-empty textarea.sv-input{min-height:0;max-height:none;height:auto;font-size:28px;padding:16px 18px}
+#screen-solver.sv-empty .sv-out{flex:0 0 0;min-height:0;padding:0;overflow:hidden}
+#screen-solver.sv-empty .sv-blank{min-height:0}
+#screen-solver.sv-empty .sv-in .sv-go{align-self:flex-end;min-height:64px;height:64px}
+/* with a solution on screen: keyboard choice and the 5-language row step aside so the paper gets the room */
+#screen-solver:not(.sv-empty) .sv-kbsw{display:none}
+#screen-solver:not(.sv-empty) .sv-in:focus-within + .sv-kbsw{display:flex}
+#screen-solver:not(.sv-empty) .sv-opts .sv-seg:nth-child(2){display:none}
