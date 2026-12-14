@@ -20,9 +20,11 @@
     const row = document.createElement('div'); row.className = 'mw-upd-b';
     (btns || []).forEach(([label, fn, main]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (main) b.className = 'on'; b.onclick = fn; row.appendChild(b); });
     if (btns && btns.length) bar.appendChild(row);
-    document.body.appendChild(bar);
+    document.body.appendChild(bar); keep = btns && btns.length ? 1 : null;
   }
-  const hide = () => { if (bar) { bar.remove(); bar = null; } };
+  let keep = null; // a screen change can wipe the bar: put it back until the user answers
+  setInterval(() => { if (keep && bar && !bar.isConnected) document.body.appendChild(bar); }, 1500);
+  const hide = () => { keep = null; if (bar) { bar.remove(); bar = null; } };
   window.mwUpdateReady = () => show(t('ready'), [[t('now'), () => { hide(); try { AndroidApp.applyUpdate(); } catch (e) {} }, true], [t('later'), hide]]);
   window.mwApkUpdate = vn => show(t('apk') + (vn ? ' (' + vn + ')' : ''), [[t('inst'), () => { try { AndroidApp.installUpdate(); } catch (e) {} }, true], [t('later'), hide]]);
   window.mwApkState = s => { if (s === 'down') show(t('down')); else if (s === 'allow') show(t('allow'), [[t('later'), hide]]); else if (s === 'ready') hide(); else show(t('fail'), [[t('later'), hide]]); };

@@ -1289,3 +1289,9 @@ body[data-theme=light] .sv-kbsw-b{color:#1b2433}
 .mw-upd-b{display:flex;gap:8px}
 .mw-upd-b button{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(217,180,106,.45);background:transparent;color:#f1e6cc;font:inherit;font-weight:700}
 .mw-upd-b button.on{background:linear-gradient(180deg,#e7c987,#c79c4d);color:#1a1408;border-color:transparent}
+/* version + updates in Settings */
+.mw-ver{display:grid;gap:6px;margin:4px 0 10px}
+.mw-ver-r{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(217,180,106,.25)}
+.mw-ver-r span{opacity:.8}.mw-ver-r b{color:#d9b46a;font-size:1.05em}
+.mw-upd-st{margin:6px 2px 8px;min-height:1.2em;font-size:.95em;color:#e9dcbc}
+.mw-btn.gold{background:linear-gradient(180deg,#e7c987,#c79c4d);color:#1a1408;border-color:transparent}
