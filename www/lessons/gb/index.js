@@ -1,0 +1,2 @@
+window.MWK_LESSONS_C_INDEX = window.MWK_LESSONS_C_INDEX || {};
+window.MWK_LESSONS_C_INDEX["gb"] = [{"key":"y10","order":11,"name":{"ar":"السنة العاشرة (GCSE / IGCSE – السنة الأولى)","en":"Year 10 (GCSE / IGCSE year 1)"},"stage":{"ar":"المرحلة الأساسية الرابعة","en":"Key Stage 4"},"age":"14-15","appYear":2,"lessons":23},{"key":"y11","order":12,"name":{"ar":"السنة الحادية عشرة (GCSE / IGCSE – السنة الثانية)","en":"Year 11 (GCSE / IGCSE year 2)"},"stage":{"ar":"المرحلة الأساسية الرابعة","en":"Key Stage 4"},"age":"15-16","appYear":3,"lessons":18}];
