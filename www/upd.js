@@ -1,0 +1,29 @@
+// Live updates (APK): the native Updater downloads new app files in the background and calls these.
+(function () {
+  const L = () => { const l = (window.App && App.lang) || (document.documentElement.lang || 'ar'); return ['ar', 'en', 'fr', 'es', 'pt'].indexOf(l) < 0 ? 1 : ['ar', 'en', 'fr', 'es', 'pt'].indexOf(l); };
+  const S = {
+    ready: ['✨ يوجد تحديث جديد للتطبيق', '✨ A new update is ready', '✨ Une nouvelle mise à jour est prête', '✨ Hay una nueva actualización', '✨ Há uma nova atualização'],
+    now: ['تحديث الآن', 'Update now', 'Mettre à jour', 'Actualizar', 'Atualizar'],
+    later: ['لاحقًا', 'Later', 'Plus tard', 'Más tarde', 'Mais tarde'],
+    apk: ['نسخة جديدة من التطبيق متاحة', 'A new version of the app is available', 'Une nouvelle version de l’application est disponible', 'Hay una nueva versión de la aplicación', 'Há uma nova versão da aplicação'],
+    inst: ['تنزيل وتثبيت', 'Download and install', 'Télécharger et installer', 'Descargar e instalar', 'Transferir e instalar'],
+    down: ['جارٍ التنزيل…', 'Downloading…', 'Téléchargement…', 'Descargando…', 'A transferir…'],
+    allow: ['اسمح للتطبيق بتثبيت التحديثات، ثم ارجع واضغط «تنزيل وتثبيت» مرة أخرى.', 'Allow the app to install updates, then come back and tap “Download and install” again.', 'Autorise l’application à installer les mises à jour, puis reviens et appuie à nouveau.', 'Permite que la aplicación instale actualizaciones y vuelve a pulsar.', 'Permite que a aplicação instale atualizações e volta a tocar.'],
+    fail: ['تعذّر التنزيل الآن، حاول لاحقًا.', 'Could not download now. Try again later.', 'Téléchargement impossible pour le moment.', 'No se pudo descargar ahora.', 'Não foi possível transferir agora.']
+  };
+  const t = k => S[k][L()];
+  let bar = null;
+  function show(msg, btns) {
+    if (bar) bar.remove();
+    bar = document.createElement('div'); bar.className = 'mw-upd'; bar.dir = L() === 0 ? 'rtl' : 'ltr';
+    const m = document.createElement('div'); m.className = 'mw-upd-t'; m.textContent = msg; bar.appendChild(m);
+    const row = document.createElement('div'); row.className = 'mw-upd-b';
+    (btns || []).forEach(([label, fn, main]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (main) b.className = 'on'; b.onclick = fn; row.appendChild(b); });
+    if (btns && btns.length) bar.appendChild(row);
+    document.body.appendChild(bar);
+  }
+  const hide = () => { if (bar) { bar.remove(); bar = null; } };
+  window.mwUpdateReady = () => show(t('ready'), [[t('now'), () => { hide(); try { AndroidApp.applyUpdate(); } catch (e) {} }, true], [t('later'), hide]]);
+  window.mwApkUpdate = vn => show(t('apk') + (vn ? ' (' + vn + ')' : ''), [[t('inst'), () => { try { AndroidApp.installUpdate(); } catch (e) {} }, true], [t('later'), hide]]);
+  window.mwApkState = s => { if (s === 'down') show(t('down')); else if (s === 'allow') show(t('allow'), [[t('later'), hide]]); else if (s === 'ready') hide(); else show(t('fail'), [[t('later'), hide]]); };
+})();
