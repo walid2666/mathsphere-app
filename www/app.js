@@ -51,7 +51,7 @@
       $('farm-replay').onclick = () => this.openFarm(this.lastSim.op, this.lastSim.a, this.lastSim.b);
       $('sim-btn').onclick = () => { if (this.simArgs) this.openFarm(...this.simArgs); else if (this.solveArgs) this.openSolver(this.solveArgs); };
       $('solver-btn').onclick = () => { Sound.unlock(); this.openSolver(this.lastExpr || ''); };
-      if (window.Solver) Solver.mount($('screen-solver'), () => this.lang, () => { const r = this.solverReturn; this.solverReturn = null; if (r === 'adv') Adv.open(); else this.show('calc'); });
+      if (window.Solver) Solver.mount($('screen-solver'), () => this.lang, () => { const r = this.solverReturn; this.solverReturn = null; if (r === 'adv') Adv.open(); else if (this.showHome && this.profile) this.showHome(); else this.showProfiles(); });
       $('adv-btn').onclick = () => { Sound.unlock(); Adv.open(); };
       if ($('ar-btn')) $('ar-btn').onclick = () => window.MWKAR && MWKAR.open({ kind: 'apples' });
       document.addEventListener('keydown', e => {
@@ -104,7 +104,7 @@
       this.profile = p; this.age = p.age;
       Sound.digit(p.age % 10);
       this.resetCalc();
-      if (p.age >= 12 && window.Adv) Adv.open('calc'); else this.showCalc();
+      if (this.showHome) this.showHome(); else if (window.Adv) Adv.open('learn');
     },
     openForm(p) {
       this.formFor = p;
@@ -309,7 +309,7 @@
       $('narrator-text').textContent = '';
       requestAnimationFrame(() => World.start($('scene-host'), op, a, b, this.L, this.age || 6, this.forceTheme, this.profile));
     },
-    closeFarm() { World.stop(); $('choices').classList.add('hidden'); this.show('calc'); },
+    closeFarm() { World.stop(); $('choices').classList.add('hidden'); if (this.showHome && this.profile) this.showHome(); else this.showProfiles(); },
 
     // ---------------- parent gate (changing age / settings)
     openGate(onOk) {
@@ -337,7 +337,7 @@
       if (window.MWKAR && MWKAR.view) { MWKAR.close(); return true; }
       const sheet = document.querySelector('.sv-sheet'); if (sheet) { sheet.remove(); return true; }
       if (this.screen === 'farm') { this.closeFarm(); return true; }
-      if (this.screen === 'solver') { const r = this.solverReturn; this.solverReturn = null; if (r === 'adv') Adv.open(); else this.show('calc'); return true; }
+      if (this.screen === 'solver') { const r = this.solverReturn; this.solverReturn = null; if (r === 'adv') Adv.open(); else if (this.showHome && this.profile) this.showHome(); else this.showProfiles(); return true; }
       if (this.screen === 'adv') { if (Adv.modal && !Adv.modal.classList.contains('hidden')) { Adv.closeModal(); return true; } this.showProfiles(); return true; }
       if (this.screen === 'calc') { this.showProfiles(); return true; }
       if (this.screen === 'age' && this.profiles.length) { this.showProfiles(); return true; }
