@@ -432,7 +432,6 @@
         ['history', T('السجل', 'History', 'Historique', 'Historial', 'Histórico'), T('كل المسائل السابقة', 'All past problems', 'Tous les anciens problèmes', 'Todos los problemas anteriores', 'Todos os problemas anteriores'), go(() => { App.solverReturn = 'home'; App.openSolver(''); Solver.showHistory(); }), 'd']]);
       body.appendChild(el('h3', 'mw-h', T('ذاكِر وتمرّن', 'Study', 'Étudier', 'Estudiar', 'Estudar')));
       tiles(body, [
-        ['fx', T('الآلة الحاسبة العلمية', 'Scientific calculator', 'Calculatrice scientifique', 'Calculadora científica', 'Calculadora científica'), T('الرسوم البيانية والدوال', 'Graphs and functions', 'Graphiques et fonctions', 'Gráficas y funciones', 'Gráficos e funções'), adv('calc'), 'e'],
         ['target', T('تمرّن', 'Practice', 'Exercices', 'Práctica', 'Praticar'), T('مسائل على نمط الامتحان', 'Exam-style problems', 'Problèmes type examen', 'Problemas tipo examen', 'Problemas tipo exame'), adv('practice'), 'g'],
         ['timer', T('امتحان تجريبي', 'Mock exam', 'Examen blanc', 'Simulacro de examen', 'Exame simulado'), T('10 أسئلة في 20 دقيقة', '10 questions, 20 min', '10 questions, 20 min', '10 preguntas, 20 min', '10 perguntas, 20 min'), adv('exam'), 'h'],
         ['pi', T('القوانين', 'Formulas', 'Formules', 'Fórmulas', 'Fórmulas'), T('بطاقات المراجعة', 'Flashcards', 'Fiches', 'Tarjetas', 'Cartões'), adv('cards'), 'i'],
@@ -444,7 +443,6 @@
       body.appendChild(hero);
       tiles(body, [
         ['book', T('دروسي', 'My lessons', 'Mes leçons', 'Mis lecciones', 'As minhas lições'), (ccOf(p) === 'eg' ? T('من KG إلى السنة 6', 'KG to Year 6', 'De la maternelle à la 6e', 'De infantil a 6.º', 'Do pré-escolar ao 6.º ano') : T('من السنة 1 إلى 6', 'Years 1 to 6', 'Du CP au CM2 et 6e', 'De 1º a 6º', 'Do 1.º ao 6.º ano')), go(() => App.kidLessons()), 'f', true],
-        ['calc', T('الآلة الحاسبة', 'Calculator', 'Calculatrice', 'Calculadora', 'Calculadora'), T('لكل رقم نغمة', 'Every digit sings', 'Chaque chiffre chante', 'Cada cifra suena', 'Cada algarismo canta'), go(() => App.showCalc()), 'a', true],
         ['story', T('الحكايات', 'Stories', 'Histoires', 'Historias', 'Histórias'), T('شاهد الحساب يحدث أمامك', 'Watch the maths happen', 'Regarde les maths se passer', 'Mira cómo ocurren las mates', 'Vê a matemática acontecer'), go(() => { const x = 1 + ((Math.random() * 5) | 0), y = 1 + ((Math.random() * 4) | 0); App.openFarm('+', x, y); }), 'g', true],
         ['apple', T('عدّ التفاح', 'Count apples', 'Compter les pommes', 'Contar manzanas', 'Contar maçãs'), T('بالكاميرا أمامك', 'With the camera', 'Avec la caméra', 'Con la cámara', 'Com a câmara'), go(() => MWKAR.open({ kind: 'apples' })), 'c', true],
         ['pizza', T('الكسور', 'Fractions', 'Fractions', 'Fracciones', 'Frações'), T('بيتزا مقسّمة', 'Pizza slices', 'Parts de pizza', 'Porciones de pizza', 'Fatias de pizza'), go(() => MWKAR.open({ kind: 'pizza' })), 'b', true],
