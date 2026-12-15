@@ -1379,3 +1379,15 @@ body.mw-tabs #screen-adv .adv-nav,body.mw-tabs #screen-adv .adv-solve{display:no
 .mw-sch-list{position:static;margin-top:6px}
 .mw-sch-list .mw-sch-x{position:sticky;top:0;z-index:1;background:#1a1f28;color:#d9b46a;font-weight:700;text-align:center}
 .adv-kids[hidden]{display:none!important}
+/* curriculum search (web 211) */
+.cs-box{position:relative;margin:4px 0 12px}
+.cs-in{width:100%;box-sizing:border-box;padding:13px 44px 13px 14px;border-radius:14px;border:1px solid rgba(217,180,106,.5);background:var(--mw-bg2,#12161d);color:inherit;font:inherit;font-size:16px}
+.cs-in:focus{outline:none;border-color:#d9b46a;box-shadow:0 0 0 3px rgba(217,180,106,.18)}
+.cs-x{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:0;background:rgba(217,180,106,.15);color:#d9b46a;font-size:15px}
+.cs-x[hidden]{display:none}
+.cs-on .cs-hide{display:none!important}
+.cs-count{color:#d9b46a;font-weight:700;margin:2px 4px 8px}
+.cs-hit{display:block!important;text-align:start}
+.cs-hit .cs-sub{display:block;opacity:.75;font-size:12.5px;margin-top:3px}
+.cs-hit .cs-snip{display:block;opacity:.85;font-size:13px;margin-top:5px;line-height:1.6}
+.cs-hit mark{background:rgba(217,180,106,.35);color:inherit;border-radius:3px;padding:0 2px}
