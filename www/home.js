@@ -434,6 +434,11 @@
         const xt = el('div', 'mw-cur-t'); xt.append(el('b', '', T('الامتحانات', 'Exams', 'Examens', 'Exámenes', 'Exames')), el('small', '', T('نماذج امتحانات وامتحان تجريبي بالوقت', 'Model papers and timed mock exams', 'Sujets types et examens blancs chronométrés', 'Modelos de examen y simulacros con tiempo', 'Modelos de exame e simulados com tempo')));
         ex.append(xi, xt, el('span', 'mw-cur-go', App.lang === 'ar' ? '‹' : '›')); body.appendChild(ex);
       }
+      { // 🧰 tools (Walid 2026-12-16): calculators, ruler, converters and more, one tap from Home
+        const tl = btn('mw-cur mw-tools', '', go(() => window.MWTools && MWTools.open())); const ti = el('span', 'mw-cur-ic'); ti.appendChild(icon('calc'));
+        const tt = el('div', 'mw-cur-t'); tt.append(el('b', '', T('الأدوات', 'Tools', 'Outils', 'Herramientas', 'Ferramentas')), el('small', '', T('3 آلات حاسبة، ومسطرة ومنقلة، وتحويل العملات والوحدات، ورسم الدوال', '3 calculators, ruler, protractor, currency and unit converters, graphs', '3 calculatrices, règle, rapporteur, devises, unités, graphes', '3 calculadoras, regla, transportador, divisas, unidades, gráficas', '3 calculadoras, régua, transferidor, moedas, unidades, gráficos')));
+        tl.append(ti, tt, el('span', 'mw-cur-go', App.lang === 'ar' ? '‹' : '›')); body.appendChild(tl);
+      }
       { // weekly reminder: the report goes to the parent's WhatsApp once a week
         let last = null; try { last = localStorage.getItem('mwk.repsent.' + p.id); } catch (e) {}
         const due = p.parentPhone && (!last || (Date.now() - new Date(last + 'T12:00').getTime()) / 864e5 >= 7);
@@ -473,6 +478,7 @@
         ['story', T('الحكايات', 'Stories', 'Histoires', 'Historias', 'Histórias'), T('شاهد الحساب يحدث أمامك', 'Watch the maths happen', 'Regarde les maths se passer', 'Mira cómo ocurren las mates', 'Vê a matemática acontecer'), go(() => { const x = 1 + ((Math.random() * 5) | 0), y = 1 + ((Math.random() * 4) | 0); App.openFarm('+', x, y); }), 'g', true],
         ['apple', T('عدّ التفاح', 'Count apples', 'Compter les pommes', 'Contar manzanas', 'Contar maçãs'), T('بالكاميرا أمامك', 'With the camera', 'Avec la caméra', 'Con la cámara', 'Com a câmara'), go(() => openAR({ kind: 'apples' })), 'c', true],
         ['pizza', T('الكسور', 'Fractions', 'Fractions', 'Fracciones', 'Frações'), T('بيتزا مقسّمة', 'Pizza slices', 'Parts de pizza', 'Porciones de pizza', 'Fatias de pizza'), go(() => openAR({ kind: 'pizza' })), 'b', true],
+        ['calc', T('الأدوات', 'Tools', 'Outils', 'Herramientas', 'Ferramentas'), T('آلة حاسبة ومسطرة وجدول الضرب', 'Calculator, ruler, times tables', 'Calculatrice, règle, tables', 'Calculadora, regla, tablas', 'Calculadora, régua, tabuada'), go(() => window.MWTools && MWTools.open()), 'a', true],
         ['steps', T('الحل بالخطوات', 'Step-by-step', 'Étape par étape', 'Paso a paso', 'Passo a passo'), T('اكتب المسألة', 'Type a problem', 'Écris un problème', 'Escribe un problema', 'Escreve um problema'), solver(false), 'e', true],
         ['history', T('السجل', 'History', 'Historique', 'Historial', 'Histórico'), T('المسائل السابقة', 'Past problems', 'Anciens problèmes', 'Problemas anteriores', 'Problemas anteriores'), go(() => { App.solverReturn = 'home'; App.openSolver(''); Solver.showHistory(); }), 'd', true]]);
     }
@@ -567,7 +573,7 @@
     if (window.MWKAR && MWKAR.view) { MWKAR.close(); return true; }
     if (window.MWMap && MWMap.view) { MWMap.close(); return true; }
     if (window.Solver && Solver._board) { Solver._board.close(); return true; }
-    { const so = document.querySelector('.sim-ov .sim-x'); if (so) { so.click(); return true; } const sh = document.querySelector('.sv-sheet'); if (sh) { sh.remove(); return true; } const kl = document.querySelector('.kl-ov'); if (kl) { const b = kl.querySelector('.mw-head .mw-ic'); if (b) b.click(); else kl.remove(); return true; } }
+    { const so = document.querySelector('.sim-ov .sim-x'); if (so) { so.click(); return true; } const sh = document.querySelector('.sv-sheet'); if (sh) { sh.remove(); return true; } const kl = document.querySelector('.tl-ov') || document.querySelector('.kl-ov'); if (kl) { const b = kl.querySelector('.mw-head .mw-ic'); if (b) b.click(); else kl.remove(); return true; } }
     if (this.screen === 'profile' || this.screen === 'settings') { this.profile ? this.showHome() : this.showProfiles(); return true; }
     if (this.screen === 'home') { this.showProfiles(); return true; }
     if (this.screen === 'calc') { this.showHome(); return true; }
@@ -606,7 +612,7 @@
     if (window.MWKAR && MWKAR.view) { MWKAR.close(); return true; }
     if (window.MWMap && MWMap.view) { MWMap.close(); return true; }
     if (window.Solver && Solver._board) { Solver._board.close(); return true; }
-    { const so = document.querySelector('.sim-ov .sim-x'); if (so) { so.click(); return true; } const sh = document.querySelector('.sv-sheet'); if (sh) { sh.remove(); return true; } const kl = document.querySelector('.kl-ov'); if (kl) { const b = kl.querySelector('.mw-head .mw-ic'); if (b) b.click(); else kl.remove(); return true; } }
+    { const so = document.querySelector('.sim-ov .sim-x'); if (so) { so.click(); return true; } const sh = document.querySelector('.sv-sheet'); if (sh) { sh.remove(); return true; } const kl = document.querySelector('.tl-ov') || document.querySelector('.kl-ov'); if (kl) { const b = kl.querySelector('.mw-head .mw-ic'); if (b) b.click(); else kl.remove(); return true; } }
     if (this.screen === 'farm') return back1.call(this);
     if (this.screen === 'adv') { if (Adv.modal && !Adv.modal.classList.contains('hidden')) { Adv.closeModal(); return true; } if (Adv.back && Adv.back()) return true; }
     if (this.navBack()) return true;
