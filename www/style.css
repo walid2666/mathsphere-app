@@ -1391,3 +1391,38 @@ body.mw-tabs #screen-adv .adv-nav,body.mw-tabs #screen-adv .adv-solve{display:no
 .cs-hit .cs-sub{display:block;opacity:.75;font-size:12.5px;margin-top:3px}
 .cs-hit .cs-snip{display:block;opacity:.85;font-size:13px;margin-top:5px;line-height:1.6}
 .cs-hit mark{background:rgba(217,180,106,.35);color:inherit;border-radius:3px;padding:0 2px}
+/* bottom sheets above the tab bar, draggable with a grip (web 212) */
+.sv-sheet{z-index:90}
+.sv-sheet-box{display:flex;flex-direction:column;padding-bottom:calc(16px + env(safe-area-inset-bottom));transition:height .18s ease;overscroll-behavior:contain}
+.sv-sheet-box.dragging{transition:none}
+.sv-grip{flex:none;display:flex;justify-content:center;padding:4px 0 10px;margin:-6px 0 0;cursor:grab;touch-action:none}
+.sv-grip i{display:block;width:46px;height:5px;border-radius:3px;background:#c9ced8}
+.sv-sheet-head{cursor:grab}
+.sv-sheet.tutor .tu-chat{flex:1 1 auto;max-height:none;min-height:60px}
+.sv-sheet-box>*{flex-shrink:0}
+.sv-sheet.tutor .tu-chat{flex-shrink:1;overflow:auto}
+.sv-sheet.tutor .tu-row{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));background:#fff;padding:6px 0 4px;z-index:2}
+/* web 212: bottom sheets follow the app theme (no white sheet, no bright blue) — Walid */
+body .sv-sheet{background:rgba(0,0,0,.6)}
+body .sv-sheet-box{background:var(--mw-bg2);color:var(--mw-ink);border:1px solid var(--mw-line);border-bottom:0;box-shadow:0 -12px 40px rgba(0,0,0,.45)}
+body .sv-sheet-head b{color:var(--mw-ink)}
+body .sv-x{background:var(--mw-card2);color:var(--mw-ink);border:1px solid var(--mw-line)}
+body .sv-grip i{background:color-mix(in srgb,var(--mw-acc) 55%,transparent)}
+body .sv-sheet .sv-chip{background:var(--mw-card2);color:var(--mw-ink);border:1px solid var(--mw-line)}
+body .pbtn-exp,body .pbtn-exp:nth-child(2),body .pbtn-exp:nth-child(3){background:var(--mw-card2);color:var(--mw-ink);border:1px solid var(--mw-line);font-family:inherit}
+body .pbtn-exp:first-child,body .pbtn-exp.main{background:linear-gradient(180deg,color-mix(in srgb,var(--mw-acc) 88%,#fff),var(--mw-acc));color:var(--mw-acc-ink);border-color:transparent}
+body .sv-sheet-box .sv-label,body .tu-status{color:var(--mw-mut)}
+body .sv-sheet .sv-wait{color:var(--mw-ink)}
+body .sv-pg{border-color:var(--mw-line);background:var(--mw-card)}
+body .tu-hint{background:var(--mw-card);color:var(--mw-mut)}
+body .tu-msg.me{background:var(--mw-acc);color:var(--mw-acc-ink)}
+body .tu-msg.bot{background:var(--mw-card2);color:var(--mw-ink)}
+body .tu-in{background:var(--mw-bg);color:var(--mw-ink);border-color:var(--mw-line);font-family:inherit}
+body .tu-in::placeholder{color:var(--mw-mut)}
+body .tu-in:focus{outline:none;border-color:var(--mw-acc)}
+body .tu-send{background:var(--mw-acc);color:var(--mw-acc-ink);font-family:inherit}
+body .tu-mic{background:var(--mw-card2);color:var(--mw-ink);border:1px solid var(--mw-line)}
+body .tu-mic.on{background:#d9534f;color:#fff}
+body .tu-walk-go,body .tu-walk-b.on{background:linear-gradient(180deg,color-mix(in srgb,var(--mw-acc) 88%,#fff),var(--mw-acc));color:var(--mw-acc-ink)}
+body .tu-walk-b{background:var(--mw-card2);color:var(--mw-ink);border-color:var(--mw-line)}
+body .sv-sheet.tutor .tu-row{background:var(--mw-bg2)}
