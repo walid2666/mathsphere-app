@@ -1,7 +1,7 @@
 // Strings for Arabic (Modern Standard Arabic, simple) and English. {a},{b},{n} are filled at runtime.
 window.I18N = {
   ar: {
-    ageQ: 'كم عمره؟', ageQf: 'كم عمرها؟', whoPlays: 'مَن سيلعب؟', addChild: 'إضافة طفل أو طالب', newChild: 'ملف شخصي جديد', editChild: 'تعديل الملف الشخصي',
+    ageQ: 'كم العمر؟', ageQf: 'كم عمرها؟', whoPlays: 'مَن سيلعب؟', addChild: 'إضافة طفل أو طالب', newChild: 'ملف شخصي جديد', editChild: 'تعديل الملف الشخصي',
     nameLabel: 'الاسم', boy: 'ذكر', girl: 'أنثى', save: 'حفظ', del: 'حذف الملف الشخصي', edit: 'تعديل', done: 'تم', childN: 'طفل {n}', childNf: 'طفلة {n}', studentN: 'طالب {n}', studentNf: 'طالبة {n}', ageN: '{n} سنوات', ageN11: '{n} سنة',
     kidF: 'مريم', start: 'لنبدأ', gateTitle: '🔒 للأهل فقط', cancel: 'إلغاء',
     gateWrong: 'إجابة خاطئة', ageSaved: 'تم تحديث العمر',
@@ -63,7 +63,7 @@ window.I18N = {
   },
   en: {
     seeSteps: 'See the steps',
-    ageQ: 'How old is he?', ageQf: 'How old is she?', whoPlays: "Who's playing?", addChild: 'Add a child or student', newChild: 'New profile', editChild: 'Edit profile',
+    ageQ: 'How old?', ageQf: 'How old is she?', whoPlays: "Who's playing?", addChild: 'Add a child or student', newChild: 'New profile', editChild: 'Edit profile',
     nameLabel: 'Name', boy: 'Boy', girl: 'Girl', save: 'Save', del: 'Delete profile', edit: 'Edit', done: 'Done', childN: 'Child {n}', childNf: 'Child {n}', studentN: 'Student {n}', studentNf: 'Student {n}', ageN: 'age {n}', ageN11: 'age {n}',
     kidF: 'Mariam', start: "Let's start", gateTitle: '🔒 Parents only', cancel: 'Cancel',
     gateWrong: 'Wrong answer', ageSaved: 'Done! Age updated',
@@ -122,7 +122,7 @@ window.I18N = {
 window.toArabicDigits = s => String(s).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 I18N.fr = {
     seeSteps: 'Voir les étapes',
-    ageQ: 'Quel âge a-t-il ?', ageQf: 'Quel âge a-t-elle ?', whoPlays: 'Qui joue ?', addChild: 'Ajouter un enfant ou un élève', newChild: 'Nouveau profil', editChild: 'Modifier le profil',
+    ageQ: 'Quel âge ?', ageQf: 'Quel âge a-t-elle ?', whoPlays: 'Qui joue ?', addChild: 'Ajouter un enfant ou un élève', newChild: 'Nouveau profil', editChild: 'Modifier le profil',
     nameLabel: 'Prénom', boy: 'Garçon', girl: 'Fille', save: 'Enregistrer', del: 'Supprimer le profil', edit: 'Modifier', done: 'Terminé', childN: 'Enfant {n}', childNf: 'Enfant {n}', studentN: 'Élève {n}', studentNf: 'Élève {n}', ageN: '{n} ans', ageN11: '{n} ans',
     kidF: 'Mariam', start: 'C’est parti', gateTitle: '🔒 Réservé aux parents', cancel: 'Annuler',
     gateWrong: 'Mauvaise réponse', ageSaved: 'C’est fait ! Âge mis à jour',

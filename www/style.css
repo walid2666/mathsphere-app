@@ -1365,3 +1365,17 @@ body.mw-tabs #screen-adv .adv-nav,body.mw-tabs #screen-adv .adv-solve{display:no
 .rep-wa-go{background:#25d366!important;color:#06240f!important;margin-top:6px}
 .rep-wa-go:disabled{opacity:.45}
 .rep-wa-pdf{margin-top:8px;width:100%}
+.mw-priv{position:fixed;inset:0;z-index:150;display:flex;flex-direction:column;background:var(--mw-bg,#07090d)}
+.mw-priv-f{flex:1;border:0;width:100%;background:#fff}
+/* web 208: the solution-language bar holds all 5 languages and wraps */
+.sv-lsw{flex-wrap:wrap}
+.sv-lsw-l{flex-basis:100%;margin:0 0 2px}
+.sv-lsw-b{min-width:0;flex:1 1 auto;padding:7px 8px;font-size:.9em}
+.sv-seg[hidden]{display:none!important}
+.mw-more{margin:6px 0 12px;border:1px solid rgba(217,180,106,.3);border-radius:14px;padding:4px 12px}
+.mw-more>summary{cursor:pointer;padding:10px 0;color:#d9b46a;font-weight:700;list-style:none}
+.mw-more>summary::-webkit-details-marker{display:none}
+/* web 208: school suggestions sit in the page flow (they no longer cover the button below) and can be closed */
+.mw-sch-list{position:static;margin-top:6px}
+.mw-sch-list .mw-sch-x{position:sticky;top:0;z-index:1;background:#1a1f28;color:#d9b46a;font-weight:700;text-align:center}
+.adv-kids[hidden]{display:none!important}
