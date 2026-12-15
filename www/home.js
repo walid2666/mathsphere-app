@@ -61,6 +61,10 @@
   App.mwIcon = icon;
 
   const isStudent = p => p.age >= 12;
+  // 3D / camera views: never fail silently (no WebGL, blocked camera…): say so
+  const openAR = sc => { const fail = () => App.toast(T('تعذّر فتح العرض ثلاثي الأبعاد على هذا الجهاز.', 'The 3D view could not open on this device.', "La vue 3D n'a pas pu s'ouvrir sur cet appareil.", 'No se pudo abrir la vista 3D en este dispositivo.', 'Não foi possível abrir a vista 3D neste dispositivo.')); try { if (!window.MWKAR) return fail(); Promise.resolve(MWKAR.open(sc)).then(() => { if (!window.AndroidAR && !document.querySelector('.ar-view')) fail(); }, () => { try { MWKAR.close(); } catch (e) {} fail(); }); } catch (e) { fail(); } };
+  // the role shown under a name follows age and gender: under 12 a child (طفل/طفلة), 12+ a student (طالب/طالبة)
+  const roleLabel = p => { const r = p.role || 'student', f = p.gender === 'girl'; if (r === 'student') return isStudent(p) ? T(f ? 'طالبة' : 'طالب', 'Student', f ? 'Élève' : 'Élève', f ? 'Estudiante' : 'Estudiante', f ? 'Estudante' : 'Estudante') : T(f ? 'طفلة' : 'طفل', 'Child', 'Enfant', f ? 'Niña' : 'Niño', f ? 'Criança' : 'Criança'); if (r === 'relative') return T(f ? 'قريبة' : 'قريب', 'Relative', 'Proche', f ? 'Familiar' : 'Familiar', 'Familiar'); return (ROLES[r] || ROLES.student)[LI()]; };
   const stats = p => { try { return Object.assign({ solved: 0, correct: 0, wrong: 0, xp: 0, days: {} }, JSON.parse(localStorage.getItem('mwk.stats.' + p.id)) || {}); } catch (e) { return { solved: 0, correct: 0, wrong: 0, xp: 0, days: {} }; } };
   const level = xp => Math.floor(Math.sqrt(xp / 40)) + 1;
   const streak = s => { const d = s.daily || {}; let n = 0; const x = new Date(); const k = y => y.toISOString().slice(0, 10); if (!(d[k(x)] || {}).done) x.setDate(x.getDate() - 1); for (;;) { if ((d[k(x)] || {}).done) { n++; x.setDate(x.getDate() - 1); } else break; } return n; };
@@ -92,6 +96,8 @@
   // ---------- country, year and school (v1.8)
   // curricula still being written show "قيد التنفيذ", finished ones a green "متاح" light; add a sys to the list below when its country is complete
   window.MWK_CUR_DONE = window.MWK_CUR_DONE || ['gov', 'ib'];
+  // release build: curricula still being written are hidden (mwk.dev = true in localStorage shows them for testing)
+  window.MWK_SHOWN = sys => (window.MWK_CUR_DONE || ['gov']).includes(sys) || (() => { try { return localStorage.getItem('mwk.dev') === 'true'; } catch (e) { return false; } })();
   window.MWDevTag = l => ({ ar: 'قيد التنفيذ', en: 'In progress', fr: 'En cours', es: 'En curso', pt: 'Em curso' })[l] || 'In progress';
   window.MWLiveTag = l => ({ ar: 'متاح', en: 'Available', fr: 'Disponible', es: 'Disponible', pt: 'Disponível' })[l] || 'Available';
   // finished curricula: green blinking light + "Available"; others: "In progress"
@@ -141,6 +147,7 @@
     const paint = () => {
       const cc = ccOf(p), typed = inp.value.slice(0, inp.selectionEnd > inp.selectionStart ? inp.selectionStart : inp.value.length), q = fold(typed); list.innerHTML = ''; let best = null;
       if (!q) { list.hidden = true; return; }
+      { const x = btn('mw-sch-x', '✕ ' + T('إغلاق القائمة', 'Close the list', 'Fermer la liste', 'Cerrar la lista', 'Fechar a lista'), e => { e.preventDefault(); list.hidden = true; inp.blur(); }); x.onmousedown = e => e.preventDefault(); list.appendChild(x); }
       const all = (window.MWK_SCHOOLS && window.MWK_SCHOOLS[cc]) || [];
       const idx = schoolIndex[cc] && schoolIndex[cc].n === all.length ? schoolIndex[cc] : (schoolIndex[cc] = { n: all.length, nm: all.map(x => fold(schNames(x))), pl: all.map(x => fold(typeof x === 'object' ? [x.city, x.region].filter(Boolean).join(' ') : '')) });
       // rank: the shown name starts with the query, then any name, then a word in a name, then inside a name;
@@ -213,7 +220,7 @@
     if (!p.cc) { const rc = phoneCC(); const c0 = COUNTRIES.find(c => c[0] === rc); if (c0 && !advOf(p).sys) { p.cc = rc; p.country = T(c0[3], c0[4], c0[5], c0[6], c0[7]); saveProfiles(); } }
     const cf = el('div', 'mw-field'); cf.appendChild(el('span', '', T('منهج أي دولة؟', "Which country's curriculum?", 'Programme de quel pays ?', '¿Currículo de qué país?', 'Currículo de que país?')));
     const cs = el('div', 'mw-seg wrap'); const cc = ccOf(p);
-    COUNTRIES.forEach(([id, sys, flag, ar, en, fr, es, pt]) => { const cb = cs.appendChild(btn(cc === id ? 'on' : '', flag + ' ' + T(ar, en, fr, es, pt), () => {
+    COUNTRIES.forEach(([id, sys, flag, ar, en, fr, es, pt]) => { if (!window.MWK_SHOWN(sys) && cc !== id) return; const cb = cs.appendChild(btn(cc === id ? 'on' : '', flag + ' ' + T(ar, en, fr, es, pt), () => {
       p.cc = id; p.country = T(ar, en, fr, es, pt); if (p.cc !== cc) { delete p.schoolName; delete p.city; delete p.region; } saveProfiles();
       const a = advOf(p); const keep = a.sys === sys || (sys === 'gov' && ['gov', 'exp', 'azhar'].includes(a.sys));
       setAdv(p, { sys: keep ? a.sys : sys, grade: keep && a.grade != null ? a.grade : (window.Adv && Adv.CURR ? Adv.CURR.ageToGrade(p.age) : 0) });
@@ -225,7 +232,7 @@
       const a = advOf(p), sys = a.sys || (COUNTRIES.find(c => c[0] === cc) || [])[1] || 'gov';
       if (cc === 'eg') {
         const tf = el('div', 'mw-field'); tf.appendChild(el('span', '', T('نوع المدرسة', 'School type', 'Type d\'école', 'Tipo de colegio', 'Tipo de escola')));
-        const ts = el('div', 'mw-seg wrap'); [['gov', 'حكومي عربي', 'Government (Arabic)'], ['exp', 'تجريبي / لغات', 'Experimental / Language'], ['azhar', 'أزهري', 'Al-Azhar'], ['igcse', 'دولي بريطاني', 'British (IGCSE)'], ['us', 'دولي أمريكي', 'American'], ['ib', 'IB', 'IB']].forEach(([k, ar, en]) => ts.appendChild(btn(sys === k ? 'on' : '', T(ar, en), () => { setAdv(p, { sys: k, grade: a.grade != null ? a.grade : Adv.CURR.ageToGrade(p.age) }); repaint(); })));
+        const ts = el('div', 'mw-seg wrap'); [['gov', 'حكومي عربي', 'Government (Arabic)'], ['exp', 'تجريبي / لغات', 'Experimental / Language'], ['azhar', 'أزهري', 'Al-Azhar'], ['igcse', 'دولي بريطاني', 'British (IGCSE)'], ['us', 'دولي أمريكي', 'American'], ['ib', 'IB', 'IB']].filter(([k]) => ['gov', 'exp', 'azhar'].includes(k) || window.MWK_SHOWN(k) || k === sys).forEach(([k, ar, en]) => ts.appendChild(btn(sys === k ? 'on' : '', T(ar, en), () => { setAdv(p, { sys: k, grade: a.grade != null ? a.grade : Adv.CURR.ageToGrade(p.age) }); repaint(); })));
         tf.appendChild(ts); box.appendChild(tf);
       }
       const yf = el('div', 'mw-field'); yf.appendChild(el('span', '', T('السنة الدراسية', 'School year', 'Classe', 'Curso', 'Ano')));
@@ -283,8 +290,8 @@
     const word = el('div', 'mw-word sm'); word.innerHTML = 'Math<span>Sphere</span>';
     const tools = el('div', 'mw-pick-tools');
     const lang = btn('mw-chip', langCode() === 'en-us' ? 'US' : ({ ar: 'ع', en: 'EN', fr: 'FR', es: 'ES', pt: 'PT' })[App.lang] || 'EN', () => this.langSheet(true));
-    const man = btn('mw-chip' + (this.editing ? ' on' : ''), this.editing ? '✓ ' + T('خروج', 'Exit', 'Quitter', 'Salir', 'Sair') : '', () => { if (this.editing) { this.editing = false; this.renderProfiles(); } else this.openGate(() => { this.editing = true; this.renderProfiles(); }); }); if (!this.editing) { man.appendChild(icon('pen')); man.title = T('إدارة (للأهل فقط)', 'Manage (parents only)', 'Gérer (réservé aux parents)', 'Gestionar (solo para padres)', 'Gerir (só para os pais)'); man.appendChild(el('small', 'mw-po', T('للأهل', 'Parents', 'Parents', 'Padres', 'Pais'))); }
-    const gear = btn('mw-chip', '', () => this.openGate(() => App.showSettings(true))); gear.appendChild(icon('gear')); gear.appendChild(el('small', 'mw-po', T('للأهل', 'Parents', 'Parents', 'Padres', 'Pais')));
+    const man = btn('mw-chip' + (this.editing ? ' on' : ''), this.editing ? '✓ ' + T('خروج', 'Exit', 'Quitter', 'Salir', 'Sair') : '', () => { if (this.editing) { this.editing = false; this.renderProfiles(); } else this.openGate(() => { this.editing = true; this.renderProfiles(); }); }); if (!this.editing) { man.appendChild(icon('pen')); man.title = T('إدارة (للأهل فقط)', 'Manage (parents only)', 'Gérer (réservé aux parents)', 'Gestionar (solo para padres)', 'Gerir (só para os pais)'); man.appendChild(el('small', 'mw-po', T('إدارة', 'Manage', 'Gérer', 'Gestionar', 'Gerir'))); }
+    const gear = btn('mw-chip', '', () => this.openGate(() => App.showSettings(true))); gear.appendChild(icon('gear')); gear.appendChild(el('small', 'mw-po', T('الإعدادات', 'Settings', 'Réglages', 'Ajustes', 'Definições')));
     tools.append(lang, man, gear); top.append(word, tools); wrap.appendChild(top);
     const ssn = window.MWSeason && MWSeason.current(); if (ssn && ssn.garland) wrap.insertBefore(MWSeason.garland(), top);
     const hero = el('div', 'mw-hero');
@@ -300,7 +307,7 @@
     // students: a dark panel with a live gold solid
     const sp = el('section', 'mw-world stu');
     const art = el('div', 'mw-world-art'); sp.appendChild(art); if (ssn) { sp.classList.add('ms-snowy'); sp.appendChild(MWSeason.pine()); }
-    const sh = el('div', 'mw-world-h'); sh.append(el('small', '', T('إعدادي · ثانوي · IGCSE · أمريكي · IB', 'Secondary school · IGCSE · American · IB', 'Collège & lycée · IGCSE · américain · IB · France · Espagne', 'ESO y Bachillerato · IGCSE · americano · IB', '3.º ciclo e secundário · IGCSE · Americano · IB')), el('h2', '', T('الطلاب', 'Students', 'Élèves', 'Estudiantes', 'Estudantes')), el('p', '', T('مناهج وامتحانات، وحل أي مسألة خطوة بخطوة', 'Syllabus, mock exams, any problem solved step by step', 'Programmes, examens blancs et n\'importe quel problème résolu étape par étape', 'Temarios, simulacros y cualquier problema resuelto paso a paso', 'Programas, exames simulados, qualquer problema resolvido passo a passo')));
+    const sh = el('div', 'mw-world-h'); sh.append(el('small', '', T('إعدادي · ثانوي · IB', 'Secondary school · IB', 'Collège & lycée · IB', 'ESO y Bachillerato · IB', '3.º ciclo e secundário · IB')), el('h2', '', T('الطلاب', 'Students', 'Élèves', 'Estudiantes', 'Estudantes')), el('p', '', T('مناهج وامتحانات، وحل أي مسألة خطوة بخطوة', 'Syllabus, mock exams, any problem solved step by step', 'Programmes, examens blancs et n\'importe quel problème résolu étape par étape', 'Temarios, simulacros y cualquier problema resuelto paso a paso', 'Programas, exames simulados, qualquer problema resolvido passo a passo')));
     sp.appendChild(sh);
     const list = el('div', 'mw-prows');
     studs.forEach(p => {
@@ -332,7 +339,7 @@
     });
     const addK = btn('mw-prow add', '', () => { this.addFor = 'kid'; this.openForm(null); }); addK.append(icon('plus', 'mw-add-ic'), el('b', '', T('إضافة طفل أو طفلة', 'Add a child', 'Ajouter un enfant', 'Añadir un niño', 'Adicionar uma criança'))); kg.appendChild(addK);
     kp.appendChild(kg); wrap.appendChild(kp);
-    const foot = el('p', 'mw-foot'); foot.append(icon('lock'), document.createTextNode(T('كل البيانات محفوظة على هذا الجهاز فقط', 'All data stays on this device', 'Toutes les données restent sur cet appareil', 'Todos los datos se quedan en este dispositivo', 'Todos os dados ficam neste dispositivo'))); wrap.appendChild(foot);
+    const foot = el('p', 'mw-foot'); foot.append(icon('lock'), document.createTextNode(T('الملفات الشخصية محفوظة على هذا الجهاز فقط', 'Profiles are kept on this device only', 'Les profils restent sur cet appareil', 'Los perfiles se quedan en este dispositivo', 'Os perfis ficam neste dispositivo'))); wrap.appendChild(foot);
     setTimeout(() => { try { this._pick3d = window.MWHero && MWHero(art, 'student'); } catch (e) {} if (!this._pick3d) sp.classList.add('flat');
       const ab = wrap.querySelector('.mw-abacus'); if (ab) { try { if (this._kid3d) this._kid3d.stop(); this._kid3d = window.MWHero && MWHero(ab, 'abacus'); if (this._kid3d) ab.classList.add('live'); } catch (e) {} } }, 60);
   };
@@ -349,6 +356,7 @@
     const sec = t => { body.appendChild(el('h3', 'mw-h', t)); const f = el('div', 'mw-form'); body.appendChild(f); return f; };
     const field = (f, label, key, ph, req) => { const w = el('label', 'mw-field'); w.appendChild(el('span', '', label + (req ? ' *' : ''))); const inp = el('input'); inp.type = 'text'; inp.value = d[key] || ''; inp.placeholder = ph || ''; inp.maxLength = 40; inp.oninput = () => { d[key] = inp.value.trim(); if (key === 'name') ok(); }; w.appendChild(inp); f.appendChild(w); return inp; };
     const seg = (f, label, items, key, req, wrap) => { const w = el('div', 'mw-field'); w.appendChild(el('span', '', label + (req ? ' *' : ''))); const sg = el('div', 'mw-seg' + (wrap ? ' wrap' : '')); items.forEach(([v, l]) => sg.appendChild(btn(d[key] === v ? 'on' : '', l, () => { d[key] = v; repaint(); }))); w.appendChild(sg); f.appendChild(w); };
+    if (!this.profiles.length) { const lf = el('div', 'mw-field'); lf.appendChild(el('span', '', '🌐 ' + T('لغة التطبيق', 'App language', "Langue de l'appli", 'Idioma de la app', 'Idioma da app'))); const ls = el('div', 'mw-seg wrap'); ALL_LANGS.forEach(([v, l]) => ls.appendChild(btn(langCode() === v ? 'on' : '', l, () => { d._keep = true; setLang(v); }))); lf.appendChild(ls); body.appendChild(lf); }
     let f = sec('👤 ' + T('البيانات الأساسية', 'Basics', 'Informations', 'Datos básicos', 'Dados básicos'));
     field(f, T('الاسم الأول', 'First name', 'Prénom', 'Nombre', 'Nome próprio'), 'name', T('مثلًا: يوسف', 'e.g. Adam', 'ex. Adam', 'p. ej. Adam', 'ex. Adam'), true);
     field(f, T('اسم العائلة', 'Last name', 'Nom de famille', 'Apellidos', 'Apelido'), 'last', '');
@@ -363,9 +371,11 @@
     field(f, T('رقم واتساب ولي الأمر (لإرسال التقرير الأسبوعي)', "Parent's WhatsApp number (for the weekly report)", 'WhatsApp du parent (rapport hebdomadaire)', 'WhatsApp del padre o la madre (informe semanal)', 'WhatsApp do encarregado (relatório semanal)'), 'parentPhone', '+20 10 1234 5678'); { const pi = f.lastChild && f.lastChild.querySelector('input'); if (pi) { pi.type = 'tel'; pi.dir = 'ltr'; pi.inputMode = 'tel'; } }
     field(f, T('معلّم الرياضيات', 'Maths teacher', 'Professeur de maths', 'Profesor de matemáticas', 'Professor de matemática'), 'teacher');
     f.appendChild(cityField(d, repaint));
+    // a new profile shows the same short form as the first one: the family details are optional and folded away
+    if (isNew) { const more = el('details', 'mw-more'); const h = f.previousElementSibling; more.appendChild(el('summary', '', '＋ ' + T('بيانات إضافية (اختيارية)', 'More details (optional)', 'Plus de détails (facultatif)', 'Más datos (opcional)', 'Mais dados (opcional)'))); if (d._more) more.open = true; more.ontoggle = () => { d._more = more.open; }; body.insertBefore(more, h); more.append(h, f); }
     const save = btn('mw-btn', '✓ ' + T('حفظ', 'Save', 'Enregistrer', 'Guardar', 'Guardar'), () => {
       if (save.disabled || save.classList.contains('saved')) return; save.classList.add('saved'); save.textContent = '✓ ' + T('تم الحفظ', 'Saved', 'Enregistré', 'Guardado', 'Guardado'); window.Sound && Sound.success && Sound.success(); setTimeout(doSave, 750); });
-    const doSave = () => { const q = Object.assign({}, d); delete q._for; delete q._keep; delete q._keep0; q.name = (q.name || '').slice(0, 24); if (ccOf(q)) q.placed = 1; if (!q.lang) q.lang = App.lang;
+    const doSave = () => { const q = Object.assign({}, d); delete q._for; delete q._keep; delete q._keep0; delete q._more; q.name = (q.name || '').slice(0, 24); if (ccOf(q)) q.placed = 1; if (!q.lang) q.lang = App.lang;
       let target = p; if (target) { Object.keys(target).forEach(k => delete target[k]); Object.assign(target, q); } else { target = q; this.profiles.push(target); }
       saveProfiles(); this._pd = null;
       if (isNew) return this.usePlayer(target); if (this._pfFrom === 'profile') { this.profile = target; return this.showProfile(); } this.showProfiles();
@@ -432,7 +442,7 @@
       const hero = el('div', 'mw-stat');
       const ring = el('div', 'mw-ring'); const lo = 40 * (lv - 1) ** 2, hi = 40 * lv ** 2; ring.style.setProperty('--p', Math.round((s.xp - lo) / (hi - lo) * 100)); ring.append(el('b', '', String(lv)), el('small', '', T('مستوى', 'level', 'niveau', 'nivel', 'nível')));
       const meta = el('div', 'mw-stat-m');
-      meta.append(el('b', '', (() => { try { const a = advOf(p), g = a.sys && window.Adv && Adv.CURR ? Adv.CURR.gradesOf(a.sys)[a.grade] : null; return g ? T(g.ar, g.en, g.fr, g.es, g.pt) : nameOf(p, i); } catch (e) { return nameOf(p, i); } })()), el('small', '', `${s.xp} XP · ${s.solved} ${T('مسألة', 'problems', 'problèmes', 'problemas', 'problemas')} · ${s.correct + s.wrong ? Math.round(s.correct / (s.correct + s.wrong) * 100) : 0}% ${T('دقة', 'accuracy', 'précision', 'precisión', 'precisão')}`));
+      meta.append(el('b', '', (() => { try { const a = advOf(p), g = a.sys && window.Adv && Adv.CURR ? Adv.CURR.gradesOf(a.sys)[a.grade] : null; return g ? T(g.ar, g.en, g.fr, g.es, g.pt) : nameOf(p, i); } catch (e) { return nameOf(p, i); } })()), el('small', '', `${s.xp} XP · ${s.solved} ${T('مسألة', 'problems', 'problèmes', 'problemas', 'problemas')}${s.correct + s.wrong ? ' · ' + Math.round(s.correct / (s.correct + s.wrong) * 100) + '% ' + T('دقة', 'accuracy', 'précision', 'precisión', 'precisão') : ''}`));
       const dc = btn('mw-daily', '', adv('daily')); const done = ((s.daily || {})[new Date().toISOString().slice(0, 10)] || {}).done;
       const fl = el('span', 'mw-fire'); fl.append(icon('fire'), document.createTextNode(String(st))); dc.append(fl, el('b', '', done ? T('أنهيت تحدي اليوم ✓', "Today's challenge complete ✓", "Défi du jour terminé ✓", "Reto de hoy completado ✓", "Desafio de hoje concluído ✓") : T('تحدي اليوم: 3 مسائل', "Today's challenge: 3 problems", "Défi du jour : 3 problèmes", "Reto de hoy: 3 problemas", "Desafio de hoje: 3 problemas")));
       const art = el('div', 'mw-stat-art'); hero.append(art, ring, meta, dc); body.appendChild(hero);
@@ -452,7 +462,7 @@
         ['target', T('تمرّن', 'Practice', 'Exercices', 'Práctica', 'Praticar'), T('مسائل على نمط الامتحان', 'Exam-style problems', 'Problèmes type examen', 'Problemas tipo examen', 'Problemas tipo exame'), adv('practice'), 'g'],
         ['timer', T('امتحان تجريبي', 'Mock exam', 'Examen blanc', 'Simulacro de examen', 'Exame simulado'), T('10 أسئلة في 20 دقيقة', '10 questions, 20 min', '10 questions, 20 min', '10 preguntas, 20 min', '10 perguntas, 20 min'), adv('exam'), 'h'],
         ['pi', T('القوانين', 'Formulas', 'Formules', 'Fórmulas', 'Fórmulas'), T('بطاقات المراجعة', 'Flashcards', 'Fiches', 'Tarjetas', 'Cartões'), adv('cards'), 'i'],
-        ['cube', T('الواقع المعزز', 'AR', 'RA', 'RA', 'RA'), T('المجسمات أمامك', 'Solids in your room', 'Les solides dans ta chambre', 'Los cuerpos en tu habitación', 'Sólidos no teu quarto'), go(() => MWKAR.open({ kind: 'solid' })), 'j'],
+        ['cube', T('الواقع المعزز', 'AR', 'RA', 'RA', 'RA'), T('المجسمات أمامك', 'Solids in your room', 'Les solides dans ta chambre', 'Los cuerpos en tu habitación', 'Sólidos no teu quarto'), go(() => openAR({ kind: 'solid' })), 'j'],
         ['focus', T('وضع التركيز', 'Focus mode', 'Mode concentration', 'Modo concentración', 'Modo foco'), T('مؤقّت المذاكرة', 'Study timer', 'Minuteur d\'étude', 'Temporizador de estudio', 'Temporizador de estudo'), adv('practice', () => Adv.focusMenu()), 'k'],
         ['chart', T('مستواي', 'My progress', 'Mes progrès', 'Mi progreso', 'O meu progresso'), T('نقاطك وترتيبك', 'XP and ranking', 'XP et classement', 'XP y clasificación', 'XP e classificação'), adv('me'), 'l']]);
     } else {
@@ -461,8 +471,8 @@
       tiles(body, [
         ['book', T('دروسي', 'My lessons', 'Mes leçons', 'Mis lecciones', 'As minhas lições'), (ccOf(p) === 'eg' ? T('من KG إلى السنة 6', 'KG to Year 6', 'De la maternelle à la 6e', 'De infantil a 6.º', 'Do pré-escolar ao 6.º ano') : T('من السنة 1 إلى 6', 'Years 1 to 6', 'Du CP au CM2 et 6e', 'De 1º a 6º', 'Do 1.º ao 6.º ano')), go(() => App.kidLessons()), 'f', true],
         ['story', T('الحكايات', 'Stories', 'Histoires', 'Historias', 'Histórias'), T('شاهد الحساب يحدث أمامك', 'Watch the maths happen', 'Regarde les maths se passer', 'Mira cómo ocurren las mates', 'Vê a matemática acontecer'), go(() => { const x = 1 + ((Math.random() * 5) | 0), y = 1 + ((Math.random() * 4) | 0); App.openFarm('+', x, y); }), 'g', true],
-        ['apple', T('عدّ التفاح', 'Count apples', 'Compter les pommes', 'Contar manzanas', 'Contar maçãs'), T('بالكاميرا أمامك', 'With the camera', 'Avec la caméra', 'Con la cámara', 'Com a câmara'), go(() => MWKAR.open({ kind: 'apples' })), 'c', true],
-        ['pizza', T('الكسور', 'Fractions', 'Fractions', 'Fracciones', 'Frações'), T('بيتزا مقسّمة', 'Pizza slices', 'Parts de pizza', 'Porciones de pizza', 'Fatias de pizza'), go(() => MWKAR.open({ kind: 'pizza' })), 'b', true],
+        ['apple', T('عدّ التفاح', 'Count apples', 'Compter les pommes', 'Contar manzanas', 'Contar maçãs'), T('بالكاميرا أمامك', 'With the camera', 'Avec la caméra', 'Con la cámara', 'Com a câmara'), go(() => openAR({ kind: 'apples' })), 'c', true],
+        ['pizza', T('الكسور', 'Fractions', 'Fractions', 'Fracciones', 'Frações'), T('بيتزا مقسّمة', 'Pizza slices', 'Parts de pizza', 'Porciones de pizza', 'Fatias de pizza'), go(() => openAR({ kind: 'pizza' })), 'b', true],
         ['steps', T('الحل بالخطوات', 'Step-by-step', 'Étape par étape', 'Paso a paso', 'Passo a passo'), T('اكتب المسألة', 'Type a problem', 'Écris un problème', 'Escribe un problema', 'Escreve um problema'), solver(false), 'e', true],
         ['history', T('السجل', 'History', 'Historique', 'Historial', 'Histórico'), T('المسائل السابقة', 'Past problems', 'Anciens problèmes', 'Problemas anteriores', 'Problemas anteriores'), go(() => { App.solverReturn = 'home'; App.openSolver(''); Solver.showHistory(); }), 'd', true]]);
     }
@@ -664,7 +674,7 @@
   if (window.Solver) { const ob = Solver.onBack; Solver.onBack = () => { if (App.navBack()) return; if (App.solverReturn === 'home') { App.solverReturn = null; App.showHome(); } else ob && ob(); }; if (Solver.backBtn) Solver.backBtn.onclick = () => Solver.onBack(); }
   const advMount = window.Adv && Adv.mount;
   if (advMount) Adv.mount = function (host) { advMount.call(this, host); this.backB.onclick = () => { if (this.focusBlocked && this.focusBlocked()) return; if (this.back && this.back()) return; if (App.navBack()) return; App.showHome(); }; this.kidsB.textContent = ''; this.kidsB.onclick = () => { if (this.focusBlocked && this.focusBlocked()) return; App.showHome(); }; };
-  if (window.Adv) { const pt = Adv.paintTop; Adv.paintTop = function () { pt.call(this); this.kidsB.textContent = '⌂ ' + T('الرئيسية', 'Home', 'Accueil', 'Inicio', 'Início'); }; }
+  if (window.Adv) { const pt = Adv.paintTop; Adv.paintTop = function () { pt.call(this); this.kidsB.textContent = '⌂ ' + T('الرئيسية', 'Home', 'Accueil', 'Inicio', 'Início'); this.kidsB.hidden = true; /* the bottom tab bar has Home */ }; }
 
   // ---------- 4. profile page
   App.showProfile = function () {
@@ -674,7 +684,7 @@
     prof.innerHTML = ''; prof.className = 'screen mw-screen';
     const head = el('header', 'mw-head'); head.append(btn('mw-ic', App.lang === 'ar' ? '›' : '‹', () => App.navBack() || this.showHome()), el('b', 'mw-title', T('الملف الشخصي', 'Profile', 'Profil', 'Perfil', 'Perfil')), btn('mw-ic mw-gear', '', () => this.showSettings())); head.lastChild.appendChild(icon('gear')); head.lastChild.setAttribute('aria-label', T('الإعدادات', 'Settings', 'Réglages', 'Ajustes', 'Definições')); prof.appendChild(head);
     const body = el('main', 'mw-body'); prof.appendChild(body); if (keepY) { const rs = () => { body.scrollTop = keepY; }; requestAnimationFrame(rs); setTimeout(rs, 60); }
-    const top = el('div', 'mw-prof-top'); top.appendChild(avatar(p, 'xl')); top.append(el('h2', '', nameOf(p, i)), el('small', '', [ROLES[p.role || 'student'][LI()], yrs(p.age)].join(' · '))); body.appendChild(top);
+    const top = el('div', 'mw-prof-top'); top.appendChild(avatar(p, 'xl')); top.append(el('h2', '', nameOf(p, i)), el('small', '', [roleLabel(p), yrs(p.age)].join(' · '))); body.appendChild(top);
     body.appendChild(btn('mw-btn', '✎ ' + T('تعديل كل البيانات', 'Edit all details', 'Modifier toutes les infos', 'Editar todos los datos', 'Editar todos os dados'), () => this.openForm(p, 'profile')));
     // avatar & colour
     body.appendChild(el('h3', 'mw-h', T('الصورة', 'Avatar', 'Avatar', 'Avatar', 'Avatar')));
@@ -739,6 +749,11 @@
     box.appendChild(all); document.body.appendChild(sheet);
   };
   // ---------- 5. settings + themes
+  // privacy policy: the same page that is published on the web for Google Play (www/privacy.html), shown inside the app
+  App.openPrivacy = function () {
+    const ov = el('div', 'kl-ov mw-priv'); const head = el('header', 'mw-head'); head.append(btn('mw-ic', App.lang === 'ar' ? '›' : '‹', () => ov.remove()), el('b', 'mw-title', T('سياسة الخصوصية', 'Privacy policy', 'Politique de confidentialité', 'Política de privacidad', 'Política de privacidade')));
+    const fr = el('iframe', 'mw-priv-f'); fr.src = 'privacy.html#' + (App.lang === 'ar' ? 'ar' : 'en'); ov.append(head, fr); document.body.appendChild(ov);
+  };
   App.showSettings = function (fromPicker) {
     const osb = sett.querySelector('.mw-body'), keepS = osb && !sett.classList.contains('hidden') ? osb.scrollTop : 0;
     sett.innerHTML = ''; sett.className = 'screen mw-screen';
@@ -750,7 +765,7 @@
     const sw = (val, on) => { const b = btn('mw-switch' + (val ? ' on' : ''), '', () => { on(!val); this.showSettings(fromPicker); }); b.appendChild(el('i')); return b; };
     let g = group(T('المظهر', 'Look', 'Apparence', 'Aspecto', 'Aspeto'));
     // live preview: theme, font and size apply at once to the whole app, starting with this card
-    const pv = el('div', 'mw-preview'); pv.append(el('small', '', T('معاينة', 'Preview', 'Aperçu', 'Vista previa', 'Pré-visualização')), el('b', '', T('صوّر المسألة، واحصل على الحل خطوة بخطوة', 'Snap a problem and get the step-by-step solution', 'Photographie un problème et obtiens la solution étape par étape', 'Fotografía un problema y obtén la solución paso a paso', 'Fotografa um problema e obtém a solução passo a passo')), el('p', '', T('حلّ المعادلة: ', 'Solve: ', 'Résous : ', 'Resuelve: ', 'Resolve: ')), el('span', 'pv-btn', T('ابدأ', 'Start', 'Commencer', 'Empezar', 'Começar'))); pv.querySelector('p').appendChild(el('span', 'pv-m', 'x² + 5x + 6 = 0  ⇒  x = −2, −3')); g.appendChild(pv);
+    const pv = el('div', 'mw-preview'); pv.append(el('small', '', T('معاينة', 'Preview', 'Aperçu', 'Vista previa', 'Pré-visualização')), el('b', '', T('صوّر المسألة، واحصل على الحل خطوة بخطوة', 'Snap a problem and get the step-by-step solution', 'Photographie un problème et obtiens la solution étape par étape', 'Fotografía un problema y obtén la solución paso a paso', 'Fotografa um problema e obtém a solução passo a passo')), el('p', '', T('حلّ المعادلة: ', 'Solve: ', 'Résous : ', 'Resuelve: ', 'Resolve: ')), el('span', 'pv-btn', T('ابدأ', 'Start', 'Commencer', 'Empezar', 'Começar'))); pv.querySelector('p').appendChild((() => { const m = el('span', 'pv-m', 'x² + 5x + 6 = 0  ⇒  x = −2 ,  −3'); m.dir = 'ltr'; m.style.unicodeBidi = 'isolate'; m.style.display = 'inline-block'; return m; })()); g.appendChild(pv);
     g.appendChild(el('small', 'mw-set-l', T('الثيم', 'Theme', 'Thème', 'Tema', 'Tema')));
     const th = el('div', 'mw-themes'); Object.entries(THEMES).forEach(([k, v]) => { const b = btn('mw-theme' + (S.theme === k ? ' on' : ''), '', () => { S.theme = k; saveS(); applyTheme(); this.showSettings(fromPicker); }); const sw2 = el('span', 'mw-sw'); sw2.style.background = `linear-gradient(135deg, ${v[2]} 55%, ${v[3]} 55%)`; b.append(sw2, el('small', '', T(v[0], v[1], v[4], v[5], v[6]))); th.appendChild(b); }); g.appendChild(th);
     g.appendChild(el('small', 'mw-set-l', T('نوع الخط', 'Font', 'Police', 'Fuente', 'Tipo de letra')));
@@ -833,12 +848,15 @@
         g.append(go, st, now, inst); paint(); st._t = setInterval(paint, 800);
       }
     }
-    g.appendChild(el('p', 'mw-about', T('MathSphere\nكل البيانات على الجهاز فقط، ولا إعلانات للأطفال.', 'MathSphere\nAll data stays on the device. No ads for children.', 'MathSphere\nToutes les données restent sur l\'appareil. Pas de publicité pour les enfants.', 'MathSphere\nTodos los datos se quedan en el dispositivo. Sin anuncios para niños.', 'MathSphere\nTodos os dados ficam no dispositivo. Sem anúncios para crianças.')));
+    g.appendChild(el('p', 'mw-about', T('MathSphere\nالملفات الشخصية والسجل والتقدّم محفوظة على هذا الجهاز فقط. صورة المسألة أو نصّها يُرسَل إلى خادمنا فقط عند طلب الحلّ بالذكاء الاصطناعي، ولا يُحفَظ. لا إعلانات.', 'MathSphere\nProfiles, history and progress stay on this device. A problem photo or text is sent to our server only when you ask for an AI solution, and is not stored. No ads.', 'MathSphere\nProfils, historique et progrès restent sur cet appareil. La photo ou le texte d’un problème n’est envoyé à notre serveur que pour une solution par IA, sans être conservé. Pas de publicité.', 'MathSphere\nPerfiles, historial y progreso se quedan en este dispositivo. La foto o el texto de un problema solo se envía a nuestro servidor al pedir una solución con IA, y no se guarda. Sin anuncios.', 'MathSphere\nPerfis, histórico e progresso ficam neste dispositivo. A foto ou o texto de um problema só é enviado ao nosso servidor ao pedir uma solução com IA, e não é guardado. Sem anúncios.')));
+    g.appendChild(btn('mw-btn', '🔒 ' + T('سياسة الخصوصية', 'Privacy policy', 'Politique de confidentialité', 'Política de privacidad', 'Política de privacidade'), () => App.openPrivacy()));
     this.show('settings');
   };
 
   // first paint with the new picker
   if (App.screen === 'profiles') App.renderProfiles();
+  // first run: the same profile form as "add a profile" (not the old age grid)
+  if (App.screen === 'age' && !App.profiles.length) App.openForm(null);
   const al = App.applyLang.bind(App);
   App.applyLang = function () { al(); if (this.screen === 'home') this.showHome(); if (this.screen === 'settings') this.showSettings(); if (this.screen === 'profile') this.showProfile(); if (this.screen === 'pform' && this._pd) { this._pd._keep = true; this.openForm(this._pd._for); } };
 })();
