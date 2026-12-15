@@ -31,6 +31,7 @@
 
   // thin line icons (no emoji): drawn in the accent colour
   const IC = {
+    home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', exam: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>', board: '<rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21l4-4 4 4M7 13l3-4 3 3 4-5"/>',
     steps: '<path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     camera: '<path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>',
     check: '<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 12.5l2.6 2.6L16.4 9"/>',
@@ -342,7 +343,7 @@
     d._keep0 = d._keep; d._keep = false; if (isNew && this.addFor && d.age == null) d.age = this.addFor === 'student' ? 12 : 7; this.addFor = null; this._pfFrom = from || this._pfFrom || 'picker';
     const scr = $('screen-pform') || mkScreen('pform'); const oldBody = scr.querySelector('.mw-body'), keepY = d._keep0 ? [scr.scrollTop, oldBody ? oldBody.scrollTop : 0, window.scrollY] : null; scr.innerHTML = ''; scr.className = 'screen mw-screen';
     const back = () => { this._pd = null; if (!isNew && this._pfFrom === 'profile') return this.showProfile(); if (this.profiles.length) this.showProfiles(); else this.openForm(null); };
-    const head = el('header', 'mw-head'); head.append(btn('mw-ic' + (this.profiles.length ? '' : ' ghost'), App.lang === 'ar' ? '›' : '‹', () => this.profiles.length && back()), el('b', 'mw-title', isNew ? T('ملف شخصي جديد', 'New profile', 'Nouveau profil', 'Nuevo perfil', 'Novo perfil') : T('تعديل الملف الشخصي', 'Edit profile', 'Modifier le profil', 'Editar perfil', 'Editar perfil')), btn('mw-ic', '🌐', () => this.langSheet(true))); scr.appendChild(head);
+    const head = el('header', 'mw-head'); head.append(btn('mw-ic' + (this.profiles.length ? '' : ' ghost'), App.lang === 'ar' ? '›' : '‹', () => this.profiles.length && (App.navBack() || back())), el('b', 'mw-title', isNew ? T('ملف شخصي جديد', 'New profile', 'Nouveau profil', 'Nuevo perfil', 'Novo perfil') : T('تعديل الملف الشخصي', 'Edit profile', 'Modifier le profil', 'Editar perfil', 'Editar perfil')), btn('mw-ic', '🌐', () => this.langSheet(true))); scr.appendChild(head);
     const body = el('main', 'mw-body'); scr.appendChild(body);
     const repaint = () => { d._keep = true; this.openForm(p); };
     const sec = t => { body.appendChild(el('h3', 'mw-h', t)); const f = el('div', 'mw-form'); body.appendChild(f); return f; };
@@ -359,6 +360,7 @@
     f = sec('👪 ' + T('العائلة والمدرسة', 'Family and school', 'Famille et école', 'Familia y colegio', 'Família e escola'));
     field(f, T('اسم الأب', "Father's name", 'Nom du père', 'Nombre del padre', 'Nome do pai'), 'father');
     field(f, T('اسم الأم', "Mother's name", 'Nom de la mère', 'Nombre de la madre', 'Nome da mãe'), 'mother');
+    field(f, T('رقم واتساب ولي الأمر (لإرسال التقرير الأسبوعي)', "Parent's WhatsApp number (for the weekly report)", 'WhatsApp du parent (rapport hebdomadaire)', 'WhatsApp del padre o la madre (informe semanal)', 'WhatsApp do encarregado (relatório semanal)'), 'parentPhone', '+20 10 1234 5678'); { const pi = f.lastChild && f.lastChild.querySelector('input'); if (pi) { pi.type = 'tel'; pi.dir = 'ltr'; pi.inputMode = 'tel'; } }
     field(f, T('معلّم الرياضيات', 'Maths teacher', 'Professeur de maths', 'Profesor de matemáticas', 'Professor de matemática'), 'teacher');
     f.appendChild(cityField(d, repaint));
     const save = btn('mw-btn', '✓ ' + T('حفظ', 'Save', 'Enregistrer', 'Guardar', 'Guardar'), () => {
@@ -404,8 +406,29 @@
       const snap = btn('mw-snap', '', solver(true)); const ic = el('span', 'mw-snap-ic'); ic.appendChild(icon('camera'));
       const tx = el('div', 'mw-snap-t'); const ai = el('em', 'mw-ai'); ai.append(el('i', '', '✨ ' + T('AI', 'AI', 'IA', 'IA', 'IA'))); tx.append(ai, el('b', '', T('صوّر المسألة', 'Snap a problem', 'Photographie un problème', 'Fotografía un problema', 'Fotografa um problema')), el('small', '', T('واحصل على الحل خطوة بخطوة', 'Get the step-by-step solution', 'Obtiens la solution étape par étape', 'Obtén la solución paso a paso', 'Obtém a resolução passo a passo')));
       snap.append(ic, tx); body.appendChild(snap);
+      // two clear ways to give a problem without a camera: type it, or write it on the whiteboard
+      const duo = el('div', 'mw-duo');
+      const w1 = btn('mw-duo-b', '', solver(false)); w1.append(icon('steps', 'mw-duo-ic'), el('b', '', T('اكتب المسألة', 'Type a problem', 'Écris un problème', 'Escribe un problema', 'Escreve um problema')), el('small', '', T('بلوحة المفاتيح', 'With the keyboard', 'Au clavier', 'Con el teclado', 'Com o teclado')));
+      const w2 = btn('mw-duo-b', '', go(() => { App.solverReturn = 'home'; App.openSolver(''); Solver.openBoard(); })); w2.append(icon('board', 'mw-duo-ic'), el('b', '', T('السبورة', 'Whiteboard', 'Tableau', 'Pizarra', 'Quadro')), el('small', '', T('اكتب بإصبعك أو بالقلم', 'Finger or pen', 'Doigt ou stylet', 'Dedo o lápiz', 'Dedo ou caneta')));
+      duo.append(w1, w2); body.appendChild(duo);
     }
     if (isStudent(p)) {
+      { // the curriculum: one big gold card, the first thing under the profile
+        const cur = btn('mw-cur', '', adv('learn')); const ci = el('span', 'mw-cur-ic'); ci.appendChild(icon('book'));
+        const gname = (() => { try { const a = advOf(p), g = a.sys && window.Adv && Adv.CURR ? Adv.CURR.gradesOf(a.sys)[a.grade] : null; return g ? T(g.ar, g.en, g.fr, g.es, g.pt) : ''; } catch (e) { return ''; } })();
+        const ct = el('div', 'mw-cur-t'); if (gname) ct.appendChild(el('em', '', T('منهجك', 'Your curriculum', 'Ton programme', 'Tu temario', 'O teu programa') + ' · ' + gname)); ct.append(el('b', '', T('المناهج', 'Curricula', 'Programmes', 'Temarios', 'Programas')), el('small', '', T('منهجك كامل: كل المواد والوحدات والدروس', 'Your full curriculum: every subject, unit and lesson', 'Ton programme complet : matières, unités et leçons', 'Tu temario completo: materias, unidades y lecciones', 'O teu programa completo: disciplinas, unidades e lições')));
+        cur.append(ci, ct, el('span', 'mw-cur-go', App.lang === 'ar' ? '‹' : '›')); body.appendChild(cur);
+      }
+      { // the exams: model exams and mock exams, as clear as the curriculum card
+        const ex = btn('mw-cur mw-exm', '', adv('exam')); const xi = el('span', 'mw-cur-ic'); xi.appendChild(icon('exam'));
+        const xt = el('div', 'mw-cur-t'); xt.append(el('b', '', T('الامتحانات', 'Exams', 'Examens', 'Exámenes', 'Exames')), el('small', '', T('نماذج امتحانات وامتحان تجريبي بالوقت', 'Model papers and timed mock exams', 'Sujets types et examens blancs chronométrés', 'Modelos de examen y simulacros con tiempo', 'Modelos de exame e simulados com tempo')));
+        ex.append(xi, xt, el('span', 'mw-cur-go', App.lang === 'ar' ? '‹' : '›')); body.appendChild(ex);
+      }
+      { // weekly reminder: the report goes to the parent's WhatsApp once a week
+        let last = null; try { last = localStorage.getItem('mwk.repsent.' + p.id); } catch (e) {}
+        const due = p.parentPhone && (!last || (Date.now() - new Date(last + 'T12:00').getTime()) / 864e5 >= 7);
+        if (due) { const r = btn('mw-repdue', '', go(() => { App.homeReturn = true; Adv.open('me'); setTimeout(() => Adv.report(), 60); })); r.append(el('b', '', '📲 ' + T('حان موعد تقرير الأسبوع', "This week's report is ready", 'Le rapport de la semaine est prêt', 'El informe de la semana está listo', 'O relatório da semana está pronto')), el('small', '', T('أرسله إلى ولي الأمر على واتساب', 'Send it to the parent on WhatsApp', 'Envoie-le au parent sur WhatsApp', 'Envíalo a los padres por WhatsApp', 'Envia-o ao encarregado pelo WhatsApp'))); body.appendChild(r); }
+      }
       const hero = el('div', 'mw-stat');
       const ring = el('div', 'mw-ring'); const lo = 40 * (lv - 1) ** 2, hi = 40 * lv ** 2; ring.style.setProperty('--p', Math.round((s.xp - lo) / (hi - lo) * 100)); ring.append(el('b', '', String(lv)), el('small', '', T('مستوى', 'level', 'niveau', 'nivel', 'nível')));
       const meta = el('div', 'mw-stat-m');
@@ -419,13 +442,7 @@
         const from = MWSeason.startOf(ssn), days = Object.keys(s.daily || {}).filter(k => (s.daily[k] || {}).done && new Date(k + 'T12:00') >= from).length;
         const ch = btn('ms-chal', '', adv('daily')); ch.append(el('b', '', MWSeason.text(ssn.chal)), el('span', '', Math.min(days, 12) + '/12')); hero.appendChild(ch);
       }
-      { // the curriculum: one big gold card, the first thing under the profile
-        const cur = btn('mw-cur', '', adv('learn')); const ci = el('span', 'mw-cur-ic'); ci.appendChild(icon('book'));
-        const gname = (() => { try { const a = advOf(p), g = a.sys && window.Adv && Adv.CURR ? Adv.CURR.gradesOf(a.sys)[a.grade] : null; return g ? T(g.ar, g.en, g.fr, g.es, g.pt) : ''; } catch (e) { return ''; } })();
-        const ct = el('div', 'mw-cur-t'); if (gname) ct.appendChild(el('em', '', T('منهجك', 'Your curriculum', 'Ton programme', 'Tu temario', 'O teu programa') + ' · ' + gname)); ct.append(el('b', '', T('المناهج', 'Curricula', 'Programmes', 'Temarios', 'Programas')), el('small', '', T('منهجك كامل: كل المواد والوحدات والدروس', 'Your full curriculum: every subject, unit and lesson', 'Ton programme complet : matières, unités et leçons', 'Tu temario completo: materias, unidades y lecciones', 'O teu programa completo: disciplinas, unidades e lições')));
-        cur.append(ci, ct, el('span', 'mw-cur-go', App.lang === 'ar' ? '‹' : '›')); body.appendChild(cur);
-      }
-      body.appendChild(el('h3', 'mw-h', T('حل المسائل', 'Solve', 'Résoudre', 'Resolver', 'Resolver')));
+      body.appendChild(el('h3', 'mw-h', T('أدوات أخرى', 'More tools', 'Autres outils', 'Más herramientas', 'Mais ferramentas')));
       tiles(body, [
         ['steps', T('الحل بالخطوات', 'Step-by-step', 'Étape par étape', 'Paso a paso', 'Passo a passo'), T('اكتب أي مسألة', 'Type any problem', 'Écris n\'importe quel problème', 'Escribe cualquier problema', 'Escreve qualquer problema'), solver(false), 'a'],
         ['check', T('صحّح واجبي', 'Check my homework', 'Corriger mes devoirs', 'Corregir mis deberes', 'Corrigir os trabalhos de casa'), T('الصواب والخطأ في كل مسألة', 'Right or wrong for each problem', 'Juste ou faux pour chaque problème', 'Bien o mal en cada problema', 'Certo ou errado em cada problema'), adv('homework', () => Adv.homeworkPick()), 'c'],
@@ -539,6 +556,7 @@
   App.back = function () {
     if (window.MWKAR && MWKAR.view) { MWKAR.close(); return true; }
     if (window.MWMap && MWMap.view) { MWMap.close(); return true; }
+    if (window.Solver && Solver._board) { Solver._board.close(); return true; }
     { const so = document.querySelector('.sim-ov .sim-x'); if (so) { so.click(); return true; } const sh = document.querySelector('.sv-sheet'); if (sh) { sh.remove(); return true; } const kl = document.querySelector('.kl-ov'); if (kl) { const b = kl.querySelector('.mw-head .mw-ic'); if (b) b.click(); else kl.remove(); return true; } }
     if (this.screen === 'profile' || this.screen === 'settings') { this.profile ? this.showHome() : this.showProfiles(); return true; }
     if (this.screen === 'home') { this.showProfiles(); return true; }
@@ -547,12 +565,105 @@
     if (this.screen === 'solver' && this.solverReturn === 'home') { this.solverReturn = null; this.showHome(); return true; }
     return back0();
   };
+  // one step back everywhere (Walid 2026-12-15): a real history of the screens he visited. Opening a screen that is already in it cuts the history back to it, so a save or "home" never leaves loops behind.
+  const advStash = {}; let advCur = null, lastAdvG = null;
+  const advGroup = t => t === 'learn' ? 'learn' : t === 'exam' ? 'exam' : 'more';
+  App.nav = [];
+  const navPush = ent => { if (App._navBusy) return; if (ent.key === 'profiles') { App.nav = []; return; } /* the profile picker is the start: Back there leaves the app */
+    const N = App.nav; let top = N[N.length - 1];
+    if (top && top.key === ent.key) { N[N.length - 1] = ent; return; }
+    while (top && (top.key === 'form' || top.key === 'place')) { N.pop(); top = N[N.length - 1]; } /* never step back into a form that was already saved or left */
+    if (top && top.key === ent.key) { N[N.length - 1] = ent; return; }
+    N.push(ent); if (N.length > 40) N.shift(); };
+  [['showHome', 'home'], ['showProfile', 'profile'], ['showSettings', 'settings'], ['showProfiles', 'profiles'], ['openForm', 'form'], ['showPlace', 'place'], ['openSolver', 'solver'], ['showCalc', 'calc']].forEach(([fn, key]) => {
+    const f = App[fn]; if (typeof f !== 'function') return;
+    App[fn] = function (...a) { const r = f.apply(this, a); navPush({ key, fn, args: a }); return r; };
+  });
+  if (window.Adv && Adv.open) { const ao = Adv.open; Adv.open = function (...a) { delete advStash[advGroup(a[0] || this.tab)]; const r = ao.apply(this, a); navPush({ key: 'adv:' + advGroup(this.tab), tab: this.tab }); return r; }; }
+  App.navBack = function () {
+    if (this.nav.length < 2) return false;
+    this.nav.pop(); const p = this.nav[this.nav.length - 1]; this._navBusy = true;
+    try {
+      if (p.key === 'solver') { this.solverReturn = null; this.show('solver'); } // the same solution, as he left it
+      else if (p.key.startsWith('adv:')) { const g = p.key.slice(4); if (this.screen === 'adv' && advGroup(Adv.tab) !== g) stashAdv(); if (this.screen === 'adv' && advGroup(Adv.tab) === g) {} else openAdvGroup(g, p.tab || g); }
+      else this[p.fn].apply(this, p.args || []);
+    } finally { this._navBusy = false; }
+    return true;
+  };
+  const back1 = App.back;
+  App.back = function () {
+    if (!$('gate').classList.contains('hidden')) { this.closeGate(); return true; }
+    if (window.MWKAR && MWKAR.view) { MWKAR.close(); return true; }
+    if (window.MWMap && MWMap.view) { MWMap.close(); return true; }
+    if (window.Solver && Solver._board) { Solver._board.close(); return true; }
+    { const so = document.querySelector('.sim-ov .sim-x'); if (so) { so.click(); return true; } const sh = document.querySelector('.sv-sheet'); if (sh) { sh.remove(); return true; } const kl = document.querySelector('.kl-ov'); if (kl) { const b = kl.querySelector('.mw-head .mw-ic'); if (b) b.click(); else kl.remove(); return true; } }
+    if (this.screen === 'farm') return back1.call(this);
+    if (this.screen === 'adv') { if (Adv.modal && !Adv.modal.classList.contains('hidden')) { Adv.closeModal(); return true; } if (Adv.back && Adv.back()) return true; }
+    if (this.navBack()) return true;
+    return back1.call(this);
+  };
+  // ---------- bottom tab bar (Walid 2026-12-15): five clear tabs for a student; each tab returns to where he left it
+  const tabbar = el('nav', 'mw-tabbar'); appRoot.appendChild(tabbar);
+  const AF = ['tab', '_curArg', 'browse', 'browseGrade', 'showCountries', '_tabs', '_listY', '_egU', '_cU'];
+  function stashAdv() { // keep the adv page exactly as it is: its nodes (with their handlers), its state, its scroll
+    if (!window.Adv || !Adv.body || !Adv.body.childElementCount) return;
+    const g = advGroup(Adv.tab), st = {}, y0 = Adv.body.scrollTop; AF.forEach(k => { st[k] = Adv[k]; });
+    const fr = document.createDocumentFragment(); while (Adv.body.firstChild) fr.appendChild(Adv.body.firstChild);
+    lastAdvG = g; advStash[g] = { fr, st, y: y0, cls: Adv.body.className, full: Adv.host.classList.contains('adv-full') }; advCur = null;
+  }
+  function openAdvGroup(g, tab) {
+    const sv = advStash[g];
+    if (!sv) { Adv.open(tab === 'more' ? 'practice' : tab); advCur = g; return; }
+    delete advStash[g]; App.show('adv'); Adv.paintTop();
+    Adv.body.innerHTML = ''; Adv.body.appendChild(sv.fr); Adv.body.className = sv.cls; Adv.host.classList.toggle('adv-full', sv.full);
+    AF.forEach(k => { Adv[k] = sv.st[k]; }); [...Adv.nav.children].forEach(b => b.classList.toggle('on', b.dataset.tab === Adv.tab));
+    [0, 60, 300].forEach(t => setTimeout(() => { Adv.body.scrollTop = sv.y; }, t)); advCur = g; navPush({ key: 'adv:' + g, tab: Adv.tab });
+  }
+  const homeY = {};
+  const scrollOf = n => n ? (n.querySelector('.mw-body') || n) : null;
+  const show1 = App.show;
+  App.show = function (name) {
+    const prev = this.screen;
+    if (prev && prev !== name) { const n = $('screen-' + prev); const sc = scrollOf(n); if (sc) homeY[prev] = [sc.scrollTop, window.scrollY]; }
+    if (prev === 'adv' && name !== 'adv') stashAdv();
+    show1.call(this, name); App.paintTabs();
+  };
+  const restoreY = name => { const y = homeY[name]; if (!y) return; const sc = scrollOf($('screen-' + name)); [0, 80].forEach(t => setTimeout(() => { if (sc) sc.scrollTop = y[0]; window.scrollTo(0, y[1]); }, t)); };
+  App.tabNow = function () {
+    const s = this.screen;
+    if (s === 'solver') return 'solve'; if (s === 'profile' || s === 'settings') return 'me';
+    if (s === 'adv') { const g = advGroup(Adv.tab); return g === 'more' ? 'home' : g; }
+    return 'home';
+  };
+  App.goTab = function (k) {
+    window.Sound && Sound.unlock && Sound.unlock();
+    const cur = this.tabNow(); if (k === cur && k !== 'home') return;
+    if (k === 'home') { this.showHome(); restoreY('home'); }
+    else if (k === 'solve') { this.solverReturn = null; if (!this._svOpened) { this._svOpened = true; this.openSolver(''); } else { this.show('solver'); navPush({ key: 'solver', fn: 'openSolver', args: [''] }); } }
+    else if (k === 'learn' || k === 'exam') { if (this.profile && !isStudent(this.profile) && k === 'learn') return this.kidLessons(); App.homeReturn = true; if (this.screen === 'adv') stashAdv(); openAdvGroup(k, k); }
+    else if (k === 'me') { this.showProfile(); restoreY('profile'); }
+  };
+  { const os = App.openSolver; App.openSolver = function (...a) { this._svOpened = true; return os.apply(this, a); }; }
+  App.paintTabs = function () {
+    const p = this.profile, on = !!p && ['home', 'solver', 'adv', 'profile', 'settings'].includes(this.screen);
+    document.body.classList.toggle('mw-tabs', on); tabbar.classList.toggle('hidden', !on); if (!on) return;
+    const stu = isStudent(p), cur = this.tabNow();
+    const list = [['home', 'home', T('الرئيسية', 'Home', 'Accueil', 'Inicio', 'Início')], ['solve', 'steps', T('حلّ مسألة', 'Solve', 'Résoudre', 'Resolver', 'Resolver')],
+      ['learn', 'book', stu ? T('المنهج', 'Curriculum', 'Programme', 'Temario', 'Programa') : T('دروسي', 'Lessons', 'Leçons', 'Lecciones', 'Lições')]]
+      .concat(stu ? [['exam', 'exam', T('الامتحانات', 'Exams', 'Examens', 'Exámenes', 'Exames')]] : []).concat([['me', 'user', T('حسابي', 'Me', 'Moi', 'Yo', 'Eu')]]);
+    tabbar.innerHTML = '';
+    list.forEach(([k, ic, lb]) => { const b = btn('mw-tab' + (k === cur ? ' on' : ''), '', () => App.goTab(k)); b.append(icon(ic, 'mw-tab-ic'), el('span', 'mw-tab-l', lb)); tabbar.appendChild(b); });
+  };
+  if (window.Adv && Adv.go) { const ag = Adv.go; Adv.go = function (...a) { const r = ag.apply(this, a); if (App.screen === 'adv') App.paintTabs(); return r; }; }
+  // the phone keyboard needs the room: the bar hides while typing
+  document.addEventListener('focusin', e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) document.body.classList.add('mw-typing'); });
+  document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA)$/.test(a.tagName)) document.body.classList.remove('mw-typing'); }, 80));
   window.appBack = () => App.back();
   const sb = $('settings-btn'); if (sb) { sb.onclick = () => App.showHome(); sb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'; }
   // the solver's back arrow and the advanced mode's back arrow
-  if (window.Solver) { const ob = Solver.onBack; Solver.onBack = () => { if (App.solverReturn === 'home') { App.solverReturn = null; App.showHome(); } else ob && ob(); }; if (Solver.backBtn) Solver.backBtn.onclick = () => Solver.onBack(); }
+  if (window.Solver) { const ob = Solver.onBack; Solver.onBack = () => { if (App.navBack()) return; if (App.solverReturn === 'home') { App.solverReturn = null; App.showHome(); } else ob && ob(); }; if (Solver.backBtn) Solver.backBtn.onclick = () => Solver.onBack(); }
   const advMount = window.Adv && Adv.mount;
-  if (advMount) Adv.mount = function (host) { advMount.call(this, host); this.backB.onclick = () => { if (this.focusBlocked && this.focusBlocked()) return; if (this.back && this.back()) return; App.showHome(); }; this.kidsB.textContent = ''; this.kidsB.onclick = () => { if (this.focusBlocked && this.focusBlocked()) return; App.showHome(); }; };
+  if (advMount) Adv.mount = function (host) { advMount.call(this, host); this.backB.onclick = () => { if (this.focusBlocked && this.focusBlocked()) return; if (this.back && this.back()) return; if (App.navBack()) return; App.showHome(); }; this.kidsB.textContent = ''; this.kidsB.onclick = () => { if (this.focusBlocked && this.focusBlocked()) return; App.showHome(); }; };
   if (window.Adv) { const pt = Adv.paintTop; Adv.paintTop = function () { pt.call(this); this.kidsB.textContent = '⌂ ' + T('الرئيسية', 'Home', 'Accueil', 'Inicio', 'Início'); }; }
 
   // ---------- 4. profile page
@@ -561,7 +672,7 @@
     // a re-render of the same profile keeps the scroll position (Walid: choosing a chip must never jump to the top)
     const ob = prof.querySelector('.mw-body'), keepY = ob && this._profPid === p.id && !prof.classList.contains('hidden') ? ob.scrollTop : 0; this._profPid = p.id;
     prof.innerHTML = ''; prof.className = 'screen mw-screen';
-    const head = el('header', 'mw-head'); head.append(btn('mw-ic', App.lang === 'ar' ? '›' : '‹', () => this.showHome()), el('b', 'mw-title', T('الملف الشخصي', 'Profile', 'Profil', 'Perfil', 'Perfil')), btn('mw-ic mw-gear', '', () => this.showSettings())); head.lastChild.appendChild(icon('gear')); head.lastChild.setAttribute('aria-label', T('الإعدادات', 'Settings', 'Réglages', 'Ajustes', 'Definições')); prof.appendChild(head);
+    const head = el('header', 'mw-head'); head.append(btn('mw-ic', App.lang === 'ar' ? '›' : '‹', () => App.navBack() || this.showHome()), el('b', 'mw-title', T('الملف الشخصي', 'Profile', 'Profil', 'Perfil', 'Perfil')), btn('mw-ic mw-gear', '', () => this.showSettings())); head.lastChild.appendChild(icon('gear')); head.lastChild.setAttribute('aria-label', T('الإعدادات', 'Settings', 'Réglages', 'Ajustes', 'Definições')); prof.appendChild(head);
     const body = el('main', 'mw-body'); prof.appendChild(body); if (keepY) { const rs = () => { body.scrollTop = keepY; }; requestAnimationFrame(rs); setTimeout(rs, 60); }
     const top = el('div', 'mw-prof-top'); top.appendChild(avatar(p, 'xl')); top.append(el('h2', '', nameOf(p, i)), el('small', '', [ROLES[p.role || 'student'][LI()], yrs(p.age)].join(' · '))); body.appendChild(top);
     body.appendChild(btn('mw-btn', '✎ ' + T('تعديل كل البيانات', 'Edit all details', 'Modifier toutes les infos', 'Editar todos los datos', 'Editar todos os dados'), () => this.openForm(p, 'profile')));
@@ -587,6 +698,7 @@
     const gd = el('div', 'mw-field'); gd.appendChild(el('span', '', T('الجنس', 'Gender', 'Genre', 'Sexo', 'Sexo'))); const gs = el('div', 'mw-seg'); [['boy', T('ذكر', 'Boy', 'Garçon', 'Niño', 'Menino')], ['girl', T('أنثى', 'Girl', 'Fille', 'Niña', 'Menina')]].forEach(([g, l]) => gs.appendChild(btn(p.gender === g ? 'on' : '', l, () => { p.gender = g; saveProfiles(); this.showProfile(); }))); gd.appendChild(gs); form.appendChild(gd);
     field(T('اسم الأب', "Father's name", "Nom du père", "Nombre del padre", "Nome do pai"), 'father');
     field(T('اسم الأم', "Mother's name", "Nom de la mère", "Nombre de la madre", "Nome da mãe"), 'mother');
+    field(T('رقم واتساب ولي الأمر (لإرسال التقرير الأسبوعي)', "Parent's WhatsApp number (for the weekly report)", 'WhatsApp du parent (rapport hebdomadaire)', 'WhatsApp del padre o la madre (informe semanal)', 'WhatsApp do encarregado (relatório semanal)'), 'parentPhone', '+20 10 1234 5678', 'tel');
     field(T('اسم معلّم الرياضيات', 'Maths teacher', 'Professeur de maths', 'Profesor de matemáticas', 'Professor de matemática'), 'teacher');
     form.appendChild(cityField(p, () => { saveProfiles(); this.showProfile(); }));
     body.appendChild(form);
@@ -630,7 +742,7 @@
   App.showSettings = function (fromPicker) {
     const osb = sett.querySelector('.mw-body'), keepS = osb && !sett.classList.contains('hidden') ? osb.scrollTop : 0;
     sett.innerHTML = ''; sett.className = 'screen mw-screen';
-    const head = el('header', 'mw-head'); head.append(btn('mw-ic', App.lang === 'ar' ? '›' : '‹', () => fromPicker || !this.profile ? this.showProfiles() : this.showHome()), el('b', 'mw-title', T('الإعدادات', 'Settings', 'Réglages', 'Ajustes', 'Definições')), el('span', 'mw-ic ghost', '')); sett.appendChild(head);
+    const head = el('header', 'mw-head'); head.append(btn('mw-ic', App.lang === 'ar' ? '›' : '‹', () => App.navBack() || (fromPicker || !this.profile ? this.showProfiles() : this.showHome())), el('b', 'mw-title', T('الإعدادات', 'Settings', 'Réglages', 'Ajustes', 'Definições')), el('span', 'mw-ic ghost', '')); sett.appendChild(head);
     const body = el('main', 'mw-body'); sett.appendChild(body); if (keepS) { const rs = () => { body.scrollTop = keepS; }; requestAnimationFrame(rs); setTimeout(rs, 60); }
     const group = title => { body.appendChild(el('h3', 'mw-h', title)); const g = el('div', 'mw-group'); body.appendChild(g); return g; };
     const row = (g, label, ctl) => { const r = el('div', 'mw-set'); r.append(el('span', '', label), ctl); g.appendChild(r); };
