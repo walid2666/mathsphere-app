@@ -423,6 +423,11 @@
       duo.append(w1, w2); body.appendChild(duo);
     }
     if (isStudent(p)) {
+      { // 🧰 tools (Walid 2026-12-16): calculators, ruler, converters and more, one tap from Home
+        const tl = btn('mw-cur mw-tools', '', go(() => window.MWTools && MWTools.open())); const ti = el('span', 'mw-cur-ic'); ti.appendChild(icon('calc'));
+        const tt = el('div', 'mw-cur-t'); tt.append(el('b', '', T('الأدوات', 'Tools', 'Outils', 'Herramientas', 'Ferramentas')), el('em', 'mw-new', T('جديد', 'New', 'Nouveau', 'Nuevo', 'Novo')), el('small', '', T('3 آلات حاسبة، ومسطرة ومنقلة، وتحويل العملات والوحدات، ورسم الدوال', '3 calculators, ruler, protractor, currency and unit converters, graphs', '3 calculatrices, règle, rapporteur, devises, unités, graphes', '3 calculadoras, regla, transportador, divisas, unidades, gráficas', '3 calculadoras, régua, transferidor, moedas, unidades, gráficos')));
+        tl.append(ti, tt, el('span', 'mw-cur-go', App.lang === 'ar' ? '‹' : '›')); body.appendChild(tl);
+      }
       { // the curriculum: one big gold card, the first thing under the profile
         const cur = btn('mw-cur', '', adv('learn')); const ci = el('span', 'mw-cur-ic'); ci.appendChild(icon('book'));
         const gname = (() => { try { const a = advOf(p), g = a.sys && window.Adv && Adv.CURR ? Adv.CURR.gradesOf(a.sys)[a.grade] : null; return g ? T(g.ar, g.en, g.fr, g.es, g.pt) : ''; } catch (e) { return ''; } })();
@@ -434,10 +439,13 @@
         const xt = el('div', 'mw-cur-t'); xt.append(el('b', '', T('الامتحانات', 'Exams', 'Examens', 'Exámenes', 'Exames')), el('small', '', T('نماذج امتحانات وامتحان تجريبي بالوقت', 'Model papers and timed mock exams', 'Sujets types et examens blancs chronométrés', 'Modelos de examen y simulacros con tiempo', 'Modelos de exame e simulados com tempo')));
         ex.append(xi, xt, el('span', 'mw-cur-go', App.lang === 'ar' ? '‹' : '›')); body.appendChild(ex);
       }
-      { // 🧰 tools (Walid 2026-12-16): calculators, ruler, converters and more, one tap from Home
-        const tl = btn('mw-cur mw-tools', '', go(() => window.MWTools && MWTools.open())); const ti = el('span', 'mw-cur-ic'); ti.appendChild(icon('calc'));
-        const tt = el('div', 'mw-cur-t'); tt.append(el('b', '', T('الأدوات', 'Tools', 'Outils', 'Herramientas', 'Ferramentas')), el('small', '', T('3 آلات حاسبة، ومسطرة ومنقلة، وتحويل العملات والوحدات، ورسم الدوال', '3 calculators, ruler, protractor, currency and unit converters, graphs', '3 calculatrices, règle, rapporteur, devises, unités, graphes', '3 calculadoras, regla, transportador, divisas, unidades, gráficas', '3 calculadoras, régua, transferidor, moedas, unidades, gráficos')));
-        tl.append(ti, tt, el('span', 'mw-cur-go', App.lang === 'ar' ? '‹' : '›')); body.appendChild(tl);
+      { // Walid 2026-12-16: the new study helpers, one tap from Home
+        const qs = el('div', 'mw-quick');
+        [['📲', T('تقرير ولي الأمر', 'Parent report', 'Rapport parent', 'Informe padres', 'Relatório pais'), () => { App.homeReturn = true; Adv.open('me'); setTimeout(() => Adv.sendParent(), 60); }],
+         ['📕', T('بنك أخطائي', 'Mistakes bank', 'Mes erreurs', 'Mis errores', 'Os meus erros'), adv('mist')],
+         ['🗓', T('خطة المذاكرة', 'Study plan', 'Plan', 'Plan', 'Plano'), adv('plan')],
+         ['⚔️', T('المبارزة', 'Duel', 'Duel', 'Duelo', 'Duelo'), adv('duel')]].forEach(([ic, t, on]) => { const b = btn('mw-qb', '', go(on)); b.append(el('span', '', ic), el('b', '', t)); qs.appendChild(b); });
+        body.appendChild(qs);
       }
       { // weekly reminder: the report goes to the parent's WhatsApp once a week
         let last = null; try { last = localStorage.getItem('mwk.repsent.' + p.id); } catch (e) {}
@@ -695,6 +703,18 @@
     const body = el('main', 'mw-body'); prof.appendChild(body); if (keepY) { const rs = () => { body.scrollTop = keepY; }; requestAnimationFrame(rs); setTimeout(rs, 60); }
     const top = el('div', 'mw-prof-top'); top.appendChild(avatar(p, 'xl')); top.append(el('h2', '', nameOf(p, i)), el('small', '', [roleLabel(p), yrs(p.age)].join(' · '))); body.appendChild(top);
     body.appendChild(btn('mw-btn', '✎ ' + T('تعديل كل البيانات', 'Edit all details', 'Modifier toutes les infos', 'Editar todos los datos', 'Editar todos os dados'), () => this.openForm(p, 'profile')));
+    if (stu && window.Adv) { // shortcuts (Walid 2026-12-16: he looked for the new features here)
+      const goA = (tab, after) => () => { App.homeReturn = true; Adv.open(tab); if (after) setTimeout(after, 60); };
+      body.appendChild(el('h3', 'mw-h', T('أدواتي', 'My tools', 'Mes outils', 'Mis herramientas', 'As minhas ferramentas')));
+      const qs = el('div', 'mw-quick six');
+      [['🧰', T('الأدوات', 'Tools', 'Outils', 'Herramientas', 'Ferramentas'), () => window.MWTools && MWTools.open()],
+       ['📲', T('تقرير ولي الأمر', 'Parent report', 'Rapport parent', 'Informe padres', 'Relatório pais'), goA('me', () => Adv.sendParent())],
+       ['📕', T('بنك أخطائي', 'Mistakes bank', 'Mes erreurs', 'Mis errores', 'Os meus erros'), goA('mist')],
+       ['🗓', T('خطة المذاكرة', 'Study plan', 'Plan', 'Plan', 'Plano'), goA('plan')],
+       ['⚔️', T('المبارزة', 'Duel', 'Duel', 'Duelo', 'Duelo'), goA('duel')],
+       ['🔥', T('تحدي اليوم', "Today's challenge", 'Défi du jour', 'Reto de hoy', 'Desafio de hoje'), goA('daily')]].forEach(([ic, t, on]) => { const b = btn('mw-qb', '', on); b.append(el('span', '', ic), el('b', '', t)); qs.appendChild(b); });
+      body.appendChild(qs);
+    }
     // avatar & colour
     body.appendChild(el('h3', 'mw-h', T('الصورة', 'Avatar', 'Avatar', 'Avatar', 'Avatar')));
     const phr = el('div', 'mw-photo-row'); const redo = () => this.showProfile();
