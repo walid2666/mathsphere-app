@@ -841,7 +841,7 @@
         : !H.info ? T('نسخة قديمة من التطبيق: حدِّثها إلى 1.9.206 ليصبح الاهتزاز أقوى.', 'Old app version: update to 1.9.206 for stronger vibration.')
         : inf === 'none' ? T('هذا الهاتف لا يحتوي على محرّك اهتزاز.', 'This phone has no vibration motor.') : T('الاهتزاز جاهز. اضغط «جرّب» لتتأكد.', 'Vibration is ready. Tap “Test” to check.');
       const tb = btn('mw-btn sm', '📳 ' + T('جرّب الاهتزاز', 'Test vibration', 'Tester', 'Probar', 'Testar'), () => { if (H) { try { H.vibrate('300,150,300'); } catch (e) {} } else if (navigator.vibrate) navigator.vibrate([300, 150, 300]); });
-      const nb = el('small', 'mw-vibnote', msg); row(g, nb, tb);
+      const r = el('div', 'mw-set mw-vibrow'); r.append(el('small', 'mw-vibnote', msg), tb); g.appendChild(r);
     }
     row(g, T('صوت الراوي', 'Narrator voice', 'Voix du narrateur', 'Voz del narrador', 'Voz do narrador'), sw(S.voice, v => { S.voice = v; saveS(); if (!v && window.Voice) Voice.stop(); }));
     // the speaking teacher: gender, age, voice, speed, preview
