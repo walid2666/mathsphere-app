@@ -1720,3 +1720,6 @@ body .sv-sheet.tutor .tu-row{background:var(--mw-bg2)}
 .bi{display:inline-block;width:24px;height:24px;flex:none;vertical-align:middle;margin-inline-end:8px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 .has-bi{display:inline-flex!important;align-items:center;justify-content:center}
 .ls-tool .bi{width:26px;height:26px;margin:0 0 2px}
+.gm-hr{display:flex;align-items:center;gap:6px}
+.gm-help{position:relative;font-size:18px}.gm-help .mw-new{position:absolute;top:-8px;inset-inline-end:-10px;font-size:9.5px;padding:1px 6px}
+.gm-hl{text-align:start;margin:10px 0 4px;padding-inline-start:20px;line-height:1.8;font-size:14.5px}.gm-hl li{margin:4px 0}
