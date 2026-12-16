@@ -26,6 +26,12 @@
   setInterval(() => { if (keep && bar && !bar.isConnected) document.body.appendChild(bar); }, 1500);
   const hide = () => { keep = null; if (bar) { bar.remove(); bar = null; } };
   window.mwUpdateReady = () => show(t('ready'), [[t('now'), () => { hide(); try { AndroidApp.applyUpdate(); } catch (e) {} }, true], [t('later'), hide]]);
-  window.mwApkUpdate = vn => show(t('apk') + (vn ? ' (' + vn + ')' : ''), [[t('inst'), () => { try { AndroidApp.installUpdate(); } catch (e) {} }, true], [t('later'), hide]]);
-  window.mwApkState = s => { if (s === 'down') show(t('down')); else if (s === 'allow') show(t('allow'), [[t('later'), hide]]); else if (s === 'ready') hide(); else show(t('fail'), [[t('later'), hide]]); };
+  // Walid 2026-12-16: the update must start by itself as soon as the app opens. Within the first 90 s after opening,
+  // a new web update is applied at once and a new APK downloads by itself (Android still asks for one tap on «Install»).
+  const T0 = Date.now(), fresh = () => Date.now() - T0 < 90e3; let autoApk = false, askAllow = false;
+  const install = () => { try { AndroidApp.installUpdate(); } catch (e) {} };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && askAllow) { askAllow = false; install(); } }); // back from «allow installs»
+  window.mwUpdateReady = () => { if (fresh() && !document.querySelector('.tl-ov, .kl-ov, .sim-ov')) { try { AndroidApp.applyUpdate(); return; } catch (e) {} } show(t('ready'), [[t('now'), () => { hide(); try { AndroidApp.applyUpdate(); } catch (e) {} }, true], [t('later'), hide]]); };
+  window.mwApkUpdate = vn => { if (!autoApk) { autoApk = true; show(t('down')); install(); return; } show(t('apk') + (vn ? ' (' + vn + ')' : ''), [[t('inst'), install, true], [t('later'), hide]]); };
+  window.mwApkState = s => { if (s === 'down') show(t('down')); else if (s === 'allow') { askAllow = true; show(t('allow'), [[t('inst'), install, true], [t('later'), hide]]); } else if (s === 'ready') hide(); else show(t('fail'), [[t('later'), hide]]); };
 })();

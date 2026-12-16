@@ -835,6 +835,14 @@
     g = group(T('الصوت', 'Sound', 'Son', 'Sonido', 'Som'));
     row(g, T('أصوات الأزرار والنغمات', 'Button sounds and notes', 'Sons des boutons et notes', 'Sonidos de botones y notas', 'Sons dos botões e notas'), sw(S.sound, v => { S.sound = v; saveS(); }));
     row(g, '📳 ' + T('الاهتزاز (النرد والعملة والألعاب)', 'Vibration (dice, coin, games)', 'Vibration (dés, pièce, jeux)', 'Vibración (dados, moneda, juegos)', 'Vibração (dados, moeda, jogos)'), sw(S.vibe !== false, v => { S.vibe = v; saveS(); if (v && window.MWBuzz) MWBuzz(40); }));
+    { // 1.9.206: test button and a plain status, so a missing vibration can be traced (Walid felt none on 1.9.203)
+      const H = window.AndroidHaptic, inf = H && H.info ? (() => { try { return H.info(); } catch (e) { return 'error'; } })() : '';
+      const msg = !H ? T('هذه النسخة من التطبيق لا تدعم الاهتزاز. حدِّث التطبيق إلى 1.9.206 أو أحدث.', 'This app version has no vibration. Update the app to 1.9.206 or later.')
+        : !H.info ? T('نسخة قديمة من التطبيق: حدِّثها إلى 1.9.206 ليصبح الاهتزاز أقوى.', 'Old app version: update to 1.9.206 for stronger vibration.')
+        : inf === 'none' ? T('هذا الهاتف لا يحتوي على محرّك اهتزاز.', 'This phone has no vibration motor.') : T('الاهتزاز جاهز. اضغط «جرّب» لتتأكد.', 'Vibration is ready. Tap “Test” to check.');
+      const tb = btn('mw-btn sm', '📳 ' + T('جرّب الاهتزاز', 'Test vibration', 'Tester', 'Probar', 'Testar'), () => { if (H) { try { H.vibrate('300,150,300'); } catch (e) {} } else if (navigator.vibrate) navigator.vibrate([300, 150, 300]); });
+      const nb = el('small', 'mw-vibnote', msg); row(g, nb, tb);
+    }
     row(g, T('صوت الراوي', 'Narrator voice', 'Voix du narrateur', 'Voz del narrador', 'Voz do narrador'), sw(S.voice, v => { S.voice = v; saveS(); if (!v && window.Voice) Voice.stop(); }));
     // the speaking teacher: gender, age, voice, speed, preview
     if (window.Voice && Voice.cfg) {
