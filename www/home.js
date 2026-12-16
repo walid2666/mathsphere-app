@@ -6,6 +6,13 @@
   const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
   const btn = (cls, txt, on) => { const b = el('button', cls, txt); b.type = 'button'; if (on) b.onclick = on; return b; };
   const store = { get(k, d) { try { const v = localStorage.getItem('mwk.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('mwk.' + k, JSON.stringify(v)); } catch (e) {} } };
+  // «جديد» badges (Walid 2026-12-16: clearly visible): shown for 30 days from first sight, gone once the feature is opened
+  const NEWD = 30 * 864e5;
+  window.MWNew = {
+    on(k) { const o = store.get('new', {}); if (!o[k]) { o[k] = { t: Date.now() }; store.set('new', o); } return !o[k].seen && Date.now() - o[k].t < NEWD; },
+    seen(k) { const o = store.get('new', {}); o[k] = Object.assign(o[k] || { t: Date.now() }, { seen: 1 }); store.set('new', o); },
+    badge(k, txt) { if (!k || !this.on(k)) return document.createTextNode(''); const e = document.createElement('em'); e.className = 'mw-new'; e.textContent = txt || ({ ar: 'جديد', en: 'New', fr: 'Nouveau', es: 'Nuevo', pt: 'Novo' })[(window.App && App.lang) || 'ar'] || 'New'; return e; }
+  };
   const T = (a, e, f, s, p) => { const l = App.lang; return l === 'ar' ? a : l === 'fr' ? (f ?? e) : l === 'es' ? (s ?? e) : l === 'pt' ? (p ?? e) : EnVar.fix(e); };
   const AVATARS = ['🦁', '🐯', '🐼', '🦊', '🐨', '🦉', '🐬', '🦄', '🐢', '🚀', '⭐', '⚽', '🎨', '🎧', '🧠', '📐'];
   // original 3D cartoon characters (www/avatars/<id>.svg, drawn by tools/avatars/gen.cjs): [id, gender b|g, minAge, maxAge, ar, en]
@@ -44,6 +51,7 @@
     cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5L12 12l8-4.5M12 12v9"/>',
     focus: '<path d="M6 3.5h12M6 20.5h12M7.5 3.5c0 4.5 9 4.5 9 8.5s-9 4-9 8.5M16.5 3.5c0 4.5-9 4.5-9 8.5s9 4 9 8.5"/>',
     chart: '<path d="M4 20h16"/><path d="M7 16.5V11M12 16.5V6.5M17 16.5v-3.5"/>',
+    game: '<path d="M7 8h10a4 4 0 0 1 4 4l.6 4.2a2.2 2.2 0 0 1-3.9 1.6L15.6 15H8.4l-2.1 2.8a2.2 2.2 0 0 1-3.9-1.6L3 12a4 4 0 0 1 4-4z"/><path d="M7.5 10.5v3M6 12h3M15.5 11.5h.01M17.5 13h.01"/>',
     calc: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15v2.5"/>',
     story: '<path d="M12 21V11"/><path d="M12 11c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5zM12 13c0-3-2.4-5-5.5-5 0 3 2.4 5 5.5 5z"/><path d="M8 21h8"/>',
     apple: '<path d="M12 7.5c-1.5-1.2-5.5-1.6-6.5 2.4-.9 3.6 1.4 9.6 4.2 9.6 1 0 1.4-.6 2.3-.6s1.3.6 2.3.6c2.8 0 5.1-6 4.2-9.6-1-4-5-3.6-6.5-2.4z"/><path d="M12 7.5c0-2 1-3.5 3-4"/>',
@@ -425,8 +433,14 @@
     if (isStudent(p)) {
       { // 🧰 tools (Walid 2026-12-16): calculators, ruler, converters and more, one tap from Home
         const tl = btn('mw-cur mw-tools', '', go(() => window.MWTools && MWTools.open())); const ti = el('span', 'mw-cur-ic'); ti.appendChild(icon('calc'));
-        const tt = el('div', 'mw-cur-t'); tt.append(el('b', '', T('الأدوات', 'Tools', 'Outils', 'Herramientas', 'Ferramentas')), el('em', 'mw-new', T('جديد', 'New', 'Nouveau', 'Nuevo', 'Novo')), el('small', '', T('3 آلات حاسبة، ومسطرة ومنقلة، وتحويل العملات والوحدات، ورسم الدوال', '3 calculators, ruler, protractor, currency and unit converters, graphs', '3 calculatrices, règle, rapporteur, devises, unités, graphes', '3 calculadoras, regla, transportador, divisas, unidades, gráficas', '3 calculadoras, régua, transferidor, moedas, unidades, gráficos')));
+        const tt = el('div', 'mw-cur-t'); tt.append(el('b', '', T('الأدوات', 'Tools', 'Outils', 'Herramientas', 'Ferramentas')), MWNew.badge('tools'), el('small', '', T('3 آلات حاسبة، ومسطرة ومنقلة، وتحويل العملات والوحدات، ورسم الدوال', '3 calculators, ruler, protractor, currency and unit converters, graphs', '3 calculatrices, règle, rapporteur, devises, unités, graphes', '3 calculadoras, regla, transportador, divisas, unidades, gráficas', '3 calculadoras, régua, transferidor, moedas, unidades, gráficos')));
         tl.append(ti, tt, el('span', 'mw-cur-go', App.lang === 'ar' ? '‹' : '›')); body.appendChild(tl);
+      }
+      { // 🎮 break time (Walid 2026-12-16): games, 20 minutes a day per profile
+        const gm = btn('mw-cur mw-games', '', go(() => window.MWGames && MWGames.open())); const gi = el('span', 'mw-cur-ic', '🎮');
+        const gl = window.MWGames ? Math.ceil(MWGames.left() / 60) : 20, gla = gl <= 0 ? 'انتهى وقت اليوم' : 'متبقٍّ اليوم ' + (gl === 1 ? 'دقيقة واحدة' : gl === 2 ? 'دقيقتان' : gl <= 10 ? gl + ' دقائق' : gl + ' دقيقةً');
+        const gt = el('div', 'mw-cur-t'); gt.append(el('b', '', T('استراحة', 'Break time', 'Pause', 'Descanso', 'Pausa')), MWNew.badge('games'), el('small', '', T('إكس أو، وأربعة في صف، والداما بالأبعاد الثلاثية، وألغاز رياضية · ' + gla, '3D X-O, Four in a row, Draughts and maths puzzles · ' + gl + ' min left today', 'Jeux 3D et énigmes · ' + gl + ' min', 'Juegos 3D y acertijos · ' + gl + ' min', 'Jogos 3D e enigmas · ' + gl + ' min')));
+        gm.append(gi, gt, el('span', 'mw-cur-go', App.lang === 'ar' ? '‹' : '›')); body.appendChild(gm);
       }
       { // the curriculum: one big gold card, the first thing under the profile
         const cur = btn('mw-cur', '', adv('learn')); const ci = el('span', 'mw-cur-ic'); ci.appendChild(icon('book'));
@@ -441,10 +455,10 @@
       }
       { // Walid 2026-12-16: the new study helpers, one tap from Home
         const qs = el('div', 'mw-quick');
-        [['📲', T('تقرير ولي الأمر', 'Parent report', 'Rapport parent', 'Informe padres', 'Relatório pais'), () => { App.homeReturn = true; Adv.open('me'); setTimeout(() => Adv.sendParent(), 60); }],
-         ['📕', T('بنك أخطائي', 'Mistakes bank', 'Mes erreurs', 'Mis errores', 'Os meus erros'), adv('mist')],
-         ['🗓', T('خطة المذاكرة', 'Study plan', 'Plan', 'Plan', 'Plano'), adv('plan')],
-         ['⚔️', T('المبارزة', 'Duel', 'Duel', 'Duelo', 'Duelo'), adv('duel')]].forEach(([ic, t, on]) => { const b = btn('mw-qb', '', go(on)); b.append(el('span', '', ic), el('b', '', t)); qs.appendChild(b); });
+        [['📲', T('تقرير ولي الأمر', 'Parent report', 'Rapport parent', 'Informe padres', 'Relatório pais'), () => { App.homeReturn = true; Adv.open('me'); setTimeout(() => Adv.sendParent(), 60); }, 'report'],
+         ['📕', T('بنك أخطائي', 'Mistakes bank', 'Mes erreurs', 'Mis errores', 'Os meus erros'), adv('mist'), 'mist'],
+         ['🗓', T('خطة المذاكرة', 'Study plan', 'Plan', 'Plan', 'Plano'), adv('plan'), 'plan'],
+         ['⚔️', T('المبارزة', 'Duel', 'Duel', 'Duelo', 'Duelo'), adv('duel'), 'duel']].forEach(([ic, t, on, k]) => { const b = btn('mw-qb', '', go(() => { MWNew.seen(k); on(); })); b.append(el('span', '', ic), el('b', '', t), MWNew.badge(k)); qs.appendChild(b); });
         body.appendChild(qs);
       }
       { // weekly reminder: the report goes to the parent's WhatsApp once a week
@@ -489,7 +503,8 @@
         ['story', T('الحكايات', 'Stories', 'Histoires', 'Historias', 'Histórias'), T('شاهد الحساب يحدث أمامك', 'Watch the maths happen', 'Regarde les maths se passer', 'Mira cómo ocurren las mates', 'Vê a matemática acontecer'), go(() => { const x = 1 + ((Math.random() * 5) | 0), y = 1 + ((Math.random() * 4) | 0); App.openFarm('+', x, y); }), 'g', true],
         ['apple', T('عدّ التفاح', 'Count apples', 'Compter les pommes', 'Contar manzanas', 'Contar maçãs'), T('بالكاميرا أمامك', 'With the camera', 'Avec la caméra', 'Con la cámara', 'Com a câmara'), go(() => openAR({ kind: 'apples' })), 'c', true],
         ['pizza', T('الكسور', 'Fractions', 'Fractions', 'Fracciones', 'Frações'), T('بيتزا مقسّمة', 'Pizza slices', 'Parts de pizza', 'Porciones de pizza', 'Fatias de pizza'), go(() => openAR({ kind: 'pizza' })), 'b', true],
-        ['calc', T('الأدوات', 'Tools', 'Outils', 'Herramientas', 'Ferramentas'), T('آلة حاسبة ومسطرة وجدول الضرب', 'Calculator, ruler, times tables', 'Calculatrice, règle, tables', 'Calculadora, regla, tablas', 'Calculadora, régua, tabuada'), go(() => window.MWTools && MWTools.open()), 'a', true],
+        ['calc', T('الأدوات', 'Tools', 'Outils', 'Herramientas', 'Ferramentas'), T('آلة حاسبة ومسطرة وجدول الضرب', 'Calculator, ruler, times tables', 'Calculatrice, règle, tables', 'Calculadora, regla, tablas', 'Calculadora, régua, tabuada'), go(() => window.MWTools && MWTools.open()), 'a', true, 'tools'],
+        ['game', T('استراحة', 'Break time', 'Pause', 'Descanso', 'Pausa'), T('ألعاب وألغاز، عشرون دقيقة في اليوم', 'Games and puzzles, 20 minutes a day', 'Jeux, 20 min par jour', 'Juegos, 20 min al día', 'Jogos, 20 min por dia'), go(() => window.MWGames && MWGames.open()), 'b', true, 'games'],
         ['steps', T('الحل بالخطوات', 'Step-by-step', 'Étape par étape', 'Paso a paso', 'Passo a passo'), T('اكتب المسألة', 'Type a problem', 'Écris un problème', 'Escribe un problema', 'Escreve um problema'), solver(false), 'e', true],
         ['history', T('السجل', 'History', 'Historique', 'Historial', 'Histórico'), T('المسائل السابقة', 'Past problems', 'Anciens problèmes', 'Problemas anteriores', 'Problemas anteriores'), go(() => { App.solverReturn = 'home'; App.openSolver(''); Solver.showHistory(); }), 'd', true]]);
     }
@@ -576,7 +591,7 @@
   function greet() { const h = new Date().getHours(); return h < 12 ? T('صباح الخير', 'Good morning', 'Bonjour', 'Buenos días', 'Bom dia') : h < 18 ? T('أهلًا بك', 'Hello', 'Salut', 'Hola', 'Olá') : T('مساء الخير', 'Good evening', 'Bonsoir', 'Buenas noches', 'Boa noite'); }
   function tiles(host, list) {
     const g = el('div', 'mw-tiles' + (list[0] && list[0][5] ? ' big' : ''));
-    list.forEach(([ic, t, sub, on, tone]) => { const b = btn('mw-tile t-' + tone, '', on); b.append(icon(ic, 'mw-tile-ic'), el('b', '', t), el('small', '', sub)); g.appendChild(b); });
+    list.forEach(([ic, t, sub, on, tone, big, k]) => { const b = btn('mw-tile t-' + tone, '', e => { if (k) MWNew.seen(k); on(e); }); b.append(icon(ic, 'mw-tile-ic'), el('b', '', t), el('small', '', sub), MWNew.badge(k)); g.appendChild(b); });
     host.appendChild(g);
   }
 
@@ -710,11 +725,12 @@
       body.appendChild(el('h3', 'mw-h', T('أدواتي', 'My tools', 'Mes outils', 'Mis herramientas', 'As minhas ferramentas')));
       const qs = el('div', 'mw-quick six');
       [['🧰', T('الأدوات', 'Tools', 'Outils', 'Herramientas', 'Ferramentas'), () => window.MWTools && MWTools.open()],
+       ['🎮', T('استراحة', 'Break time', 'Pause', 'Descanso', 'Pausa'), () => window.MWGames && MWGames.open()],
        ['📲', T('تقرير ولي الأمر', 'Parent report', 'Rapport parent', 'Informe padres', 'Relatório pais'), goA('me', () => Adv.sendParent())],
        ['📕', T('بنك أخطائي', 'Mistakes bank', 'Mes erreurs', 'Mis errores', 'Os meus erros'), goA('mist')],
        ['🗓', T('خطة المذاكرة', 'Study plan', 'Plan', 'Plan', 'Plano'), goA('plan')],
        ['⚔️', T('المبارزة', 'Duel', 'Duel', 'Duelo', 'Duelo'), goA('duel')],
-       ['🔥', T('تحدي اليوم', "Today's challenge", 'Défi du jour', 'Reto de hoy', 'Desafio de hoje'), goA('daily')]].forEach(([ic, t, on]) => { const b = btn('mw-qb', '', on); b.append(el('span', '', ic), el('b', '', t)); qs.appendChild(b); });
+       ['🔥', T('تحدي اليوم', "Today's challenge", 'Défi du jour', 'Reto de hoy', 'Desafio de hoje'), goA('daily')]].forEach(([ic, t, on, k]) => { const b = btn('mw-qb', '', () => { if (k) MWNew.seen(k); on(); }); b.append(el('span', '', ic), el('b', '', t), MWNew.badge(k)); qs.appendChild(b); });
       body.appendChild(qs);
     }
     // avatar & colour
@@ -813,6 +829,7 @@
     row(g, T('لغة الحل', 'Solution language', 'Langue des solutions', 'Idioma de las soluciones', 'Idioma das soluções'), seg(langsFor(this.profile), (s => s === 'en' && EnVar.us ? 'en-us' : s)((window.Solver && Solver.solLang) || App.lang), v => { if (!window.Solver) return; if (v === 'en-us' || v === 'en') { EnVar.set(v === 'en-us' ? 'us' : 'gb'); if (this.profile) { this.profile.enVar = EnVar.us ? 'us' : 'gb'; saveProfiles(); } v = 'en'; } Solver.solLang = v; Solver.save('solLang', v); Solver.paintOpts && Solver.paintOpts(); }));
     g = group(T('الصوت', 'Sound', 'Son', 'Sonido', 'Som'));
     row(g, T('أصوات الأزرار والنغمات', 'Button sounds and notes', 'Sons des boutons et notes', 'Sonidos de botones y notas', 'Sons dos botões e notas'), sw(S.sound, v => { S.sound = v; saveS(); }));
+    row(g, '📳 ' + T('الاهتزاز (النرد والعملة والألعاب)', 'Vibration (dice, coin, games)', 'Vibration (dés, pièce, jeux)', 'Vibración (dados, moneda, juegos)', 'Vibração (dados, moeda, jogos)'), sw(S.vibe !== false, v => { S.vibe = v; saveS(); if (v && window.MWBuzz) MWBuzz(40); }));
     row(g, T('صوت الراوي', 'Narrator voice', 'Voix du narrateur', 'Voz del narrador', 'Voz do narrador'), sw(S.voice, v => { S.voice = v; saveS(); if (!v && window.Voice) Voice.stop(); }));
     // the speaking teacher: gender, age, voice, speed, preview
     if (window.Voice && Voice.cfg) {
