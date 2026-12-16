@@ -1723,3 +1723,14 @@ body .sv-sheet.tutor .tu-row{background:var(--mw-bg2)}
 .gm-hr{display:flex;align-items:center;gap:6px}
 .gm-help{position:relative;font-size:18px}.gm-help .mw-new{position:absolute;top:-8px;inset-inline-end:-10px;font-size:9.5px;padding:1px 6px}
 .gm-hl{text-align:start;margin:10px 0 4px;padding-inline-start:20px;line-height:1.8;font-size:14.5px}.gm-hl li{margin:4px 0}
+/* web 223: game pages fit the screen (Walid: the "new round" button was hidden under the phone's nav bar) */
+.gm-body{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+.gm-3d{height:clamp(230px,calc(100dvh - 420px - env(safe-area-inset-bottom)),520px)!important;min-height:230px!important}
+.gm-score{grid-template-columns:1fr .85fr 1fr}
+.gm-p{padding:7px 8px;gap:5px}
+.gm-p span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.2;font-size:12px}
+.gm-cfg{flex-direction:row;gap:6px}.gm-cfg .gm-seg{flex:1;margin:0}.gm-cfg .gm-seg button{font-size:12px;height:34px;padding:0 2px}
+.gm-cfg{flex-wrap:wrap}.gm-cfg .gm-seg{flex:1 1 170px}.gm-cfg.col{flex-direction:column}
+.tl-ov[data-tool="fx"] .tl-note.c{white-space:pre-line}
+.tl-refresh.spin::after{content:'';width:16px;height:16px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:tlSpin .7s linear infinite}
+@keyframes tlSpin{to{transform:rotate(360deg)}}
