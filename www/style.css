@@ -1763,3 +1763,4 @@ body .sv-sheet.tutor .tu-row{background:var(--mw-bg2)}
 .gs-chip{padding:9px 14px;border-radius:999px;background:var(--mw-card);border:1px solid var(--mw-line);color:var(--mw-ink);font-size:14px}
 .gs-tip,.gs-none{color:var(--mw-mut);font-size:13.5px;line-height:1.7;margin:18px 4px}
 .gs-wait{margin:8px 4px}
+.mw-vibnote{flex:1;color:var(--mw-mut);font-size:12.5px;line-height:1.6}.mw-vibrow .mw-btn{width:auto;flex:none;padding:8px 14px;margin:0}
