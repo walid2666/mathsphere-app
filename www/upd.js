@@ -15,7 +15,7 @@
   let bar = null;
   function show(msg, btns) {
     if (bar) bar.remove();
-    bar = document.createElement('div'); bar.className = 'mw-upd'; bar.dir = L() === 0 ? 'rtl' : 'ltr';
+    bar = document.createElement('div'); bar.className = 'mw-upd' + (btns && btns.length ? ' big' : ''); bar.dir = L() === 0 ? 'rtl' : 'ltr';
     const m = document.createElement('div'); m.className = 'mw-upd-t'; m.textContent = msg; bar.appendChild(m);
     const row = document.createElement('div'); row.className = 'mw-upd-b';
     (btns || []).forEach(([label, fn, main]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (main) b.className = 'on'; b.onclick = fn; row.appendChild(b); });
@@ -28,7 +28,11 @@
   window.mwUpdateReady = () => show(t('ready'), [[t('now'), () => { hide(); try { AndroidApp.applyUpdate(); } catch (e) {} }, true], [t('later'), hide]]);
   // Walid 2026-12-16: the update must start by itself as soon as the app opens. Within the first 90 s after opening,
   // a new web update is applied at once and a new APK downloads by itself (Android still asks for one tap on «Install»).
-  const T0 = Date.now(), fresh = () => Date.now() - T0 < 90e3; let autoApk = false, askAllow = false;
+  let T0 = Date.now(); const fresh = () => Date.now() - T0 < 90e3; let autoApk = false, askAllow = false, lastAsk = 0;
+  // every open and every return to the app checks at once (Walid: he must never need Settings to find an update)
+  const ask = () => { if (Date.now() - lastAsk < 60e3) return; lastAsk = Date.now(); try { window.AndroidApp && AndroidApp.checkUpdate && AndroidApp.checkUpdate(); } catch (e) {} };
+  setTimeout(ask, 2500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { T0 = Date.now(); autoApk = false; ask(); } });
   const install = () => { try { AndroidApp.installUpdate(); } catch (e) {} };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && askAllow) { askAllow = false; install(); } }); // back from «allow installs»
   window.mwUpdateReady = () => { if (fresh() && !document.querySelector('.tl-ov, .kl-ov, .sim-ov')) { try { AndroidApp.applyUpdate(); return; } catch (e) {} } show(t('ready'), [[t('now'), () => { hide(); try { AndroidApp.applyUpdate(); } catch (e) {} }, true], [t('later'), hide]]); };
