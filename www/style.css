@@ -1764,3 +1764,6 @@ body .sv-sheet.tutor .tu-row{background:var(--mw-bg2)}
 .gs-tip,.gs-none{color:var(--mw-mut);font-size:13.5px;line-height:1.7;margin:18px 4px}
 .gs-wait{margin:8px 4px}
 .mw-vibnote{flex:1;color:var(--mw-mut);font-size:12.5px;line-height:1.6}.mw-vibrow .mw-btn{width:auto;flex:none;padding:8px 14px;margin:0}
+.mw-upd.big{top:auto;bottom:calc(84px + env(safe-area-inset-bottom));padding:18px 16px;border-width:2px;box-shadow:0 0 0 100vmax rgba(0,0,0,.55),0 10px 30px rgba(0,0,0,.6)}
+.mw-upd.big .mw-upd-t{font-size:17px;text-align:center;margin-bottom:14px}
+.mw-upd.big .mw-upd-b button{padding:13px;font-size:15.5px}
