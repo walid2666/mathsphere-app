@@ -412,10 +412,15 @@
     const head = el('header', 'mw-head');
     const who = btn('mw-who', '', () => this.showProfile()); who.appendChild(avatar(p, 'sm'));
     const wt = el('div', ''); wt.append(el('small', '', greet()), el('b', '', nameOf(p, i)), el('em', 'mw-who-l', '👤 ' + T('الملف الشخصي', 'Profile', 'Profil', 'Perfil', 'Perfil') + ' ›')); who.appendChild(wt);
-    const sw = btn('mw-ic', '', () => this.showProfiles()); sw.appendChild(icon('swap')); const ge = btn('mw-ic mw-gear', '', () => this.showSettings()); ge.appendChild(icon('gear')); head.append(who, sw, ge);
+    const sw = btn('mw-ic', '', () => this.showProfiles()); sw.appendChild(icon('swap')); const ge = btn('mw-ic mw-gear', '', () => this.showSettings()); ge.appendChild(icon('gear')); head.append(who); if (window.MWSearch) head.appendChild(MWSearch.button()); head.append(sw, ge);
     home.appendChild(head);
     const ssn = window.MWSeason && MWSeason.current(); if (ssn && ssn.garland) home.insertBefore(MWSeason.garland(), head);
     const body = el('main', 'mw-body'); home.appendChild(body);
+    if (window.MWSearch) { // 🔍 one search for the whole app (Walid 2026-12-16): a big field at the top of Home
+      const sb = btn('mw-gsbar', '', () => MWSearch.open('')); const si = MWSearch.button(); si.className = 'mw-gsbar-ic'; si.onclick = null; si.tabIndex = -1;
+      sb.append(si, el('span', 'mw-gsbar-t', isStudent(p) ? T('ابحث عن درس، أو قانون، أو أداة، أو لعبة…', 'Search a lesson, a rule, a tool, a game…', 'Cherche une leçon, un outil, un jeu…', 'Busca una lección, una herramienta, un juego…', 'Pesquisa uma lição, ferramenta, jogo…') : T('ابحث عن أداة أو لعبة…', 'Search a tool or a game…', 'Cherche un outil ou un jeu…', 'Busca una herramienta o un juego…', 'Pesquisa uma ferramenta ou jogo…')), MWNew.badge('gsearch'));
+      body.appendChild(sb);
+    }
     const schB = btn('mw-schchip' + (p.schoolName ? '' : ' empty'), '🏫 ' + (p.schoolName || T('اختر مدرستك', 'Choose your school', 'Choisis ton école', 'Elige tu colegio', 'Escolhe a tua escola')), () => { this.showProfile(); setTimeout(() => { const h = $('mw-school-sec'); if (h) h.scrollIntoView({ block: 'start' }); }, 60); }); body.appendChild(schB);
     const go = fn => () => { window.Sound && Sound.unlock(); fn(); };
     const adv = (tab, after) => go(() => { App.homeReturn = true; Adv.open(tab); if (after) after(); });
@@ -716,7 +721,7 @@
     // a re-render of the same profile keeps the scroll position (Walid: choosing a chip must never jump to the top)
     const ob = prof.querySelector('.mw-body'), keepY = ob && this._profPid === p.id && !prof.classList.contains('hidden') ? ob.scrollTop : 0; this._profPid = p.id;
     prof.innerHTML = ''; prof.className = 'screen mw-screen';
-    const head = el('header', 'mw-head'); head.append(btn('mw-ic', App.lang === 'ar' ? '›' : '‹', () => App.navBack() || this.showHome()), el('b', 'mw-title', T('الملف الشخصي', 'Profile', 'Profil', 'Perfil', 'Perfil')), btn('mw-ic mw-gear', '', () => this.showSettings())); head.lastChild.appendChild(icon('gear')); head.lastChild.setAttribute('aria-label', T('الإعدادات', 'Settings', 'Réglages', 'Ajustes', 'Definições')); prof.appendChild(head);
+    const head = el('header', 'mw-head'); head.append(btn('mw-ic', App.lang === 'ar' ? '›' : '‹', () => App.navBack() || this.showHome()), el('b', 'mw-title', T('الملف الشخصي', 'Profile', 'Profil', 'Perfil', 'Perfil')), btn('mw-ic mw-gear', '', () => this.showSettings())); head.lastChild.appendChild(icon('gear')); if (window.MWSearch) head.insertBefore(MWSearch.button(), head.lastChild); head.lastChild.setAttribute('aria-label', T('الإعدادات', 'Settings', 'Réglages', 'Ajustes', 'Definições')); prof.appendChild(head);
     const body = el('main', 'mw-body'); prof.appendChild(body); if (keepY) { const rs = () => { body.scrollTop = keepY; }; requestAnimationFrame(rs); setTimeout(rs, 60); }
     const top = el('div', 'mw-prof-top'); top.appendChild(avatar(p, 'xl')); top.append(el('h2', '', nameOf(p, i)), el('small', '', [roleLabel(p), yrs(p.age)].join(' · '))); body.appendChild(top);
     body.appendChild(btn('mw-btn', '✎ ' + T('تعديل كل البيانات', 'Edit all details', 'Modifier toutes les infos', 'Editar todos los datos', 'Editar todos os dados'), () => this.openForm(p, 'profile')));
