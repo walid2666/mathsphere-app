@@ -500,6 +500,7 @@
   App.kidLessons = function (year, id) {
     const p = this.profile || {}, sys = (COUNTRIES.find(c => c[0] === ccOf(p)) || COUNTRIES[0])[1];
     let ov = document.querySelector('.kl-ov'); if (!ov) { ov = el('div', 'kl-ov'); document.body.appendChild(ov); }
+    { const ob = ov.querySelector('.kl-body'); App._klY = App._klY || {}; if (ob && !App._klIn) App._klY[String(App._klYear)] = ob.scrollTop; App._klIn = !!id; }
     ov.dir = App.lang === 'ar' ? 'rtl' : 'ltr'; ov.innerHTML = '';
     const close = () => ov.remove();
     const head = el('header', 'mw-head'); head.append(btn('mw-ic', App.lang === 'ar' ? '›' : '‹', () => id ? App.kidLessons(year) : close()), el('b', 'mw-title', T('دروسي', 'My lessons', 'Mes leçons', 'Mis lecciones', 'As minhas lições')), el('span', 'mw-ic ghost', '')); ov.appendChild(head);
@@ -526,7 +527,7 @@
       body.appendChild(yr);
       const list = el('div', 'kl-list');
       Object.entries(P[year] || {}).forEach(([k, L], i) => { const b = btn('kl-item', '', () => App.kidLessons(year, k)); const n = el('span', 'kl-n', String(i + 1)); const t = el('b', '', X(L.title)); t.dir = 'auto'; const sims = (L.sections || []).some(s => s.sim && window.MWSims && MWSims.has(s.sim)); b.append(n, t); if (sims) b.appendChild(el('small', '', '🧊 3D')); list.appendChild(b); });
-      body.appendChild(list);
+      body.appendChild(list); App._klYear = year; { const y = (App._klY || {})[String(year)]; if (y) setTimeout(() => { body.scrollTop = y; }, 0); }
     });
   };
   // Egyptian kids: the ministry primary book (lessons/eg/p<year>.js): terms → units → lessons, with the 3D sims
@@ -569,6 +570,7 @@
         });
         body.appendChild(tb);
       });
+      App._klYear = year; { const y = (App._klY || {})[String(year)]; if (y) [0, 60, 250].forEach(t => setTimeout(() => { body.scrollTop = y; }, t)); }
     });
   };
   function greet() { const h = new Date().getHours(); return h < 12 ? T('صباح الخير', 'Good morning', 'Bonjour', 'Buenos días', 'Bom dia') : h < 18 ? T('أهلًا بك', 'Hello', 'Salut', 'Hola', 'Olá') : T('مساء الخير', 'Good evening', 'Bonsoir', 'Buenas noches', 'Boa noite'); }
