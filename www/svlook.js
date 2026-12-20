@@ -16,7 +16,7 @@
   };
   const FN = ['sin', 'cos', 'tan', 'log', 'π', '∫', 'd/dx', 'lim', 'xʸ', '⌫'];
   const KP = ['7', '8', '9', '÷', 'x', '4', '5', '6', '×', 'x²', '1', '2', '3', '−', '√', '0', '.', '=', '+', '( )'];
-  const INS = { log: 'log₁₀(', lim: 'lim x→', 'xʸ': '^', '( )': '()' };
+  const INS = { log: 'log(', lim: 'lim x→', 'xʸ': '^', '( )': '()' };
   const mk = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 
   const key0 = S.key;
