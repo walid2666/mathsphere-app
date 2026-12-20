@@ -1767,7 +1767,8 @@ body .sv-sheet.tutor .tu-row{background:var(--mw-bg2)}
 .mw-upd.big{top:auto;bottom:calc(84px + env(safe-area-inset-bottom));padding:18px 16px;border-width:2px;box-shadow:0 0 0 100vmax rgba(0,0,0,.55),0 10px 30px rgba(0,0,0,.6)}
 .mw-upd.big .mw-upd-t{font-size:17px;text-align:center;margin-bottom:14px}
 .mw-upd.big .mw-upd-b button{padding:13px;font-size:15.5px}
-.ls-cnt{font-style:normal;font-size:11.5px;font-weight:700;color:#0d1b14;background:linear-gradient(180deg,#f2d27a,#d9b46a);border-radius:999px;padding:2px 9px;white-space:nowrap;align-self:center;flex:none}
+.ls-cnt{font-style:normal;font:800 11.5px system-ui;letter-spacing:.2px;color:#ffc79a;background:rgba(255,106,0,.13);border:1px solid rgba(255,122,40,.6);border-radius:999px;padding:2px 10px;white-space:nowrap;align-self:center;flex:none}
+.cur-lt.has-cnt .mw-new{align-self:center;margin-inline-start:0}
 .cur-lt.has-cnt{flex-wrap:wrap;row-gap:6px}
 .cur-lt.has-cnt .ln{flex:1 1 100%}
 .cur-lt.has-cnt .ls-br{margin-inline-start:0}
