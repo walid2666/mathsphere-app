@@ -26,9 +26,40 @@
     for (let i = 0; i < p.length; i += 4) { const n = (Math.random() - .5) * a; p[i] += n; p[i + 1] += n; p[i + 2] += n; }
     g.putImageData(d, 0, 0);
   }
+  function roundBox(T, s, r) { // box with rounded edges and corners (normals point out of the rounding)
+    const g = new T.BoxGeometry(s, s, s, 10, 10, 10), p = g.attributes.position, n = g.attributes.normal, v = new T.Vector3(), c = new T.Vector3(), h = s / 2 - r;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i); c.set(Math.max(-h, Math.min(h, v.x)), Math.max(-h, Math.min(h, v.y)), Math.max(-h, Math.min(h, v.z)));
+      const d = v.clone().sub(c).normalize(); p.setXYZ(i, c.x + d.x * r, c.y + d.y * r, c.z + d.z * r); n.setXYZ(i, d.x, d.y, d.z);
+    }
+    return g;
+  }
   function makeDie(T, s) {
-    const mats = [1, 6, 2, 5, 3, 4].map(v => new T.MeshPhysicalMaterial({ map: gO(T, v), roughness: .3, clearcoat: .7, clearcoatRoughness: .2 }));
-    const m = new T.Mesh(new T.BoxGeometry(s, s, s), mats); m.castShadow = true; m.receiveShadow = true; return m;
+    const mats = [1, 6, 2, 5, 3, 4].map(v => { const tx = gO(T, v); return new T.MeshPhysicalMaterial({ map: tx, bumpMap: tx, bumpScale: 3, roughness: .22, clearcoat: 1, clearcoatRoughness: .08, sheen: .3, sheenColor: new T.Color(0xffffff) }); });
+    const m = new T.Mesh(roundBox(T, s, s * .16), mats); m.castShadow = true; m.receiveShadow = true; return m;
+  }
+  /* depth: crisp soft shadows, rim light, and a camera that leans with the phone (gyro) or a finger drag, so the board pops out of the screen */
+  function popOut(a, t, look, k) {
+    const T = a.THREE, cam = a.cam, r = a.r, el = r.domElement, L = new T.Vector3(...look);
+    r.toneMappingExposure = 1.12; r.shadowMap.type = T.PCFSoftShadowMap;
+    a.scene.traverse(o => { if (o.isDirectionalLight) { o.intensity = 2.7; o.position.set(5, 15, 10); o.shadow.mapSize.set(2048, 2048); o.shadow.bias = -.0004; o.shadow.normalBias = .025; o.shadow.radius = 6; Object.assign(o.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 }); o.shadow.camera.updateProjectionMatrix(); } });
+    const rim = new T.DirectionalLight(0xcfe0ff, 1.1); rim.position.set(-9, 7, -11); a.scene.add(rim);
+    const warm = new T.PointLight(0xffd9a0, 18, 30, 2); warm.position.set(0, 7, 6); a.scene.add(warm);
+    const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+    let last = null, base = new T.Vector3(), yaw = 0, pitch = 0, ty = 0, tp = 0, gx = null, gy = null, drag = null, gyro = 0;
+    const dn = e => { drag = [e.clientX, e.clientY, ty, tp]; }, mv = e => { if (!drag) return; ty = clamp(drag[2] - (e.clientX - drag[0]) * .005, -.5, .5); tp = clamp(drag[3] + (e.clientY - drag[1]) * .003, -.16, .2); }, up = () => { drag = null; };
+    el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    const ori = e => { if (e.gamma == null || drag) return; if (gx == null) { gx = e.gamma; gy = e.beta; } gx += (e.gamma - gx) * .004; gy += (e.beta - gy) * .004; gyro = 1; ty = clamp(-(e.gamma - gx) * .014, -.4, .4); tp = clamp((e.beta - gy) * .009, -.15, .18); };
+    addEventListener('deviceorientation', ori);
+    t.stop(() => { removeEventListener('deviceorientation', ori); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); });
+    const v = new T.Vector3(), ax = new T.Vector3(), Y = new T.Vector3(0, 1, 0);
+    a.onFrame(now => {
+      if (!last || !cam.position.equals(last)) base.copy(cam.position);
+      const idle = drag || gyro ? 0 : Math.sin(now * .00035) * .045;
+      yaw += (ty + idle - yaw) * .07; pitch += (tp - pitch) * .07;
+      v.copy(base).sub(L).applyAxisAngle(Y, yaw); ax.crossVectors(Y, v).normalize(); v.applyAxisAngle(ax, -pitch);
+      cam.position.copy(L).add(v); cam.lookAt(L); last = cam.position.clone();
+    });
   }
   function faceQ(T, v) { // quaternion that puts face v on top (+y); materials: +x1 −x6 +y2 −y5 +z3 −z4
     const H = Math.PI / 2, e = { 1: [0, 0, H], 6: [0, 0, -H], 2: [0, 0, 0], 5: [Math.PI, 0, 0], 3: [-H, 0, 0], 4: [H, 0, 0] }[v];
@@ -51,13 +82,18 @@
       Uo(.4, 300);
     });
   }
+  let GOLD = null;
   function pawn(T, mat) {
-    const pts = [[0, 0], [.34, 0], [.36, .05], [.31, .1], [.21, .3], [.13, .5], [.22, .55], [.22, .6], [.1, .64], [0, .64]].map(([x, y]) => new T.Vector2(x, y));
+    const pts = [[0, 0], [.36, 0], [.385, .02], [.39, .06], [.37, .1], [.31, .13], [.27, .17], [.235, .26], [.19, .38], [.155, .48], [.14, .53], [.2, .56], [.235, .59], [.225, .63], [.15, .66], [.1, .69], [0, .7]].map(([x, y]) => new T.Vector2(x, y));
     const g = new T.Group();
-    g.add(new T.Mesh(new T.LatheGeometry(pts, 40), mat));
-    const h = new T.Mesh(new T.SphereGeometry(.17, 32, 20), mat); h.position.y = .78; g.add(h);
+    g.add(new T.Mesh(new T.LatheGeometry(pts, 64), mat));
+    const h = new T.Mesh(new T.SphereGeometry(.19, 48, 32), mat); h.position.y = .86; g.add(h);
+    GOLD = GOLD || new T.MeshStandardMaterial({ color: 0xd9b46a, metalness: 1, roughness: .18 });
+    const band = new T.Mesh(new T.TorusGeometry(.36, .028, 14, 64), GOLD); band.rotation.x = Math.PI / 2; band.position.y = .075; g.add(band);
+    const collar = new T.Mesh(new T.TorusGeometry(.215, .022, 12, 48), GOLD); collar.rotation.x = Math.PI / 2; collar.position.y = .595; g.add(collar);
     return ln(g);
   }
+  const gem = (T, c) => new T.MeshPhysicalMaterial({ color: c, roughness: .07, metalness: 0, clearcoat: 1, clearcoatRoughness: .04, sheen: .4, sheenColor: new T.Color(c).offsetHSL(0, 0, .25), specularIntensity: 1 });
   function glowRing(T, M) {
     const r = new T.Mesh(new T.TorusGeometry(.42, .055, 12, 48), M.glow); r.rotation.x = Math.PI / 2; r.visible = false; return r;
   }
@@ -67,7 +103,7 @@
       const b = ln(new T.Mesh(new T.BoxGeometry(sx, .5, sz), M.gold)); b.position.set(x, top / 2 + .05, z); scene.add(b);
     });
   }
-  const yellowMat = T => new T.MeshPhysicalMaterial({ color: 0xe2b21c, roughness: .14, clearcoat: 1, clearcoatRoughness: .08 });
+  const yellowMat = T => gem(T, 0xe8b417);
 
   /* =====================================================================
      LUDO: 15×15 board, two players on opposite corners (red vs yellow)
@@ -122,19 +158,26 @@
   function runLudo(e, t) {
     try { window.MWNew && MWNew.seen('g_ludo'); } catch (_) {}
     const sc = Qi(e), cfg = Ji(e, 'ludo', () => { sc.reset(); games = 0; names(); newGame(); });
-    const a = am(e, t, { cam: [0, 15.5, 8.2], look: [0, 0, .6], fitW: 15.6, fov: 40 });
+    const a = am(e, t, { cam: [0, 13.2, 11.6], look: [0, 0, .9], fitW: 15.4, fov: 44 });
     if (!a) return;
-    const { THREE: T, scene, M } = a, TOP = .4;
-    const board = new T.Mesh(new T.BoxGeometry(15, TOP, 15), [M.ebony, M.ebony, new T.MeshPhysicalMaterial({ map: ludoTexture(T), roughness: .42, clearcoat: .35, clearcoatRoughness: .3 }), M.ebony, M.ebony, M.ebony]);
+    const { THREE: T, scene, M } = a, TOP = .7;
+    popOut(a, t, [0, 0, .9]);
+    const lt = ludoTexture(T);
+    const board = new T.Mesh(new T.BoxGeometry(15, TOP, 15), [M.ebony, M.ebony, new T.MeshPhysicalMaterial({ map: lt, bumpMap: lt, bumpScale: 2.2, roughness: .38, clearcoat: .55, clearcoatRoughness: .25 }), M.ebony, M.ebony, M.ebony]);
     board.position.y = TOP / 2; ln(board); scene.add(board); frame(T, scene, M, 15, TOP);
-    const P0 = { ...LC.red, mat: M.ruby }, P1 = { ...LC.yellow, mat: yellowMat(T) }, PL = [P0, P1];
+    Object.values(LC).forEach(o => { // raised lacquered walls around each home yard, and wells for the pieces
+      const wm = new T.MeshPhysicalMaterial({ color: o.d, roughness: .25, clearcoat: 1, clearcoatRoughness: .1 }), [bx, by] = o.base;
+      [[3, .12, 6, .24], [3, 5.88, 6, .24], [.12, 3, .24, 6], [5.88, 3, .24, 6]].forEach(([x, z, sx, sz]) => { const w = ln(new T.Mesh(new T.BoxGeometry(sx, .22, sz), wm)); w.position.set(bx + x - 7.5, TOP + .11, by + z - 7.5); scene.add(w); });
+      SPOT.forEach(([x, z]) => { const ring = ln(new T.Mesh(new T.TorusGeometry(.56, .07, 14, 48), wm)); ring.rotation.x = Math.PI / 2; ring.position.set(bx + x - 7.5, TOP + .02, by + z - 7.5); scene.add(ring); });
+    });
+    const P0 = { ...LC.red, mat: gem(T, 0xb3160f) }, P1 = { ...LC.yellow, mat: yellowMat(T) }, PL = [P0, P1];
     const toks = PL.map((p, pi) => [0, 1, 2, 3].map(k => {
-      const m = pawn(T, p.mat); m.userData.pick = { pl: pi, k }; scene.add(m); a.pickables.push(m);
+      const m = pawn(T, p.mat); m.scale.setScalar(1.12); m.userData.pick = { pl: pi, k }; scene.add(m); a.pickables.push(m);
       const ring = glowRing(T, M); scene.add(ring); return { m, ring };
     }));
-    const die = makeDie(T, 1.15); die.position.set(0, TOP + .58, 0); scene.add(die);
+    const die = makeDie(T, 1.25); die.position.set(0, TOP + .63, 0); scene.add(die);
     die.userData.pick = { die: 1 }; a.pickables.push(die);
-    const rollDie = dieRoller(a, T, die, TOP + .58);
+    const rollDie = dieRoller(a, T, die, TOP + .63);
     a.onFrame(now => toks.forEach(r => r.forEach(({ ring, m }) => {
       if (!ring.visible) return; const s = 1 + Math.sin(now * .008) * .12; ring.scale.set(s, s, s); ring.position.set(m.position.x, TOP + .03, m.position.z);
     })));
@@ -306,18 +349,18 @@
     const [x0, z0] = XY(from), [x1, z1] = XY(to), A = new T.Vector3(x0, y, z0), B = new T.Vector3(x1, y, z1);
     const dir = B.clone().sub(A), L = dir.length(), side = new T.Vector3(-dir.z, 0, dir.x).normalize(), pts = [];
     const waves = Math.max(1.5, Math.round(L / 2.2)), amp = Math.min(.55, .2 + L * .06);
-    for (let i = 0; i <= 14; i++) { const k = i / 14, w = Math.sin(k * Math.PI * waves) * amp * Math.sin(Math.PI * Math.min(1, k * 1.15)); pts.push(A.clone().addScaledVector(dir, k).addScaledVector(side, w)); }
+    for (let i = 0; i <= 20; i++) { const k = i / 20, w = Math.sin(k * Math.PI * waves) * amp * Math.sin(Math.PI * Math.min(1, k * 1.15)), lift = .5 * Math.max(0, 1 - k * 5) + .22 * Math.abs(Math.cos(k * Math.PI * waves)) * (1 - k); pts.push(A.clone().addScaledVector(dir, k).addScaledVector(side, w).add(new T.Vector3(0, lift, 0))); }
     const curve = new T.CatmullRomCurve3(pts), TS = 160, RS = 14, R = .16;
-    const geo = new T.TubeGeometry(curve, TS, R, RS, false), pos = geo.attributes.position, c = new T.Vector3(), v = new T.Vector3();
+    const geo = new T.TubeGeometry(curve, TS, R * 1.15, RS, false), pos = geo.attributes.position, c = new T.Vector3(), v = new T.Vector3();
     for (let i = 0; i <= TS; i++) {
       const k = i / TS; curve.getPointAt(k, c);
       const f = k < .05 ? .72 + k / .05 * .28 : k > .55 ? Math.max(.12, 1 - (k - .55) / .45 * .88) : 1;
       for (let j = 0; j <= RS; j++) { const idx = i * (RS + 1) + j; v.fromBufferAttribute(pos, idx).sub(c).multiplyScalar(f); v.y *= .8; pos.setXYZ(idx, c.x + v.x, c.y + v.y, c.z + v.z); }
     }
     geo.computeVertexNormals();
-    const mat = new T.MeshPhysicalMaterial({ map: skinTexture(T, col), roughness: .5, clearcoat: .55, clearcoatRoughness: .35 });
+    const sk = skinTexture(T, col), mat = new T.MeshPhysicalMaterial({ map: sk, bumpMap: sk, bumpScale: 4, roughness: .38, clearcoat: .8, clearcoatRoughness: .2, sheen: .5, sheenColor: new T.Color(col[2]) });
     const g = new T.Group(), body = new T.Mesh(geo, mat); g.add(body);
-    const head = new T.Mesh(new T.SphereGeometry(1, 28, 18), mat); head.scale.set(.25, .15, .33);
+    const head = new T.Mesh(new T.SphereGeometry(1, 28, 18), mat); head.scale.set(.27, .17, .36);
     const tan = curve.getTangentAt(0).negate(); head.position.copy(A).addScaledVector(tan, .14); head.position.y += .02;
     head.lookAt(head.position.clone().add(tan)); g.add(head);
     const eyeM = new T.MeshPhysicalMaterial({ color: 0x0c0a06, roughness: .05, clearcoat: 1 }), sideH = new T.Vector3(-tan.z, 0, tan.x).normalize();
@@ -330,9 +373,10 @@
   function buildLadder(T, scene, from, to, y) {
     const [x0, z0] = XY(from), [x1, z1] = XY(to), A = new T.Vector3(x0, y, z0), B = new T.Vector3(x1, y, z1);
     const dir = B.clone().sub(A), L = dir.length(), n = dir.clone().normalize(), side = new T.Vector3(-n.z, 0, n.x), g = new T.Group();
-    const wood = new T.MeshPhysicalMaterial({ color: 0x9a6a38, roughness: .55, clearcoat: .3 }), up = new T.Vector3(0, 1, 0);
+    const wood = new T.MeshPhysicalMaterial({ color: 0xa8723a, roughness: .42, clearcoat: .6, clearcoatRoughness: .3, sheen: .3 }), up = new T.Vector3(0, 1, 0);
     const rod = (p, q, r, mat) => { const d = q.clone().sub(p), m = new T.Mesh(new T.CylinderGeometry(r, r, d.length(), 12), mat); m.position.copy(p).add(q).multiplyScalar(.5); m.quaternion.setFromUnitVectors(up, d.normalize()); g.add(m); };
-    const a0 = A.clone().addScaledVector(n, -.25), b0 = B.clone().addScaledVector(n, .25);
+    const a0 = A.clone().addScaledVector(n, -.25), b0 = B.clone().addScaledVector(n, .25); a0.y += .22; b0.y += .22;
+    [a0, b0].forEach(q => [-1, 1].forEach(s => { const top = q.clone().addScaledVector(side, s * .24); rod(top, top.clone().setY(y - .06), .05, wood); }));
     [-1, 1].forEach(s => rod(a0.clone().addScaledVector(side, s * .24), b0.clone().addScaledVector(side, s * .24), .055, wood));
     for (let d = .15; d < L + .3; d += .42) { const p = a0.clone().addScaledVector(n, d); rod(p.clone().addScaledVector(side, -.24), p.clone().addScaledVector(side, .24), .032, wood); }
     ln(g); scene.add(g);
@@ -342,21 +386,23 @@
     try { window.MWNew && MWNew.seen('g_snake'); } catch (_) {}
     const sc = Qi(e), cfg = Ji(e, 'snake', () => { sc.reset(); games = 0; names(); newGame(); });
     const cfgEl = e.querySelector('.gm-cfg'); cfgEl && cfgEl.classList.add('nolv'); // the computer only rolls: no levels
-    const a = am(e, t, { cam: [0, 13.5, 8.6], look: [0, 0, .75], fitW: 11, fov: 40 });
+    const a = am(e, t, { cam: [0, 10.6, 9.6], look: [0, 0, 1], fitW: 11, fov: 44 });
     if (!a) return;
-    const { THREE: T, scene, M } = a, TOP = .4;
-    const board = new T.Mesh(new T.BoxGeometry(10, TOP, 10), [M.ebony, M.ebony, new T.MeshPhysicalMaterial({ map: snakeBoardTexture(T), roughness: .45, clearcoat: .3, clearcoatRoughness: .3 }), M.ebony, M.ebony, M.ebony]);
+    const { THREE: T, scene, M } = a, TOP = .6;
+    popOut(a, t, [0, 0, 1]);
+    const st = snakeBoardTexture(T);
+    const board = new T.Mesh(new T.BoxGeometry(10, TOP, 10), [M.ebony, M.ebony, new T.MeshPhysicalMaterial({ map: st, bumpMap: st, bumpScale: 2, roughness: .42, clearcoat: .45, clearcoatRoughness: .3 }), M.ebony, M.ebony, M.ebony]);
     board.position.y = TOP / 2; ln(board); scene.add(board); frame(T, scene, M, 10, TOP);
     Object.keys(LAD).forEach(k => buildLadder(T, scene, +k, LAD[k], TOP + .07));
     const curves = {}; Object.keys(SNK).forEach((k, i) => { curves[k] = buildSnake(T, scene, +k, SNK[k], SKIN[i % SKIN.length], TOP + .13); });
-    const mats = [M.ruby, M.sapphire], cols = ['#b3261e', '#1f5fbf'];
-    const pw = mats.map(m => { const p = pawn(T, m); p.scale.setScalar(.85); scene.add(p); return p; });
-    const die = makeDie(T, .9); die.position.set(0, .45, 6.05); scene.add(die); die.userData.pick = { die: 1 }; a.pickables.push(die);
-    const rollDie = dieRoller(a, T, die, .45);
+    const mats = [gem(T, 0xb3160f), gem(T, 0x1b55b8)], cols = ['#b3261e', '#1f5fbf'];
+    const pw = mats.map(m => { const p = pawn(T, m); p.scale.setScalar(.95); scene.add(p); return p; });
+    const die = makeDie(T, 1.05); die.position.set(.6, .53, 6.1); scene.add(die); die.userData.pick = { die: 1 }; a.pickables.push(die);
+    const rollDie = dieRoller(a, T, die, .53);
     let pos, cur, busy, over, games = 0, gid = 0;
-    const H = TOP + .2; // pawns stand on top of snakes and ladders
+    const H = TOP + .05; // pawns stand on top of snakes and ladders
     function place(i) {
-      const p = pos[i]; if (p === 0) return [-4.5 + (i ? .35 : -.35), .02, 5.75];
+      const p = pos[i]; if (p === 0) return [-3.2 + (i ? .38 : -.38), .02, 5.8];
       const [x, z] = XY(p), sh = pos[0] === pos[1] ? (i ? .2 : -.2) : 0; return [x + sh, H, z + sh * .5];
     }
     const isCpu = () => cfg.mode === 'cpu' && cur === 1;
@@ -386,7 +432,7 @@
       if (LAD[at]) {
         sc.msg(Fe('رائع! سُلّم يرفعك إلى المربع ', 'Great! A ladder lifts you to ') + LAD[at], 'win');
         Uo(.8, 900); pos[i] = LAD[at]; const [x, z] = XY(pos[i]);
-        await a.tween(p, [x, H, z], 900, { arc: .9 }); await sleep(500);
+        await a.tween(p, [x, H, z], 1000, { arc: 1.1 }); await sleep(500);
       } else if (SNK[at]) {
         sc.msg(Fe('للأسف! ثعبان يُنزلك إلى المربع ', 'Oh no! A snake takes you down to ') + SNK[at], 'draw');
         Uo(1, 180); const c = curves[at];
