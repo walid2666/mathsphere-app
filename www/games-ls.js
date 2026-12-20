@@ -1,0 +1,425 @@
+/* MathSphere 🎮 «استراحة»: Ludo + Snakes and Ladders (Walid 2026-12-20, web 232).
+   Plugs into the games corner of solver.js through MWGames._h (helpers exposed by the games module).
+   Both games: 3D board, real 3D die, vs computer or two players on one phone, inside the 20 min/day limit. */
+(function () {
+  'use strict';
+  const G = window.MWGames;
+  if (!G || !G._h) return;
+  const { Qi, Ji, am, ln, Tt, Ce, Fe, Uo, Dl, Pt, Pr, gO, help, Ia } = G._h;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ---------- small styles for the roll button ---------- */
+  if (!document.getElementById('gm-ls-css')) {
+    const st = document.createElement('style'); st.id = 'gm-ls-css';
+    st.textContent = '.gm-roll{text-align:center!important;font-size:18px!important;height:54px!important;margin-top:10px!important;background:linear-gradient(135deg,#d9b46a,#a9803a)!important;color:#141008!important;border:0!important;font-weight:900!important}' +
+      '.gm-tile{position:relative}.gm-roll[disabled]{opacity:.45;filter:grayscale(.6)}.gm-cfg.nolv .gm-seg:nth-child(2){display:none!important}';
+    document.head.appendChild(st);
+  }
+
+  /* ---------- shared 3D bits ---------- */
+  function tex(T, w, h, draw) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
+  }
+  function grain(g, w, h, a) { // fine paper/print grain so boards don't look flat
+    const d = g.getImageData(0, 0, w, h), p = d.data;
+    for (let i = 0; i < p.length; i += 4) { const n = (Math.random() - .5) * a; p[i] += n; p[i + 1] += n; p[i + 2] += n; }
+    g.putImageData(d, 0, 0);
+  }
+  function makeDie(T, s) {
+    const mats = [1, 6, 2, 5, 3, 4].map(v => new T.MeshPhysicalMaterial({ map: gO(T, v), roughness: .3, clearcoat: .7, clearcoatRoughness: .2 }));
+    const m = new T.Mesh(new T.BoxGeometry(s, s, s), mats); m.castShadow = true; m.receiveShadow = true; return m;
+  }
+  function faceQ(T, v) { // quaternion that puts face v on top (+y); materials: +x1 −x6 +y2 −y5 +z3 −z4
+    const H = Math.PI / 2, e = { 1: [0, 0, H], 6: [0, 0, -H], 2: [0, 0, 0], 5: [Math.PI, 0, 0], 3: [-H, 0, 0], 4: [H, 0, 0] }[v];
+    return new T.Quaternion().setFromEuler(new T.Euler(e[0], e[1], e[2]));
+  }
+  function dieRoller(a, T, die, y0) {
+    let st = null;
+    a.onFrame(now => {
+      if (!st) return;
+      const k = Math.min(1, (now - st.t0) / st.ms);
+      if (k < .75) {
+        die.rotation.x += st.sx; die.rotation.y += st.sy; die.rotation.z += st.sz;
+        die.position.y = y0 + Math.abs(Math.sin(k / .75 * Math.PI * 2)) * 1.1 * (1 - k);
+      } else { die.position.y = y0; die.quaternion.slerp(st.q, .28); }
+      if (k >= 1) { die.quaternion.copy(st.q); const r = st.res; st = null; Uo(.7, 420); r(); }
+    });
+    return v => new Promise(res => {
+      const qy = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), (Math.random() - .5) * .9);
+      st = { t0: performance.now(), ms: 950, sx: .22 + Math.random() * .2, sy: .18 + Math.random() * .2, sz: .14 + Math.random() * .2, q: qy.multiply(faceQ(T, v)), res };
+      Uo(.4, 300);
+    });
+  }
+  function pawn(T, mat) {
+    const pts = [[0, 0], [.34, 0], [.36, .05], [.31, .1], [.21, .3], [.13, .5], [.22, .55], [.22, .6], [.1, .64], [0, .64]].map(([x, y]) => new T.Vector2(x, y));
+    const g = new T.Group();
+    g.add(new T.Mesh(new T.LatheGeometry(pts, 40), mat));
+    const h = new T.Mesh(new T.SphereGeometry(.17, 32, 20), mat); h.position.y = .78; g.add(h);
+    return ln(g);
+  }
+  function glowRing(T, M) {
+    const r = new T.Mesh(new T.TorusGeometry(.42, .055, 12, 48), M.glow); r.rotation.x = Math.PI / 2; r.visible = false; return r;
+  }
+  function frame(T, scene, M, w, top) { // gold rails around a square board of width w
+    const h = w / 2 + .1;
+    [[0, h, w + .4, .2], [0, -h, w + .4, .2], [h, 0, .2, w], [-h, 0, .2, w]].forEach(([x, z, sx, sz]) => {
+      const b = ln(new T.Mesh(new T.BoxGeometry(sx, .5, sz), M.gold)); b.position.set(x, top / 2 + .05, z); scene.add(b);
+    });
+  }
+  const yellowMat = T => new T.MeshPhysicalMaterial({ color: 0xe2b21c, roughness: .14, clearcoat: 1, clearcoatRoughness: .08 });
+
+  /* =====================================================================
+     LUDO: 15×15 board, two players on opposite corners (red vs yellow)
+     ===================================================================== */
+  const TR = [];
+  (function () {
+    const seg = (c, r, dc, dr, n) => { for (let i = 0; i < n; i++) TR.push([c + dc * i, r + dr * i]); };
+    seg(1, 6, 1, 0, 5); seg(6, 5, 0, -1, 6); seg(7, 0, 0, 0, 1); seg(8, 0, 0, 1, 6); seg(9, 6, 1, 0, 6); seg(14, 7, 0, 0, 1);
+    seg(14, 8, -1, 0, 6); seg(8, 9, 0, 1, 6); seg(7, 14, 0, 0, 1); seg(6, 14, 0, -1, 6); seg(5, 8, -1, 0, 6); seg(0, 7, 0, 0, 1); seg(0, 6, 0, 0, 1);
+  })();
+  const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+  const LC = { // all four colours are painted; red and yellow play
+    red: { c: '#b8322a', d: '#7d1d17', start: 0, base: [0, 0], home: [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7]], tri: [6.55, 7.5] },
+    green: { c: '#1f7f47', d: '#11502b', start: 13, base: [9, 0], home: [[7, 1], [7, 2], [7, 3], [7, 4], [7, 5]] },
+    yellow: { c: '#d9a514', d: '#94700a', start: 26, base: [9, 9], home: [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7]], tri: [8.45, 7.5] },
+    blue: { c: '#2361ad', d: '#153d70', start: 39, base: [0, 9], home: [[7, 13], [7, 12], [7, 11], [7, 10], [7, 9]] }
+  };
+  const SPOT = [[2, 2], [4, 2], [2, 4], [4, 4]];
+
+  function ludoTexture(T) {
+    return tex(T, 1500, 1500, (g, S) => {
+      const u = S / 15;
+      g.fillStyle = '#efe7d6'; g.fillRect(0, 0, S, S);
+      const cell = (c, r, fill) => { g.fillStyle = fill; g.fillRect(c * u, r * u, u, u); g.strokeStyle = 'rgba(70,58,40,.55)'; g.lineWidth = 2.5; g.strokeRect(c * u, r * u, u, u); };
+      const star = (c, r, col) => {
+        const cx = (c + .5) * u, cy = (r + .5) * u, R = u * .34, rr = R * .45; g.beginPath();
+        for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? rr : R; g.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); }
+        g.closePath(); g.fillStyle = col; g.fill();
+      };
+      TR.forEach(([c, r]) => cell(c, r, '#fbf8f0'));
+      Object.values(LC).forEach(o => {
+        o.home.forEach(([c, r]) => cell(c, r, o.c));
+        const [sc, sr] = TR[o.start]; cell(sc, sr, o.c); star(sc, sr, 'rgba(255,255,255,.85)');
+        const [bx, by] = o.base, grd = g.createLinearGradient(bx * u, by * u, (bx + 6) * u, (by + 6) * u);
+        grd.addColorStop(0, o.c); grd.addColorStop(1, o.d);
+        g.fillStyle = grd; g.fillRect(bx * u, by * u, 6 * u, 6 * u);
+        g.strokeStyle = 'rgba(40,30,20,.6)'; g.lineWidth = 3; g.strokeRect(bx * u, by * u, 6 * u, 6 * u);
+        g.fillStyle = '#f7f2e6'; g.beginPath(); g.roundRect((bx + .8) * u, (by + .8) * u, 4.4 * u, 4.4 * u, u * .5); g.fill();
+        SPOT.forEach(([x, y]) => {
+          g.beginPath(); g.arc((bx + x) * u, (by + y) * u, u * .58, 0, 7); g.fillStyle = o.c; g.fill();
+          g.lineWidth = 5; g.strokeStyle = o.d; g.stroke();
+          g.beginPath(); g.arc((bx + x - .12) * u, (by + y - .14) * u, u * .2, 0, 7); g.fillStyle = 'rgba(255,255,255,.22)'; g.fill();
+        });
+      });
+      [8, 21, 34, 47].forEach(i => star(TR[i][0], TR[i][1], '#8f8573'));
+      const cx = 7.5 * u, tri = (pts, col) => { g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x * u, y * u)); g.lineTo(cx, cx); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = 'rgba(40,30,20,.5)'; g.lineWidth = 2; g.stroke(); };
+      tri([[6, 6], [6, 9]], LC.red.c); tri([[6, 6], [9, 6]], LC.green.c); tri([[9, 6], [9, 9]], LC.yellow.c); tri([[6, 9], [9, 9]], LC.blue.c);
+      grain(g, S, S, 10);
+    });
+  }
+
+  function runLudo(e, t) {
+    try { window.MWNew && MWNew.seen('g_ludo'); } catch (_) {}
+    const sc = Qi(e), cfg = Ji(e, 'ludo', () => { sc.reset(); games = 0; names(); newGame(); });
+    const a = am(e, t, { cam: [0, 15.5, 8.2], look: [0, 0, .6], fitW: 15.6, fov: 40 });
+    if (!a) return;
+    const { THREE: T, scene, M } = a, TOP = .4;
+    const board = new T.Mesh(new T.BoxGeometry(15, TOP, 15), [M.ebony, M.ebony, new T.MeshPhysicalMaterial({ map: ludoTexture(T), roughness: .42, clearcoat: .35, clearcoatRoughness: .3 }), M.ebony, M.ebony, M.ebony]);
+    board.position.y = TOP / 2; ln(board); scene.add(board); frame(T, scene, M, 15, TOP);
+    const P0 = { ...LC.red, mat: M.ruby }, P1 = { ...LC.yellow, mat: yellowMat(T) }, PL = [P0, P1];
+    const toks = PL.map((p, pi) => [0, 1, 2, 3].map(k => {
+      const m = pawn(T, p.mat); m.userData.pick = { pl: pi, k }; scene.add(m); a.pickables.push(m);
+      const ring = glowRing(T, M); scene.add(ring); return { m, ring };
+    }));
+    const die = makeDie(T, 1.15); die.position.set(0, TOP + .58, 0); scene.add(die);
+    die.userData.pick = { die: 1 }; a.pickables.push(die);
+    const rollDie = dieRoller(a, T, die, TOP + .58);
+    a.onFrame(now => toks.forEach(r => r.forEach(({ ring, m }) => {
+      if (!ring.visible) return; const s = 1 + Math.sin(now * .008) * .12; ring.scale.set(s, s, s); ring.position.set(m.position.x, TOP + .03, m.position.z);
+    })));
+
+    let P, cur, busy, wait, over, six, games = 0, gid = 0;
+    const W = (u, v) => [u - 7.5, TOP, v - 7.5];
+    const sq = (pl, p) => p < 0 ? null : p <= 50 ? 't' + (PL[pl].start + p) % 52 : p <= 55 ? 'h' + pl + p : 'f' + pl;
+    function spot(pl, k, p) {
+      const o = PL[pl];
+      if (p < 0) return [o.base[0] + SPOT[k][0], o.base[1] + SPOT[k][1]];
+      if (p <= 50) { const [c, r] = TR[(o.start + p) % 52]; return [c + .5, r + .5]; }
+      if (p <= 55) { const [c, r] = o.home[p - 51]; return [c + .5, r + .5]; }
+      return [o.tri[0], o.tri[1] - .75 + k * .5];
+    }
+    function target(pl, k) { // spread pieces that share a square
+      const p = P[pl][k], [u, v] = spot(pl, k, p);
+      if (p < 0 || p === 56) return W(u, v);
+      const key = sq(pl, p), same = [];
+      P.forEach((arr, i) => arr.forEach((q, j) => { if (sq(i, q) === key) same.push(i * 4 + j); }));
+      if (same.length < 2) return W(u, v);
+      const n = same.indexOf(pl * 4 + k), ang = n / same.length * Math.PI * 2;
+      return W(u + Math.cos(ang) * .24, v + Math.sin(ang) * .24);
+    }
+    const settle = () => Promise.all(PL.map((_, i) => [0, 1, 2, 3].map(k => {
+      const m = toks[i][k].m, to = target(i, k);
+      return m.position.distanceTo(new T.Vector3(...to)) > .01 ? a.tween(m, to, 220) : null;
+    })).flat());
+    const rings = list => toks.forEach((r, i) => r.forEach(({ ring }, k) => { ring.visible = !!(list && list.some(o => o.pl === i && o.k === k)); }));
+    const isCpu = () => cfg.mode === 'cpu' && cur === 1;
+    const rollBtn = Tt('mw-btn gm-roll', '🎲 ' + Fe('ارمِ النرد', 'Roll the die'), () => roll());
+    e.appendChild(rollBtn);
+    e.appendChild(Tt('mw-btn gm-again', '↻ ' + Fe('جولة جديدة', 'New round'), () => newGame()));
+    function names() { const n = Pr(cfg); sc.names(n[0], n[1], P0.c, P1.c); }
+    function turnMsg() {
+      sc.turn(cur); const n = Pr(cfg);
+      sc.msg(isCpu() ? Fe('الحاسوب يرمي النرد…', 'The computer is rolling…') : cfg.mode === 'cpu' ? Fe('دورك: ارمِ النرد', 'Your turn: roll the die') : Fe('دور ', 'Turn: ') + n[cur]);
+      rollBtn.disabled = isCpu();
+    }
+    function newGame() {
+      gid++; P = [[-1, -1, -1, -1], [-1, -1, -1, -1]]; cur = games++ % 2; busy = false; wait = null; over = false; six = 0;
+      rings(null);
+      PL.forEach((_, i) => [0, 1, 2, 3].forEach(k => toks[i][k].m.position.set(...target(i, k))));
+      turnMsg(); if (isCpu()) setTimeout(() => t.alive() && roll(true), 800);
+    }
+    const canMove = (pl, k, d) => { const p = P[pl][k]; return p < 0 ? d === 6 : p + d <= 56; };
+    const absOf = (pl, p) => p >= 0 && p <= 50 ? (PL[pl].start + p) % 52 : -1;
+    function victims(pl, k, d) { // opponent pieces that would be sent home
+      const p = P[pl][k], np = p < 0 ? 0 : p + d, sq = absOf(pl, np);
+      if (sq < 0 || SAFE.has(sq)) return [];
+      const o = 1 - pl, out = [];
+      P[o].forEach((q, j) => { if (absOf(o, q) === sq) out.push(j); });
+      return out;
+    }
+    function danger(pl, sqAbs) { // how many opponent pieces sit 1..6 squares behind this square
+      if (sqAbs < 0 || SAFE.has(sqAbs)) return 0;
+      const o = 1 - pl; let n = 0;
+      P[o].forEach(q => { const s = absOf(o, q); if (s < 0) return; const dist = (sqAbs - s + 52) % 52; if (dist >= 1 && dist <= 6) n++; });
+      return n;
+    }
+    function cpuPick(opts, d) {
+      if (cfg.lv === 'easy' && Math.random() < .5) return opts[Pt(opts.length)];
+      let best = null, bs = -1e9;
+      opts.forEach(o => {
+        const p = P[1][o.k], np = p < 0 ? 0 : p + d; let s = np * .3;
+        if (np === 56) s += 100;
+        s += victims(1, o.k, d).length * (80 + 0);
+        if (p < 0) s += 60;
+        if (p <= 50 && np > 50) s += 40;
+        const ns = absOf(1, np);
+        if (ns >= 0 && SAFE.has(ns)) s += 22;
+        if (cfg.lv === 'hard') { s -= danger(1, ns) * 45; s += danger(1, absOf(1, p)) * 30; }
+        else if (cfg.lv === 'mid') s -= danger(1, ns) * 20;
+        s += Math.random() * 3;
+        if (s > bs) { bs = s; best = o; }
+      });
+      return best;
+    }
+    async function roll(auto) {
+      if (busy || over || wait || !t.alive()) return;
+      if (isCpu() && !auto) return;
+      busy = true; rollBtn.disabled = true; const g = gid, ok = () => t.alive() && g === gid;
+      const d = 1 + Pt(6); await rollDie(d); if (!ok()) return;
+      six = d === 6 ? six + 1 : 0;
+      if (six === 3) { six = 0; sc.msg(Fe('ثلاث ستّات متتالية: ينتقل الدور', 'Three sixes in a row: turn passes')); await sleep(1100); return ok() && next(false); }
+      const opts = [0, 1, 2, 3].filter(k => canMove(cur, k, d)).map(k => ({ pl: cur, k }));
+      if (!opts.length) { sc.msg(Fe('حصلتَ على ', 'You rolled ') + d + Fe(': لا توجد حركة متاحة', ': no move possible')); await sleep(1000); return ok() && next(d === 6); }
+      const sameP = opts.every(o => P[cur][o.k] === P[cur][opts[0].k]);
+      if (opts.length === 1 || sameP) { await sleep(300); return ok() && doMove(opts[0].k, d); }
+      if (isCpu()) { await sleep(500); return ok() && doMove(cpuPick(opts, d).k, d); }
+      sc.msg(Fe('حصلتَ على ', 'You rolled ') + d + Fe(': المس قطعة مضيئة لتحريكها', ': tap a glowing piece'));
+      wait = { d, opts }; rings(opts);
+    }
+    async function doMove(k, d) {
+      wait = null; rings(null); const g = gid, ok = () => t.alive() && g === gid;
+      const pl = cur, m = toks[pl][k].m, caps = victims(pl, k, d);
+      if (P[pl][k] < 0) { P[pl][k] = 0; await a.tween(m, target(pl, k), 380, { arc: 1 }); Uo(.6, 700); }
+      else for (let i = 0; i < d; i++) { P[pl][k]++; const [u, v] = spot(pl, k, P[pl][k]); await a.tween(m, W(u, v), 170, { arc: .55 }); Uo(.35, 520 + i * 40); if (!ok()) return; }
+      if (caps.length) {
+        const o = 1 - pl;
+        for (const j of caps) { P[o][j] = -1; await a.tween(toks[o][j].m, target(o, j), 650, { arc: 2.2 }); }
+        Uo(1, 260); sc.msg(Fe('أُعيدت قطعة الخصم إلى بيتها!', 'Rival piece sent home!'));
+      }
+      await settle(); if (!ok()) return;
+      const fin = P[pl][k] === 56;
+      if (fin) Uo(.8, 1100);
+      if (P[pl].every(p => p === 56)) {
+        over = true; busy = false; sc.win(pl); const n = Pr(cfg);
+        sc.msg(cfg.mode === 'cpu' ? (pl === 0 ? Fe('🎉 فزتَ!', '🎉 You won!') : Fe('فاز الحاسوب، حاول مرة أخرى', 'The computer won. Try again')) : '🎉 ' + Fe('فاز ', 'Winner: ') + n[pl], 'win');
+        Dl(); rollBtn.disabled = true; return;
+      }
+      if (caps.length) await sleep(650);
+      if (ok()) next(d === 6 || caps.length > 0 || fin);
+    }
+    function next(again) {
+      busy = false; if (!t.alive()) return;
+      if (!again) { cur = 1 - cur; six = 0; }
+      turnMsg();
+      if (again && !isCpu()) sc.msg(Fe('لك رمية أخرى!', 'Roll again!'));
+      if (isCpu()) { const g = gid; setTimeout(() => t.alive() && g === gid && roll(true), 750); }
+    }
+    a.onTap(pk => {
+      if (!pk) return;
+      if (over) return;
+      if (pk.die) return roll();
+      if (wait && pk.pl === cur && !isCpu() && wait.opts.some(o => o.k === pk.k)) doMove(pk.k, wait.d);
+    });
+    names(); newGame();
+  }
+
+  /* =====================================================================
+     SNAKES AND LADDERS: 10×10, squares 1..100
+     ===================================================================== */
+  const LAD = { 3: 22, 8: 30, 20: 41, 28: 55, 36: 57, 51: 72, 63: 81, 71: 92 };
+  const SNK = { 17: 4, 34: 12, 48: 26, 62: 43, 69: 33, 88: 52, 95: 75, 99: 78 };
+  const SKIN = [['#4d7a2e', '#24401a', '#b9c76a'], ['#8a5a24', '#4a2d10', '#e2c28a'], ['#5a6b2a', '#2c3512', '#d8d08a'], ['#7a2f22', '#3e140d', '#e3a36b']];
+  const XY = n => { const r = Math.floor((n - 1) / 10); let c = (n - 1) % 10; if (r % 2) c = 9 - c; return [c - 4.5, 4.5 - r]; };
+
+  function snakeBoardTexture(T) {
+    return tex(T, 1200, 1200, (g, S) => {
+      const u = S / 10, tints = ['#efe2c4', '#dcc59c', '#e8d6b0', '#d3bb8f'];
+      for (let n = 1; n <= 100; n++) {
+        const [x, z] = XY(n), c = x + 4.5, r = z + 4.5; // canvas row from top: z
+        g.fillStyle = tints[(Math.floor(c) + Math.floor(r)) % 2 ? (n % 3 ? 1 : 3) : (n % 4 ? 0 : 2)];
+        g.fillRect(c * u, r * u, u, u);
+        g.strokeStyle = 'rgba(80,55,25,.45)'; g.lineWidth = 2; g.strokeRect(c * u, r * u, u, u);
+        g.fillStyle = n === 100 ? '#8a6417' : '#4a3216'; g.font = '700 ' + Math.round(u * (n === 100 ? .36 : .28)) + 'px Georgia, serif';
+        g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(String(n), c * u + u * .1, r * u + u * .08);
+      }
+      const [fx, fz] = XY(100); g.font = Math.round(u * .42) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('🏆', (fx + 5) * u, (fz + 5) * u + u * .14);
+      grain(g, S, S, 12);
+    });
+  }
+  function skinTexture(T, col) {
+    const t = tex(T, 256, 64, (g, w, h) => {
+      g.fillStyle = col[0]; g.fillRect(0, 0, w, h);
+      for (let y = -8; y < h + 8; y += 8) for (let x = (y / 8 % 2) * 8; x < w + 16; x += 16) { // scales
+        g.beginPath(); g.ellipse(x, y, 8, 5, 0, 0, Math.PI); g.fillStyle = 'rgba(0,0,0,.16)'; g.fill();
+        g.beginPath(); g.ellipse(x, y - 1, 6, 3, 0, 0, Math.PI); g.fillStyle = 'rgba(255,255,255,.06)'; g.fill();
+      }
+      for (let x = 0; x < w; x += 64) { // dark saddle blotches along the back
+        g.fillStyle = col[1]; g.beginPath(); g.ellipse(x + 32, h * .5, 16, h * .22, 0, 0, 7); g.fill();
+        g.strokeStyle = col[2]; g.lineWidth = 2.5; g.stroke();
+      }
+    });
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(9, 1); return t;
+  }
+  function buildSnake(T, scene, from, to, col, y) {
+    const [x0, z0] = XY(from), [x1, z1] = XY(to), A = new T.Vector3(x0, y, z0), B = new T.Vector3(x1, y, z1);
+    const dir = B.clone().sub(A), L = dir.length(), side = new T.Vector3(-dir.z, 0, dir.x).normalize(), pts = [];
+    const waves = Math.max(1.5, Math.round(L / 2.2)), amp = Math.min(.55, .2 + L * .06);
+    for (let i = 0; i <= 14; i++) { const k = i / 14, w = Math.sin(k * Math.PI * waves) * amp * Math.sin(Math.PI * Math.min(1, k * 1.15)); pts.push(A.clone().addScaledVector(dir, k).addScaledVector(side, w)); }
+    const curve = new T.CatmullRomCurve3(pts), TS = 160, RS = 14, R = .16;
+    const geo = new T.TubeGeometry(curve, TS, R, RS, false), pos = geo.attributes.position, c = new T.Vector3(), v = new T.Vector3();
+    for (let i = 0; i <= TS; i++) {
+      const k = i / TS; curve.getPointAt(k, c);
+      const f = k < .05 ? .72 + k / .05 * .28 : k > .55 ? Math.max(.12, 1 - (k - .55) / .45 * .88) : 1;
+      for (let j = 0; j <= RS; j++) { const idx = i * (RS + 1) + j; v.fromBufferAttribute(pos, idx).sub(c).multiplyScalar(f); v.y *= .8; pos.setXYZ(idx, c.x + v.x, c.y + v.y, c.z + v.z); }
+    }
+    geo.computeVertexNormals();
+    const mat = new T.MeshPhysicalMaterial({ map: skinTexture(T, col), roughness: .5, clearcoat: .55, clearcoatRoughness: .35 });
+    const g = new T.Group(), body = new T.Mesh(geo, mat); g.add(body);
+    const head = new T.Mesh(new T.SphereGeometry(1, 28, 18), mat); head.scale.set(.25, .15, .33);
+    const tan = curve.getTangentAt(0).negate(); head.position.copy(A).addScaledVector(tan, .14); head.position.y += .02;
+    head.lookAt(head.position.clone().add(tan)); g.add(head);
+    const eyeM = new T.MeshPhysicalMaterial({ color: 0x0c0a06, roughness: .05, clearcoat: 1 }), sideH = new T.Vector3(-tan.z, 0, tan.x).normalize();
+    [-1, 1].forEach(s => { const eye = new T.Mesh(new T.SphereGeometry(.045, 14, 10), eyeM); eye.position.copy(head.position).addScaledVector(sideH, s * .12).addScaledVector(tan, .1); eye.position.y += .09; g.add(eye); });
+    const tongue = new T.Mesh(new T.BoxGeometry(.03, .015, .22), new T.MeshStandardMaterial({ color: 0xb3202a, roughness: .4 }));
+    tongue.position.copy(head.position).addScaledVector(tan, .42); tongue.position.y -= .02; tongue.lookAt(tongue.position.clone().add(tan)); g.add(tongue);
+    ln(g); scene.add(g);
+    return curve;
+  }
+  function buildLadder(T, scene, from, to, y) {
+    const [x0, z0] = XY(from), [x1, z1] = XY(to), A = new T.Vector3(x0, y, z0), B = new T.Vector3(x1, y, z1);
+    const dir = B.clone().sub(A), L = dir.length(), n = dir.clone().normalize(), side = new T.Vector3(-n.z, 0, n.x), g = new T.Group();
+    const wood = new T.MeshPhysicalMaterial({ color: 0x9a6a38, roughness: .55, clearcoat: .3 }), up = new T.Vector3(0, 1, 0);
+    const rod = (p, q, r, mat) => { const d = q.clone().sub(p), m = new T.Mesh(new T.CylinderGeometry(r, r, d.length(), 12), mat); m.position.copy(p).add(q).multiplyScalar(.5); m.quaternion.setFromUnitVectors(up, d.normalize()); g.add(m); };
+    const a0 = A.clone().addScaledVector(n, -.25), b0 = B.clone().addScaledVector(n, .25);
+    [-1, 1].forEach(s => rod(a0.clone().addScaledVector(side, s * .24), b0.clone().addScaledVector(side, s * .24), .055, wood));
+    for (let d = .15; d < L + .3; d += .42) { const p = a0.clone().addScaledVector(n, d); rod(p.clone().addScaledVector(side, -.24), p.clone().addScaledVector(side, .24), .032, wood); }
+    ln(g); scene.add(g);
+  }
+
+  function runSnake(e, t) {
+    try { window.MWNew && MWNew.seen('g_snake'); } catch (_) {}
+    const sc = Qi(e), cfg = Ji(e, 'snake', () => { sc.reset(); games = 0; names(); newGame(); });
+    const cfgEl = e.querySelector('.gm-cfg'); cfgEl && cfgEl.classList.add('nolv'); // the computer only rolls: no levels
+    const a = am(e, t, { cam: [0, 13.5, 8.6], look: [0, 0, .75], fitW: 11, fov: 40 });
+    if (!a) return;
+    const { THREE: T, scene, M } = a, TOP = .4;
+    const board = new T.Mesh(new T.BoxGeometry(10, TOP, 10), [M.ebony, M.ebony, new T.MeshPhysicalMaterial({ map: snakeBoardTexture(T), roughness: .45, clearcoat: .3, clearcoatRoughness: .3 }), M.ebony, M.ebony, M.ebony]);
+    board.position.y = TOP / 2; ln(board); scene.add(board); frame(T, scene, M, 10, TOP);
+    Object.keys(LAD).forEach(k => buildLadder(T, scene, +k, LAD[k], TOP + .07));
+    const curves = {}; Object.keys(SNK).forEach((k, i) => { curves[k] = buildSnake(T, scene, +k, SNK[k], SKIN[i % SKIN.length], TOP + .13); });
+    const mats = [M.ruby, M.sapphire], cols = ['#b3261e', '#1f5fbf'];
+    const pw = mats.map(m => { const p = pawn(T, m); p.scale.setScalar(.85); scene.add(p); return p; });
+    const die = makeDie(T, .9); die.position.set(0, .45, 6.05); scene.add(die); die.userData.pick = { die: 1 }; a.pickables.push(die);
+    const rollDie = dieRoller(a, T, die, .45);
+    let pos, cur, busy, over, games = 0, gid = 0;
+    const H = TOP + .2; // pawns stand on top of snakes and ladders
+    function place(i) {
+      const p = pos[i]; if (p === 0) return [-4.5 + (i ? .35 : -.35), .02, 5.75];
+      const [x, z] = XY(p), sh = pos[0] === pos[1] ? (i ? .2 : -.2) : 0; return [x + sh, H, z + sh * .5];
+    }
+    const isCpu = () => cfg.mode === 'cpu' && cur === 1;
+    const rollBtn = Tt('mw-btn gm-roll', '🎲 ' + Fe('ارمِ النرد', 'Roll the die'), () => roll());
+    e.appendChild(rollBtn);
+    e.appendChild(Tt('mw-btn gm-again', '↻ ' + Fe('جولة جديدة', 'New round'), () => newGame()));
+    function names() { const n = Pr(cfg); sc.names(n[0], n[1], cols[0], cols[1]); }
+    function turnMsg() {
+      sc.turn(cur); const n = Pr(cfg);
+      sc.msg(isCpu() ? Fe('الحاسوب يرمي النرد…', 'The computer is rolling…') : cfg.mode === 'cpu' ? Fe('دورك: ارمِ النرد', 'Your turn: roll the die') : Fe('دور ', 'Turn: ') + n[cur]);
+      rollBtn.disabled = isCpu();
+    }
+    function newGame() {
+      gid++; pos = [0, 0]; cur = games++ % 2; busy = false; over = false;
+      pw.forEach((p, i) => p.position.set(...place(i)));
+      turnMsg(); if (isCpu()) setTimeout(() => t.alive() && roll(true), 800);
+    }
+    async function roll(auto) {
+      if (busy || over || !t.alive()) return;
+      if (isCpu() && !auto) return;
+      busy = true; rollBtn.disabled = true; const g = gid, ok = () => t.alive() && g === gid;
+      const d = 1 + Pt(6); await rollDie(d); if (!ok()) return;
+      const i = cur, p = pw[i];
+      if (pos[i] + d > 100) { sc.msg(Fe('تحتاج إلى ', 'You need exactly ') + (100 - pos[i]) + Fe(' بالضبط للوصول إلى 100', ' to reach 100')); await sleep(1100); return ok() && next(); }
+      for (let s = 0; s < d; s++) { pos[i]++; const [x, z] = XY(pos[i]); await a.tween(p, [x, H, z], 190, { arc: .6 }); Uo(.35, 500 + s * 45); if (!ok()) return; }
+      const at = pos[i];
+      if (LAD[at]) {
+        sc.msg(Fe('رائع! سُلّم يرفعك إلى المربع ', 'Great! A ladder lifts you to ') + LAD[at], 'win');
+        Uo(.8, 900); pos[i] = LAD[at]; const [x, z] = XY(pos[i]);
+        await a.tween(p, [x, H, z], 900, { arc: .9 }); await sleep(500);
+      } else if (SNK[at]) {
+        sc.msg(Fe('للأسف! ثعبان يُنزلك إلى المربع ', 'Oh no! A snake takes you down to ') + SNK[at], 'draw');
+        Uo(1, 180); const c = curves[at];
+        for (let k = 1; k <= 18; k++) { const q = c.getPointAt(k / 18); await a.tween(p, [q.x, q.y + .12, q.z], 55); if (!ok()) return; }
+        pos[i] = SNK[at]; await sleep(450);
+      }
+      await Promise.all(pw.map((m, j) => a.tween(m, place(j), 200))); if (!ok()) return;
+      if (pos[i] === 100) {
+        over = true; busy = false; sc.win(i); const n = Pr(cfg);
+        sc.msg(cfg.mode === 'cpu' ? (i === 0 ? Fe('🎉 فزتَ!', '🎉 You won!') : Fe('فاز الحاسوب، حاول مرة أخرى', 'The computer won. Try again')) : '🎉 ' + Fe('فاز ', 'Winner: ') + n[i], 'win');
+        Dl(); return;
+      }
+      next();
+    }
+    function next() {
+      busy = false; if (!t.alive()) return;
+      cur = 1 - cur; turnMsg();
+      if (isCpu()) { const g = gid; setTimeout(() => t.alive() && g === gid && roll(true), 750); }
+    }
+    a.onTap(pk => { if (pk && pk.die) roll(); });
+    names(); newGame();
+  }
+
+  /* ---------- register ---------- */
+  help.ludo = {
+    ar: ['لكل لاعب أربع قطع في بيته. اضغط «ارمِ النرد» أو المس النرد.', 'تخرج القطعة من البيت إلى خانة البداية عند الحصول على 6 فقط، ومع كل 6 رمية إضافية.', 'المس القطعة المضيئة لتحريكها بعدد نقاط النرد. إذا وقفتَ على قطعة خصمك أعدتها إلى بيتها، إلا في خانات النجمة وخانات البداية فهي آمنة.', 'أوصل قطعك الأربع إلى المثلث في وسط اللوح بالعدد المضبوط لتفوز.'],
+    en: ['Each player has four pieces at home. Tap “Roll the die” or the die itself.', 'A piece leaves home only on a 6, and every 6 gives another roll.', 'Tap a glowing piece to move it. Land on a rival piece to send it home, except on star and start squares, which are safe.', 'Bring all four pieces to the triangle in the centre with an exact roll to win.']
+  };
+  help.snake = {
+    ar: ['يرمي كل لاعب النرد في دوره، فتتقدم قطعته بعدد النقاط.', 'إذا وقفتَ عند أسفل سُلّم صعدتَ إلى أعلاه، وإذا وقفتَ على رأس ثعبان نزلتَ إلى ذيله.', 'يفوز أول من يصل إلى المربع 100 بالعدد المضبوط، فإن زاد العدد على 100 بقيت قطعتك مكانها.'],
+    en: ['Players take turns to roll; your piece moves forward by the number rolled.', 'Land at the foot of a ladder to climb it; land on a snake’s head to slide down to its tail.', 'The first to reach square 100 with an exact roll wins; if the roll is too big, you stay where you are.']
+  };
+  Ia('ludo', '🎲', 'ليدو', 'Ludo', 'أوصل قطعك الأربع إلى الوسط', 'Race four pieces home', runLudo);
+  Ia('snake', '🐍', 'السلّم والثعبان', 'Snakes and ladders', 'اصعد السلالم واحذر الثعابين', 'Climb ladders, dodge snakes', runSnake);
+  G.G.ludo.nw = 'g_ludo'; G.G.snake.nw = 'g_snake';
+})();
