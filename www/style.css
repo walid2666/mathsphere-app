@@ -1004,8 +1004,10 @@ body[data-theme=light] .mw-stat{background:radial-gradient(120% 120% at 100% 0%,
 .mwm-tt b{font-size:17px;color:#d9b46a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mwm-tt small{font-size:12.5px;color:#9a9ea8}
 .mwm-stage{position:relative;flex:1;overflow:hidden;touch-action:none;background:#11151b;direction:ltr;user-select:none;-webkit-user-select:none}
-.mwm-tiles{position:absolute;inset:0;pointer-events:none}
-.mwm-tiles img{position:absolute;left:0;top:0;width:256px;height:256px;will-change:transform}
+.mwm-world{position:absolute;inset:0;pointer-events:none;overflow:hidden;contain:strict}
+.mwm-lv{position:absolute;left:0;top:0;width:256px;height:256px;transform-origin:0 0;will-change:transform;backface-visibility:hidden}
+.mwm-lv img{position:absolute;width:257px;height:257px;max-width:none;opacity:0;transition:opacity .18s;-webkit-user-drag:none}
+.mwm-lv img.on{opacity:1}
 .mwm-pin{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:3}
 .mwm-dot{position:absolute;left:-17px;top:-46px;width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(135deg,#f7e3a6,#d9b46a 50%,#a8741f);border:2px solid #1d1607;box-shadow:0 6px 16px rgba(0,0,0,.6)}
 .mwm-dot::after{content:'';position:absolute;left:10px;top:10px;width:10px;height:10px;border-radius:50%;background:#1d1607}
