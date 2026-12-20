@@ -12,7 +12,7 @@
   if (!document.getElementById('gm-ls-css')) {
     const st = document.createElement('style'); st.id = 'gm-ls-css';
     st.textContent = '.gm-roll{text-align:center!important;font-size:18px!important;height:54px!important;margin-top:10px!important;background:linear-gradient(135deg,#d9b46a,#a9803a)!important;color:#141008!important;border:0!important;font-weight:900!important}' +
-      '.gm-tile{position:relative}.gm-roll[disabled]{opacity:.45;filter:grayscale(.6)}.gm-cfg.nolv .gm-seg:nth-child(2){display:none!important}';
+      '.gm-tile{position:relative}.gm-3d{position:relative}.gm-dv{position:absolute;top:12px;inset-inline-start:50%;transform:translateX(-50%) scale(.6);opacity:0;pointer-events:none;z-index:3;background:rgba(10,10,14,.78);color:#ffd98a;border:2px solid #d9b46a;border-radius:18px;padding:6px 18px;font:900 26px system-ui;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:transform .25s,opacity .25s;white-space:nowrap}[dir=rtl] .gm-dv{transform:translateX(50%) scale(.6)}.gm-dv.on{opacity:1;transform:translateX(-50%) scale(1)}[dir=rtl] .gm-dv.on{transform:translateX(50%) scale(1)}.gm-dv small{display:block;font:700 13px system-ui;color:#fff;text-align:center}.gm-roll[disabled]{opacity:.45;filter:grayscale(.6)}.gm-cfg.nolv .gm-seg:nth-child(2){display:none!important}';
     document.head.appendChild(st);
   }
 
@@ -83,6 +83,10 @@
     });
   }
   let GOLD = null;
+  function dieBadge(host) { // big result chip over the board, so every roll visibly does something
+    const d = Ce('div', 'gm-dv'); host.appendChild(d); let tm = 0;
+    return (n, note) => { d.innerHTML = ''; d.append(document.createTextNode('🎲 ' + n)); if (note) d.appendChild(Ce('small', '', note)); d.classList.add('on'); clearTimeout(tm); tm = setTimeout(() => d.classList.remove('on'), 2200); };
+  }
   function pawn(T, mat) {
     const pts = [[0, 0], [.36, 0], [.385, .02], [.39, .06], [.37, .1], [.31, .13], [.27, .17], [.235, .26], [.19, .38], [.155, .48], [.14, .53], [.2, .56], [.235, .59], [.225, .63], [.15, .66], [.1, .69], [0, .7]].map(([x, y]) => new T.Vector2(x, y));
     const g = new T.Group();
@@ -172,17 +176,18 @@
     });
     const P0 = { ...LC.red, mat: gem(T, 0xb3160f) }, P1 = { ...LC.yellow, mat: yellowMat(T) }, PL = [P0, P1];
     const toks = PL.map((p, pi) => [0, 1, 2, 3].map(k => {
-      const m = pawn(T, p.mat); m.scale.setScalar(1.12); m.userData.pick = { pl: pi, k }; scene.add(m); a.pickables.push(m);
+      const m = pawn(T, p.mat); m.scale.setScalar(1.12); m.userData.pick = { pl: pi, k };
+      const hit = new T.Mesh(new T.CylinderGeometry(.55, .55, 1.6, 12), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.y = .7; hit.castShadow = hit.receiveShadow = false; m.add(hit); scene.add(m); a.pickables.push(m);
       const ring = glowRing(T, M); scene.add(ring); return { m, ring };
     }));
     const die = makeDie(T, 1.25); die.position.set(0, TOP + .63, 0); scene.add(die);
     die.userData.pick = { die: 1 }; a.pickables.push(die);
-    const rollDie = dieRoller(a, T, die, TOP + .63);
+    const rollDie = dieRoller(a, T, die, TOP + .63), showD = dieBadge(a.host);
     a.onFrame(now => toks.forEach(r => r.forEach(({ ring, m }) => {
       if (!ring.visible) return; const s = 1 + Math.sin(now * .008) * .12; ring.scale.set(s, s, s); ring.position.set(m.position.x, TOP + .03, m.position.z);
     })));
 
-    let P, cur, busy, wait, over, six, games = 0, gid = 0;
+    let P, cur, busy, wait, over, six, tries = 0, games = 0, gid = 0;
     const W = (u, v) => [u - 7.5, TOP, v - 7.5];
     const sq = (pl, p) => p < 0 ? null : p <= 50 ? 't' + (PL[pl].start + p) % 52 : p <= 55 ? 'h' + pl + p : 'f' + pl;
     function spot(pl, k, p) {
@@ -214,10 +219,10 @@
     function turnMsg() {
       sc.turn(cur); const n = Pr(cfg);
       sc.msg(isCpu() ? Fe('الحاسوب يرمي النرد…', 'The computer is rolling…') : cfg.mode === 'cpu' ? Fe('دورك: ارمِ النرد', 'Your turn: roll the die') : Fe('دور ', 'Turn: ') + n[cur]);
-      rollBtn.disabled = isCpu();
+      rollBtn.disabled = isCpu(); rollBtn.textContent = '🎲 ' + Fe('ارمِ النرد', 'Roll the die');
     }
     function newGame() {
-      gid++; P = [[-1, -1, -1, -1], [-1, -1, -1, -1]]; cur = games++ % 2; busy = false; wait = null; over = false; six = 0;
+      gid++; tries = 0; P = [[-1, -1, -1, -1], [-1, -1, -1, -1]]; cur = games++ % 2; busy = false; wait = null; over = false; six = 0;
       rings(null);
       PL.forEach((_, i) => [0, 1, 2, 3].forEach(k => toks[i][k].m.position.set(...target(i, k))));
       turnMsg(); if (isCpu()) setTimeout(() => t.alive() && roll(true), 800);
@@ -263,12 +268,21 @@
       six = d === 6 ? six + 1 : 0;
       if (six === 3) { six = 0; sc.msg(Fe('ثلاث ستّات متتالية: ينتقل الدور', 'Three sixes in a row: turn passes')); await sleep(1100); return ok() && next(false); }
       const opts = [0, 1, 2, 3].filter(k => canMove(cur, k, d)).map(k => ({ pl: cur, k }));
-      if (!opts.length) { sc.msg(Fe('حصلتَ على ', 'You rolled ') + d + Fe(': لا توجد حركة متاحة', ': no move possible')); await sleep(1000); return ok() && next(d === 6); }
+      const who = isCpu() ? Fe('الحاسوب حصل على ', 'Computer rolled ') : Fe('حصلتَ على ', 'You rolled ');
+      if (!opts.length) {
+        const allHome = P[cur].every(p => p < 0 || p === 56);
+        tries++; const left = allHome ? 3 - tries : 0; // all pieces at home: three tries to get a 6
+        const note = allHome ? (left > 0 ? Fe('يلزم 6 لإخراج قطعة من البيت. ' + (left === 1 ? 'بقيت محاولة واحدة' : 'بقيت محاولتان'), 'You need a 6 to leave home. ' + left + ' more ' + (left === 1 ? 'try' : 'tries')) : Fe('لم يظهر 6: ينتقل الدور', 'No 6: turn passes')) : Fe('لا توجد حركة متاحة', 'No move possible');
+        showD(d, note); sc.msg(who + d + ': ' + note); await sleep(1300); if (!ok()) return;
+        if (left > 0) { busy = false; if (isCpu()) setTimeout(() => ok() && roll(true), 500); else rollBtn.disabled = false; return; }
+        return next(false);
+      }
+      tries = 0; showD(d, d === 6 ? Fe('رمية إضافية بعد الحركة', 'Extra roll after the move') : '');
       const sameP = opts.every(o => P[cur][o.k] === P[cur][opts[0].k]);
       if (opts.length === 1 || sameP) { await sleep(300); return ok() && doMove(opts[0].k, d); }
       if (isCpu()) { await sleep(500); return ok() && doMove(cpuPick(opts, d).k, d); }
-      sc.msg(Fe('حصلتَ على ', 'You rolled ') + d + Fe(': المس قطعة مضيئة لتحريكها', ': tap a glowing piece'));
-      wait = { d, opts }; rings(opts);
+      sc.msg(who + d + Fe(': المس قطعة مضيئة لتحريكها', ': tap a glowing piece'));
+      wait = { d, opts }; rings(opts); rollBtn.textContent = '👆 ' + Fe('المس قطعة مضيئة على اللوح', 'Tap a glowing piece');
     }
     async function doMove(k, d) {
       wait = null; rings(null); const g = gid, ok = () => t.alive() && g === gid;
@@ -293,7 +307,7 @@
     }
     function next(again) {
       busy = false; if (!t.alive()) return;
-      if (!again) { cur = 1 - cur; six = 0; }
+      if (!again) { cur = 1 - cur; six = 0; } tries = 0;
       turnMsg();
       if (again && !isCpu()) sc.msg(Fe('لك رمية أخرى!', 'Roll again!'));
       if (isCpu()) { const g = gid; setTimeout(() => t.alive() && g === gid && roll(true), 750); }
@@ -310,75 +324,70 @@
   /* =====================================================================
      SNAKES AND LADDERS: 10×10, squares 1..100
      ===================================================================== */
-  const LAD = { 3: 22, 8: 30, 20: 41, 28: 55, 36: 57, 51: 72, 63: 81, 71: 92 };
-  const SNK = { 17: 4, 34: 12, 48: 26, 62: 43, 69: 33, 88: 52, 95: 75, 99: 78 };
-  const SKIN = [['#4d7a2e', '#24401a', '#b9c76a'], ['#8a5a24', '#4a2d10', '#e2c28a'], ['#5a6b2a', '#2c3512', '#d8d08a'], ['#7a2f22', '#3e140d', '#e3a36b']];
+  const LAD = { 3: 22, 8: 30, 28: 55, 51: 72, 63: 81, 71: 92 };
+  const SNK = { 17: 4, 48: 26, 62: 43, 88: 52, 95: 75, 99: 78 };
+  const SKIN = [['#12825a', '#064a31'], ['#b01c34', '#5c0a1c'], ['#2256b8', '#0c2a62'], ['#7442ad', '#38195c']]; // jewel tones with a gold lattice
   const XY = n => { const r = Math.floor((n - 1) / 10); let c = (n - 1) % 10; if (r % 2) c = 9 - c; return [c - 4.5, 4.5 - r]; };
 
-  function snakeBoardTexture(T) {
-    return tex(T, 1200, 1200, (g, S) => {
-      const u = S / 10, tints = ['#efe2c4', '#dcc59c', '#e8d6b0', '#d3bb8f'];
+  function snakeBoardTexture(T) { // premium dark lacquer + gold, matching the app
+    return tex(T, 1400, 1400, (g, S) => {
+      const u = S / 10;
       for (let n = 1; n <= 100; n++) {
-        const [x, z] = XY(n), c = x + 4.5, r = z + 4.5; // canvas row from top: z
-        g.fillStyle = tints[(Math.floor(c) + Math.floor(r)) % 2 ? (n % 3 ? 1 : 3) : (n % 4 ? 0 : 2)];
-        g.fillRect(c * u, r * u, u, u);
-        g.strokeStyle = 'rgba(80,55,25,.45)'; g.lineWidth = 2; g.strokeRect(c * u, r * u, u, u);
-        g.fillStyle = n === 100 ? '#8a6417' : '#4a3216'; g.font = '700 ' + Math.round(u * (n === 100 ? .36 : .28)) + 'px Georgia, serif';
-        g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(String(n), c * u + u * .1, r * u + u * .08);
+        const [x, z] = XY(n), c = x + 4.5, r = z + 4.5, odd = (Math.round(c) + Math.round(r)) % 2;
+        const grd = g.createLinearGradient(c * u, r * u, (c + 1) * u, (r + 1) * u);
+        if (n === 100 || n === 1) { grd.addColorStop(0, '#e9c97f'); grd.addColorStop(1, '#a8803a'); }
+        else if (odd) { grd.addColorStop(0, '#1c2029'); grd.addColorStop(1, '#14171e'); }
+        else { grd.addColorStop(0, '#272c37'); grd.addColorStop(1, '#1e222b'); }
+        g.fillStyle = grd; g.fillRect(c * u, r * u, u, u);
+        g.strokeStyle = 'rgba(217,180,106,.55)'; g.lineWidth = 3; g.strokeRect(c * u + 1.5, r * u + 1.5, u - 3, u - 3);
+        g.fillStyle = n === 100 || n === 1 ? '#1a1408' : '#e8cf96'; g.font = '800 ' + Math.round(u * (n === 100 ? .4 : .34)) + 'px system-ui, Arial, sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), (c + .5) * u, (r + .5) * u);
       }
-      const [fx, fz] = XY(100); g.font = Math.round(u * .42) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('🏆', (fx + 5) * u, (fz + 5) * u + u * .14);
-      grain(g, S, S, 12);
+      g.strokeStyle = '#d9b46a'; g.lineWidth = 10; g.strokeRect(5, 5, S - 10, S - 10);
+      grain(g, S, S, 6);
     });
   }
   function skinTexture(T, col) {
-    const t = tex(T, 256, 64, (g, w, h) => {
-      g.fillStyle = col[0]; g.fillRect(0, 0, w, h);
-      for (let y = -8; y < h + 8; y += 8) for (let x = (y / 8 % 2) * 8; x < w + 16; x += 16) { // scales
-        g.beginPath(); g.ellipse(x, y, 8, 5, 0, 0, Math.PI); g.fillStyle = 'rgba(0,0,0,.16)'; g.fill();
-        g.beginPath(); g.ellipse(x, y - 1, 6, 3, 0, 0, Math.PI); g.fillStyle = 'rgba(255,255,255,.06)'; g.fill();
-      }
-      for (let x = 0; x < w; x += 64) { // dark saddle blotches along the back
-        g.fillStyle = col[1]; g.beginPath(); g.ellipse(x + 32, h * .5, 16, h * .22, 0, 0, 7); g.fill();
-        g.strokeStyle = col[2]; g.lineWidth = 2.5; g.stroke();
-      }
+    const t = tex(T, 256, 128, (g, w, h) => {
+      const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, col[1]); grd.addColorStop(.5, col[0]); grd.addColorStop(1, col[1]);
+      g.fillStyle = grd; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(233,201,127,.75)'; g.lineWidth = 2.2; // fine gold diamond lattice
+      for (let x = -h; x < w + h; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + h, h); g.stroke(); g.beginPath(); g.moveTo(x + h, 0); g.lineTo(x, h); g.stroke(); }
     });
-    t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(9, 1); return t;
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(7, 1); return t;
   }
   function buildSnake(T, scene, from, to, col, y) {
     const [x0, z0] = XY(from), [x1, z1] = XY(to), A = new T.Vector3(x0, y, z0), B = new T.Vector3(x1, y, z1);
     const dir = B.clone().sub(A), L = dir.length(), side = new T.Vector3(-dir.z, 0, dir.x).normalize(), pts = [];
     const waves = Math.max(1.5, Math.round(L / 2.2)), amp = Math.min(.55, .2 + L * .06);
-    for (let i = 0; i <= 20; i++) { const k = i / 20, w = Math.sin(k * Math.PI * waves) * amp * Math.sin(Math.PI * Math.min(1, k * 1.15)), lift = .5 * Math.max(0, 1 - k * 5) + .22 * Math.abs(Math.cos(k * Math.PI * waves)) * (1 - k); pts.push(A.clone().addScaledVector(dir, k).addScaledVector(side, w).add(new T.Vector3(0, lift, 0))); }
-    const curve = new T.CatmullRomCurve3(pts), TS = 160, RS = 14, R = .16;
-    const geo = new T.TubeGeometry(curve, TS, R * 1.15, RS, false), pos = geo.attributes.position, c = new T.Vector3(), v = new T.Vector3();
+    for (let i = 0; i <= 20; i++) { const k = i / 20, w = Math.sin(k * Math.PI * waves) * amp * Math.sin(Math.PI * Math.min(1, k * 1.15)), lift = .32 * Math.max(0, 1 - k * 5) + .06 * Math.abs(Math.cos(k * Math.PI * waves)) * (1 - k); pts.push(A.clone().addScaledVector(dir, k).addScaledVector(side, w).add(new T.Vector3(0, lift, 0))); }
+    const curve = new T.CatmullRomCurve3(pts), TS = 160, RS = 16, R = .2;
+    const geo = new T.TubeGeometry(curve, TS, R, RS, false), pos = geo.attributes.position, c = new T.Vector3(), v = new T.Vector3();
     for (let i = 0; i <= TS; i++) {
       const k = i / TS; curve.getPointAt(k, c);
       const f = k < .05 ? .72 + k / .05 * .28 : k > .55 ? Math.max(.12, 1 - (k - .55) / .45 * .88) : 1;
       for (let j = 0; j <= RS; j++) { const idx = i * (RS + 1) + j; v.fromBufferAttribute(pos, idx).sub(c).multiplyScalar(f); v.y *= .8; pos.setXYZ(idx, c.x + v.x, c.y + v.y, c.z + v.z); }
     }
     geo.computeVertexNormals();
-    const sk = skinTexture(T, col), mat = new T.MeshPhysicalMaterial({ map: sk, bumpMap: sk, bumpScale: 4, roughness: .38, clearcoat: .8, clearcoatRoughness: .2, sheen: .5, sheenColor: new T.Color(col[2]) });
+    const sk = skinTexture(T, col), mat = new T.MeshPhysicalMaterial({ map: sk, roughness: .16, metalness: .1, clearcoat: 1, clearcoatRoughness: .05 });
     const g = new T.Group(), body = new T.Mesh(geo, mat); g.add(body);
-    const head = new T.Mesh(new T.SphereGeometry(1, 28, 18), mat); head.scale.set(.27, .17, .36);
+    const head = new T.Mesh(new T.SphereGeometry(1, 28, 18), mat); head.scale.set(.31, .18, .4);
     const tan = curve.getTangentAt(0).negate(); head.position.copy(A).addScaledVector(tan, .14); head.position.y += .02;
     head.lookAt(head.position.clone().add(tan)); g.add(head);
-    const eyeM = new T.MeshPhysicalMaterial({ color: 0x0c0a06, roughness: .05, clearcoat: 1 }), sideH = new T.Vector3(-tan.z, 0, tan.x).normalize();
+    const eyeM = new T.MeshStandardMaterial({ color: 0xe9c97f, metalness: 1, roughness: .15 }), sideH = new T.Vector3(-tan.z, 0, tan.x).normalize();
     [-1, 1].forEach(s => { const eye = new T.Mesh(new T.SphereGeometry(.045, 14, 10), eyeM); eye.position.copy(head.position).addScaledVector(sideH, s * .12).addScaledVector(tan, .1); eye.position.y += .09; g.add(eye); });
-    const tongue = new T.Mesh(new T.BoxGeometry(.03, .015, .22), new T.MeshStandardMaterial({ color: 0xb3202a, roughness: .4 }));
-    tongue.position.copy(head.position).addScaledVector(tan, .42); tongue.position.y -= .02; tongue.lookAt(tongue.position.clone().add(tan)); g.add(tongue);
     ln(g); scene.add(g);
     return curve;
   }
   function buildLadder(T, scene, from, to, y) {
     const [x0, z0] = XY(from), [x1, z1] = XY(to), A = new T.Vector3(x0, y, z0), B = new T.Vector3(x1, y, z1);
     const dir = B.clone().sub(A), L = dir.length(), n = dir.clone().normalize(), side = new T.Vector3(-n.z, 0, n.x), g = new T.Group();
-    const wood = new T.MeshPhysicalMaterial({ color: 0xa8723a, roughness: .42, clearcoat: .6, clearcoatRoughness: .3, sheen: .3 }), up = new T.Vector3(0, 1, 0);
+    const wood = new T.MeshStandardMaterial({ color: 0xd9b46a, metalness: 1, roughness: .2 }), up = new T.Vector3(0, 1, 0);
     const rod = (p, q, r, mat) => { const d = q.clone().sub(p), m = new T.Mesh(new T.CylinderGeometry(r, r, d.length(), 12), mat); m.position.copy(p).add(q).multiplyScalar(.5); m.quaternion.setFromUnitVectors(up, d.normalize()); g.add(m); };
     const a0 = A.clone().addScaledVector(n, -.25), b0 = B.clone().addScaledVector(n, .25); a0.y += .22; b0.y += .22;
-    [a0, b0].forEach(q => [-1, 1].forEach(s => { const top = q.clone().addScaledVector(side, s * .24); rod(top, top.clone().setY(y - .06), .05, wood); }));
-    [-1, 1].forEach(s => rod(a0.clone().addScaledVector(side, s * .24), b0.clone().addScaledVector(side, s * .24), .055, wood));
-    for (let d = .15; d < L + .3; d += .42) { const p = a0.clone().addScaledVector(n, d); rod(p.clone().addScaledVector(side, -.24), p.clone().addScaledVector(side, .24), .032, wood); }
+    [a0, b0].forEach(q => [-1, 1].forEach(s => { const top = q.clone().addScaledVector(side, s * .24); rod(top, top.clone().setY(y - .06), .04, wood); }));
+    [-1, 1].forEach(s => rod(a0.clone().addScaledVector(side, s * .24), b0.clone().addScaledVector(side, s * .24), .045, wood));
+    for (let d = .2; d < L + .3; d += .5) { const p = a0.clone().addScaledVector(n, d); rod(p.clone().addScaledVector(side, -.24), p.clone().addScaledVector(side, .24), .026, wood); }
     ln(g); scene.add(g);
   }
 
@@ -391,14 +400,14 @@
     const { THREE: T, scene, M } = a, TOP = .6;
     popOut(a, t, [0, 0, 1]);
     const st = snakeBoardTexture(T);
-    const board = new T.Mesh(new T.BoxGeometry(10, TOP, 10), [M.ebony, M.ebony, new T.MeshPhysicalMaterial({ map: st, bumpMap: st, bumpScale: 2, roughness: .42, clearcoat: .45, clearcoatRoughness: .3 }), M.ebony, M.ebony, M.ebony]);
+    const board = new T.Mesh(new T.BoxGeometry(10, TOP, 10), [M.ebony, M.ebony, new T.MeshPhysicalMaterial({ map: st, bumpMap: st, bumpScale: .8, roughness: .3, clearcoat: .9, clearcoatRoughness: .12 }), M.ebony, M.ebony, M.ebony]);
     board.position.y = TOP / 2; ln(board); scene.add(board); frame(T, scene, M, 10, TOP);
     Object.keys(LAD).forEach(k => buildLadder(T, scene, +k, LAD[k], TOP + .07));
     const curves = {}; Object.keys(SNK).forEach((k, i) => { curves[k] = buildSnake(T, scene, +k, SNK[k], SKIN[i % SKIN.length], TOP + .13); });
     const mats = [gem(T, 0xb3160f), gem(T, 0x1b55b8)], cols = ['#b3261e', '#1f5fbf'];
     const pw = mats.map(m => { const p = pawn(T, m); p.scale.setScalar(.95); scene.add(p); return p; });
     const die = makeDie(T, 1.05); die.position.set(.6, .53, 6.1); scene.add(die); die.userData.pick = { die: 1 }; a.pickables.push(die);
-    const rollDie = dieRoller(a, T, die, .53);
+    const rollDie = dieRoller(a, T, die, .53), showD = dieBadge(a.host);
     let pos, cur, busy, over, games = 0, gid = 0;
     const H = TOP + .05; // pawns stand on top of snakes and ladders
     function place(i) {
@@ -425,7 +434,7 @@
       if (isCpu() && !auto) return;
       busy = true; rollBtn.disabled = true; const g = gid, ok = () => t.alive() && g === gid;
       const d = 1 + Pt(6); await rollDie(d); if (!ok()) return;
-      const i = cur, p = pw[i];
+      const i = cur, p = pw[i]; showD(d, pos[i] + d <= 100 ? Fe('إلى المربع ', 'to square ') + (pos[i] + d) : '');
       if (pos[i] + d > 100) { sc.msg(Fe('تحتاج إلى ', 'You need exactly ') + (100 - pos[i]) + Fe(' بالضبط للوصول إلى 100', ' to reach 100')); await sleep(1100); return ok() && next(); }
       for (let s = 0; s < d; s++) { pos[i]++; const [x, z] = XY(pos[i]); await a.tween(p, [x, H, z], 190, { arc: .6 }); Uo(.35, 500 + s * 45); if (!ok()) return; }
       const at = pos[i];
