@@ -1774,3 +1774,44 @@ body .sv-sheet.tutor .tu-row{background:var(--mw-bg2)}
 .cur-lt.has-cnt{flex-wrap:wrap;row-gap:6px}
 .cur-lt.has-cnt .ln{flex:1 1 100%}
 .cur-lt.has-cnt .ls-br{margin-inline-start:0}
+/* web 236: solve screen, idea 2 (display + maths keypad) */
+#screen-solver.sv2{display:flex;flex-direction:column;overflow-y:auto}
+.sv2 .sv-top{flex-wrap:nowrap;padding:8px 14px 4px}
+.sv2 .sv-title{font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px}
+.sv2 .sv-histbtn{color:var(--mw-acc,#d9b46a);border:1px solid var(--mw-line,rgba(255,255,255,.1))}
+.sv2-disp{margin:6px 14px 0;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));border:1px solid var(--mw-line,rgba(255,255,255,.1));padding:10px 12px 8px;flex-shrink:0;display:flex;flex-direction:column}
+.sv2-tools{display:flex;gap:7px;flex-wrap:wrap}
+.sv2-mini{display:flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:12px;border:0;background:color-mix(in srgb,var(--mw-acc,#d9b46a) 14%,transparent);color:var(--mw-acc,#d9b46a);font:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer}
+.sv2-mini svg,.sv2-act svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.sv2-mini:active{filter:brightness(1.2)}
+.sv2 textarea.sv-input,#screen-solver.sv2.sv-empty textarea.sv-input{background:transparent!important;border:0!important;outline:0;box-shadow:none;width:100%;min-height:92px;max-height:150px;padding:14px 4px 4px;font-size:36px;font-weight:700;line-height:1.25;color:inherit;direction:ltr;text-align:left;caret-color:var(--mw-acc,#d9b46a)}
+#screen-solver.sv2 textarea.sv-input:placeholder-shown{font-size:17px;font-weight:600;direction:rtl;text-align:right;color:var(--mw-mut,#9a93ad)}
+html[lang=en] #screen-solver.sv2 textarea.sv-input:placeholder-shown,html[lang=fr] #screen-solver.sv2 textarea.sv-input:placeholder-shown,html[lang=es] #screen-solver.sv2 textarea.sv-input:placeholder-shown,html[lang=pt] #screen-solver.sv2 textarea.sv-input:placeholder-shown{direction:ltr;text-align:left}
+#screen-solver.sv2:not(.sv-empty) textarea.sv-input{min-height:52px;font-size:26px;padding-top:8px}
+.sv2 .sv-opts{padding:8px 14px 2px;flex-shrink:0}
+.sv2 .sv-pad{display:block!important;background:transparent;padding:6px 14px 0;flex-shrink:0}
+.sv2 .sv-pad.collapsed,.sv2 .sv-pad.sys{display:none!important}
+.sv2-fk,.sv2-kp{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;direction:ltr}
+.sv2-kp{margin-top:7px}
+.sv2 .sv-key{height:clamp(40px,6.2vh,58px);border-radius:14px;border:0;background:var(--mw-card,rgba(255,255,255,.06));color:inherit;font:inherit;font-size:21px;font-weight:700;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.sv2 .sv-key.fn{height:clamp(32px,4.6vh,42px);font-size:15px;font-weight:600;color:var(--mw-mut,#cfc6e3);background:rgba(255,255,255,.04)}
+.sv2 .sv-key.op{color:var(--mw-acc,#d9b46a);background:color-mix(in srgb,var(--mw-acc,#d9b46a) 9%,rgba(255,255,255,.04))}
+.sv2 .sv-key.num{background:rgba(255,255,255,.08)}
+.sv2 .sv-key.del{background:rgba(255,90,90,.14);color:#ff9d9d}
+.sv2-act{display:grid;grid-template-columns:1fr 1.25fr;gap:9px;padding:10px 14px 8px;flex-shrink:0}
+.sv2-act button{height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;min-width:0}
+.sv2-act button span{white-space:normal;min-width:0;line-height:1.15;text-align:center;overflow:hidden}
+@media (max-width:380px){.sv2-act button{font-size:14.5px}}
+.sv2 .sv2-help{background:transparent;border:1.5px solid var(--mw-acc,#d9b46a);color:var(--mw-acc,#d9b46a);padding:0 10px}
+.sv2 .sv2-help.on{background:color-mix(in srgb,var(--mw-acc,#d9b46a) 22%,transparent)}
+.sv2 .sv2-go{border:0;background:linear-gradient(180deg,color-mix(in srgb,var(--mw-acc,#d9b46a) 70%,#fff),var(--mw-acc,#d9b46a) 55%,color-mix(in srgb,var(--mw-acc,#d9b46a) 75%,#000));color:var(--mw-acc-ink,#1a1206);min-height:0!important;height:54px!important;align-self:auto!important}
+.sv2 .sv-kb{display:none!important}
+#screen-solver.sv2:not(.sv-empty) .sv-kb{display:block!important;flex-shrink:0;margin:0 auto 4px;border-radius:12px;background:color-mix(in srgb,var(--mw-acc,#d9b46a) 14%,transparent);color:var(--mw-acc,#d9b46a);font:700 13px inherit;font-family:inherit}
+#screen-solver.sv2:not(.sv-empty) .sv-kb.sys{display:none!important}
+#screen-solver.sv2.sv-empty .sv-out{flex:0 0 0}
+#screen-solver.sv2.sv-empty .sv2-disp{flex:1 1 auto;min-height:150px}
+#screen-solver.sv2.sv-empty .sv2-disp textarea.sv-input{flex:1 1 auto;max-height:none}
+#screen-solver.sv2:not(.sv-empty) .sv-out{flex:1 0 auto;overflow:visible}
+body[data-theme=light] .sv2-disp{background:#fff;border-color:#dfe5ee}
+body[data-theme=light] .sv2 .sv-key{background:#fff;color:#1b2433;box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
+body[data-theme=light] .sv2 .sv-key.fn{background:#eef2f7;color:#47546a}
