@@ -39,6 +39,8 @@
     const m = new T.Mesh(roundBox(T, s, s * .16), mats); m.castShadow = true; m.receiveShadow = true; return m;
   }
   /* depth: crisp soft shadows, rim light, and a camera that leans with the phone (gyro) or a finger drag, so the board pops out of the screen */
+  // battery: these per-frame helpers alone do not keep the 3D board drawing; it rests when nobody touches or tilts the phone
+  function ambFrame(a, f) { f._amb = 1; a.onFrame(f); }
   function popOut(a, t, look, k) {
     const T = a.THREE, cam = a.cam, r = a.r, el = r.domElement, L = new T.Vector3(...look);
     r.toneMappingExposure = 1.12; r.shadowMap.type = T.PCFSoftShadowMap;
@@ -53,7 +55,7 @@
     addEventListener('deviceorientation', ori);
     t.stop(() => { removeEventListener('deviceorientation', ori); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); });
     const v = new T.Vector3(), ax = new T.Vector3(), Y = new T.Vector3(0, 1, 0);
-    a.onFrame(now => {
+    ambFrame(a, now => {
       if (!last || !cam.position.equals(last)) base.copy(cam.position);
       const idle = drag || gyro ? 0 : Math.sin(now * .00035) * .045;
       yaw += (ty + idle - yaw) * .07; pitch += (tp - pitch) * .07;
@@ -67,7 +69,7 @@
   }
   function dieRoller(a, T, die, y0) {
     let st = null;
-    a.onFrame(now => {
+    ambFrame(a, now => {
       if (!st) return;
       const k = Math.min(1, (now - st.t0) / st.ms);
       if (k < .75) {
@@ -78,7 +80,7 @@
     });
     return v => new Promise(res => {
       const qy = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), (Math.random() - .5) * .9);
-      st = { t0: performance.now(), ms: 950, sx: .22 + Math.random() * .2, sy: .18 + Math.random() * .2, sz: .14 + Math.random() * .2, q: qy.multiply(faceQ(T, v)), res };
+      window.MWAct = performance.now(); st = { t0: performance.now(), ms: 950, sx: .22 + Math.random() * .2, sy: .18 + Math.random() * .2, sz: .14 + Math.random() * .2, q: qy.multiply(faceQ(T, v)), res };
       Uo(.4, 300);
     });
   }
@@ -183,7 +185,7 @@
     const die = makeDie(T, 1.25); die.position.set(0, TOP + .63, 0); scene.add(die);
     die.userData.pick = { die: 1 }; a.pickables.push(die);
     const rollDie = dieRoller(a, T, die, TOP + .63), showD = dieBadge(a.host);
-    a.onFrame(now => toks.forEach(r => r.forEach(({ ring, m }) => {
+    ambFrame(a, now => toks.forEach(r => r.forEach(({ ring, m }) => {
       if (!ring.visible) return; const s = 1 + Math.sin(now * .008) * .12; ring.scale.set(s, s, s); ring.position.set(m.position.x, TOP + .03, m.position.z);
     })));
 
