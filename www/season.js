@@ -76,14 +76,15 @@
   }
   // snow: one fixed layer, drawn only while the splash, the picker or a home screen is on screen
   let cv = null, ctx = null, fl = [], W = 0, H = 0, run = false;
-  const visible = () => !!document.querySelector('.mw-splash, #screen-profiles:not(.hidden), .mw-screen.stu:not(.hidden), .mw-screen.kid:not(.hidden)');
+  const visible = () => !document.body.classList.contains('mw-ovl') && !!document.querySelector('.mw-splash, #screen-profiles:not(.hidden), .mw-screen.stu:not(.hidden), .mw-screen.kid:not(.hidden)');
   function size() { if (!cv) return; const d = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); if (!fl.length) for (let i = 0; i < 60; i++) fl.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.8 + .6, v: Math.random() * .5 + .25, p: Math.random() * 6 }); }
   function tick() {
     if (!run) return;
     const on = !document.hidden && visible(); cv.style.display = on ? '' : 'none';
-    if (!on) { setTimeout(tick, 700); return; }
+    if (!on || document.body.classList.contains('mw-idle')) { tick.t = 0; setTimeout(tick, 700); return; } // idle: flakes stay still, nothing redrawn
+    const now = performance.now(), k = Math.min(4, (now - (tick.t || now - 16.7)) / 16.7); tick.t = now; // same speed at any frame rate
     ctx.clearRect(0, 0, W, H); const still = reduce();
-    for (const f of fl) { if (!still) { f.y += f.v; f.p += .01; f.x += Math.sin(f.p) * .3; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } } ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fillStyle = `rgba(255,255,255,${.3 + f.r / 5})`; ctx.fill(); }
+    for (const f of fl) { if (!still) { f.y += f.v * k; f.p += .01 * k; f.x += Math.sin(f.p) * .3 * k; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } } ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fillStyle = `rgba(255,255,255,${.3 + f.r / 5})`; ctx.fill(); }
     if (still) setTimeout(tick, 1000); else requestAnimationFrame(tick);
   }
   function snow(on) {
