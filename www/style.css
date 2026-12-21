@@ -1918,3 +1918,19 @@ body[data-season=xmas] .mw-screen.stu,body[data-season=xmas] .mw-screen.kid{isol
 .sv-vbar .sv-vrow{min-height:54px}
 .sv-vspace{flex-shrink:0}
 @media (max-width:360px){.sv-vb{width:36px;height:36px}.sv-vb.pp{width:42px;height:42px}.sv-vlbl{font-size:12px}}
+/* web 255: lesson figures (figs.js) + multi-line explanations */
+.ls-ln{margin-top:-2px}
+.ls-exq b[dir=rtl],.ls-a[dir=rtl]{direction:rtl;unicode-bidi:isolate}.ls-exq b{line-height:1.6}
+.ls-fig{margin:10px 0;padding:8px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--a-line);direction:ltr}
+.ls-fig svg{display:block;width:100%;max-width:420px;margin:0 auto;height:auto}
+.ls-fig figcaption{text-align:center;font-size:13px;line-height:1.6;color:var(--a-mut);padding-top:4px}
+.ls-fig line,.ls-fig polyline,.ls-fig circle.cv{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ls-fig .ax{stroke:var(--a-ink,#e6edf3);stroke-width:1.4;opacity:.75}.ls-fig .gr{stroke:var(--a-ink,#e6edf3);stroke-width:.6;opacity:.18}
+.ls-fig .ln,.ls-fig .cv{stroke:var(--mw-acc,#d9b46a);stroke-width:2.4}.ls-fig .ln2,.ls-fig .cv2{stroke:#5fb7a5;stroke-width:2.4}.ls-fig .ln3{stroke:#d9776a;stroke-width:3}
+.ls-fig .ds{stroke:#5fb7a5;stroke-width:1.6;stroke-dasharray:5 4}.ls-fig .tk{stroke:var(--a-ink,#e6edf3);stroke-width:1.5;fill:none;opacity:.85}
+.ls-fig .fl{fill:var(--mw-acc,#d9b46a);fill-opacity:.22;stroke:var(--mw-acc,#d9b46a);stroke-width:1.2}.ls-fig .fl2{fill:#5fb7a5;fill-opacity:.25;stroke:#5fb7a5}.ls-fig .fl3{fill:#d9776a;fill-opacity:.25;stroke:#d9776a}
+.ls-fig .dt{fill:var(--mw-acc,#d9b46a)}.ls-fig .dt2{fill:#d9776a}.ls-fig .op{fill:var(--a-panel,#1a1a1a);stroke:var(--mw-acc,#d9b46a);stroke-width:2}
+.ls-fig text{fill:var(--a-ink,#e6edf3);font:600 13px system-ui,sans-serif}.ls-fig .sm{font-size:11px;font-weight:500}.ls-fig .lb{font-size:14px;font-weight:700}.ls-fig .lb2{font-size:12.5px;fill:var(--mw-acc,#d9b46a)}
+.ls-steps li{display:block;position:relative;padding-inline-start:32px;margin:7px 0}
+.ls-steps li::before{position:absolute;direction:inherit;inset-inline-start:0;top:3px}
+.ls-steps .ls-m{display:inline-block;margin:0 8px;max-width:100%}.ls-steps[dir=rtl] .ls-m,[dir=rtl] .ls-steps .ls-m{margin:0 8px 0 0}
