@@ -1859,3 +1859,12 @@ html[dir=ltr] .ms-pine{left:auto;right:-8px;transform:scaleX(-1)}
 /* battery (web 244): decorations stop moving after 15 s without a touch and behind full-screen overlays; spinners keep turning */
 body.mw-idle *,body.mw-idle *::before,body.mw-idle *::after,body.mw-ovl #app *,body.mw-ovl #app *::before,body.mw-ovl #app *::after{animation-play-state:paused!important}
 body.mw-idle .spin,body.mw-idle .spin::after,body.mw-idle .loading span,body.mw-idle .mw-bar i,body.mw-idle .tu-mic.on{animation-play-state:running!important}
+
+/* web 247: set the school spot on the in-app map (pin stays in the middle, the map moves under it) */
+.mwm-pick{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.mwm-pick span{background:rgba(10,12,16,.82);color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;text-align:center}
+.mwm-pick button{min-height:48px;border:0;border-radius:14px;background:var(--accent,#d9b46a);color:#111;font-weight:700;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.mwm-pick:not(.on){align-items:center}
+.mwm-pick:not(.on) button{min-height:40px;padding:0 16px;background:rgba(10,12,16,.82);color:#fff;font-weight:600;font-size:14px}
+.mwm-stage.picking .mwm-ctl{bottom:150px}
+.mwm-pick:not(.on){left:70px;right:70px}
