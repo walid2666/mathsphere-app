@@ -8,7 +8,7 @@
     if (OK.test(c || "")) e.setAttribute("class", c);
     return e;
   }
-  window.MWFig = function (f, cap) {
+  window.MWFig = function (f, cap, tx) {
     var fig = document.createElement("figure");
     fig.className = "ls-fig";
     var s = n("svg", { viewBox: "0 0 " + (+f.w || 320) + " " + (+f.h || 180), role: "img" });
@@ -20,7 +20,7 @@
       else if (e[0] === "y") g = n("polyline", { points: e[1].map(Number).join(" ") }, e[2]);
       else if (e[0] === "c") g = n("circle", { cx: +e[1], cy: +e[2], r: +e[3] }, e[4]);
       else if (e[0] === "r") g = n("rect", { x: +e[1], y: +e[2], width: +e[3], height: +e[4] }, e[5]);
-      else if (e[0] === "t") { g = n("text", { x: +e[1], y: +e[2], "text-anchor": e[5] === "s" ? "start" : e[5] === "e" ? "end" : "middle" }, e[4]); g.textContent = e[3]; }
+      else if (e[0] === "t") { g = n("text", { x: +e[1], y: +e[2], "text-anchor": e[5] === "s" ? "start" : e[5] === "e" ? "end" : "middle" }, e[4]); g.textContent = typeof e[3] === "string" ? e[3] : tx ? tx(e[3]) : e[3].en; }
       if (g) s.appendChild(g);
     });
     fig.appendChild(s);
