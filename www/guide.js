@@ -1,5 +1,6 @@
-/* MathSphere guide (Walid 2026-12-21): 1) a short coach tour the first time each part is opened, 2) Settings › Help, the whole app explained.
-   Texts are in guide-text.js. Seen state per profile: mwk.guide.<pid> = { off:1, s:{screen:1} }.
+/* MathSphere guide (Walid 2026-12-21): 1) one short tour on Home for a new profile, 2) a small ؟ in every page header that explains that page when tapped, 3) Settings › Help, the whole app explained.
+   Walid 2026-12-22: pages must NEVER open an explanation by themselves; only the Home tour does, once.
+   Texts are in guide-text.js. Seen state per profile: mwk.guide.<pid> = { off:1 (old «no thanks»), s:{home:1} }.
    Light by design: no polling; a check runs only after a tap or a screen change, and nothing is drawn while no tour is open. */
 (function () {
   const App = window.App, D = window.MWGuideText; if (!App || !D) return;
@@ -10,14 +11,13 @@
   const UI = {
     next: ['التالي', 'Next', 'Suivant', 'Siguiente', 'Seguinte'], prev: ['السابق', 'Back', 'Précédent', 'Anterior', 'Anterior'], skip: ['تخطّي', 'Skip', 'Passer', 'Saltar', 'Saltar'], ok: ['فهمت', 'Got it', 'Compris', 'Entendido', 'Percebi'],
     hi: ['أهلًا بك في MathSphere', 'Welcome to MathSphere', 'Bienvenue dans MathSphere', 'Te damos la bienvenida a MathSphere', 'Boas-vindas ao MathSphere'],
-    hiT: ['جولة قصيرة تعرّفك على أبواب التطبيق وما يفعله كل منها. وبعدها يظهر شرح بسيط عند أول دخول لكل باب.', 'A short tour shows you the parts of the app and what each one does. After that, a small note appears the first time you open each part.', 'Une courte visite te montre les parties de l’application et leur rôle. Ensuite, une petite note apparaît à la première ouverture de chaque partie.', 'Un breve recorrido te muestra las partes de la aplicación y para qué sirve cada una. Después verás una nota la primera vez que abras cada parte.', 'Uma visita rápida mostra-te as partes da aplicação e para que serve cada uma. Depois aparece uma nota na primeira vez que abrires cada parte.'],
+    hiT: ['جولة قصيرة تعرّفك على أبواب التطبيق وما يفعله كل منها. وبعدها، إن أردت شرح أي صفحة، فاضغط علامة «؟» في أعلاها.', 'A short tour shows you the parts of the app and what each one does. After that, tap the “?” at the top of any page when you want it explained.', 'Une courte visite te montre les parties de l’application et leur rôle. Ensuite, touche le « ? » en haut d’une page pour en avoir l’explication.', 'Un breve recorrido te muestra las partes de la aplicación y para qué sirve cada una. Después, toca el «?» de arriba en cualquier página para ver su explicación.', 'Uma visita rápida mostra-te as partes da aplicação e para que serve cada uma. Depois, toca no «?» no topo de qualquer página para veres a explicação.'],
     go: ['ابدأ الجولة', 'Start the tour', 'Commencer la visite', 'Empezar el recorrido', 'Começar a visita'], no: ['لا أحتاج إلى شرح', 'No thanks, I know the app', 'Non merci, je connais', 'No, ya la conozco', 'Não, já conheço'],
     help: ['المساعدة', 'Help', 'Aide', 'Ayuda', 'Ajuda'], helpS: ['شرح كل أبواب التطبيق وطريقة استخدامها', 'Every part of the app and how to use it', 'Chaque partie de l’application et son utilisation', 'Cada parte de la aplicación y cómo usarla', 'Cada parte da aplicação e como usá-la'],
     intro: ['MathSphere يحلّ مسائل الرياضيات خطوة بخطوة، ويشرح منهج سنتك، ويدرّبك على الامتحانات. اختر أي باب لتعرف ما يفعله وكيف تستخدمه.', 'MathSphere solves maths problems step by step, teaches your year’s curriculum and trains you for exams. Choose any part to see what it does and how to use it.', 'MathSphere résout les problèmes étape par étape, explique le programme de ton année et te prépare aux examens. Choisis une partie pour savoir à quoi elle sert.', 'MathSphere resuelve problemas paso a paso, explica el temario de tu curso y te prepara para los exámenes. Elige una parte para ver qué hace y cómo se usa.', 'O MathSphere resolve problemas passo a passo, explica o programa do teu ano e prepara-te para os exames. Escolhe uma parte para veres o que faz e como se usa.'],
     find: ['ابحث في المساعدة…', 'Search help…', 'Chercher dans l’aide…', 'Buscar en la ayuda…', 'Pesquisar na ajuda…'], none: ['لا توجد نتائج. جرّب كلمة أخرى.', 'Nothing found. Try another word.', 'Aucun résultat. Essaie un autre mot.', 'Sin resultados. Prueba otra palabra.', 'Sem resultados. Tenta outra palavra.'],
     tour: ['شاهد الجولة التعريفية', 'Watch the app tour', 'Voir la visite guidée', 'Ver el recorrido', 'Ver a visita guiada'], open: ['افتحه الآن', 'Open it now', 'Ouvrir', 'Abrir ahora', 'Abrir agora'],
-    auto: ['إظهار الشرح عند أول استخدام لكل باب', 'Explain each part the first time I open it', 'Expliquer chaque partie à la première ouverture', 'Explicar cada parte la primera vez que la abra', 'Explicar cada parte na primeira vez que a abrir'],
-    again: ['إعادة عرض كل الشروح من البداية', 'Show all the notes again', 'Revoir toutes les explications', 'Mostrar otra vez todas las notas', 'Mostrar de novo todas as notas'], againOk: ['ستظهر الشروح من جديد ✓', 'The notes will appear again ✓', 'Les explications réapparaîtront ✓', 'Las notas volverán a aparecer ✓', 'As notas voltarão a aparecer ✓'],
+    what: ['شرح هذه الصفحة', 'Explain this page', 'Expliquer cette page', 'Explicar esta página', 'Explicar esta página'],
     hear: ['استمع', 'Listen', 'Écouter', 'Escuchar', 'Ouvir'], back: ['رجوع', 'Back', 'Retour', 'Volver', 'Voltar'], clear: ['مسح', 'Clear', 'Effacer', 'Borrar', 'Limpar']
   };
   const u = k => X(UI[k]);
@@ -25,7 +25,7 @@
   const key = () => 'mwk.guide.' + ((App.profile && App.profile.id) || 'guest');
   const st = () => { try { return Object.assign({ s: {} }, JSON.parse(localStorage.getItem(key()) || '{}')); } catch (e) { return { s: {} }; } };
   const put = o => { try { localStorage.setItem(key(), JSON.stringify(o)); } catch (e) {} };
-  const seen = c => { const o = st(); o.s[c] = 1; put(o); }, unsee = c => { const o = st(); delete o.s[c]; put(o); };
+  const seen = c => { const o = st(); o.s[c] = 1; put(o); };
   const q = s => document.querySelector(s), shown = n => !!n && n.isConnected && n.getClientRects().length > 0 && n.getBoundingClientRect().height > 4;
   const inn = (id, s) => q('#screen-' + id + ' ' + s);
 
@@ -53,13 +53,11 @@
     sthelp: () => inn('settings', '.gd-row'), stlook: () => inn('settings', '.mw-themes'),
     tlgrid: () => q('.tl-ov .tl-grid'), gmclock: () => q('.gm-ov .gm-clock')
   };
-  // the user is writing (Practice and the daily challenge focus an empty answer box by themselves: that does not count)
-  const typing = () => document.body.classList.contains('mw-typing') && !(App.screen === 'adv' && document.activeElement && document.activeElement.value === '' && window.Adv && ['practice', 'daily'].includes(Adv.tab));
   // which part is open now (null = nothing to explain, or something else is on top)
   function where() {
     if (!App.profile || document.hidden) return null;
-    if ([...document.querySelectorAll('.sv-sheet, .sim-ov, .mw-upd.big, .hp-ov, .gs-ov, .tl-modal')].some(shown)) return null;
-    if (shown(q('#gate')) || shown(q('.adv-modal')) || typing() || document.body.classList.contains('sv-vplay')) return null;
+    if ([...document.querySelectorAll('.tm-ov, .sv-sheet, .sim-ov, .mw-upd.big, .hp-ov, .gs-ov, .tl-modal')].some(shown)) return null;
+    if (shown(q('#gate')) || shown(q('.adv-modal'))) return null;
     if ((window.MWKAR && MWKAR.view) || (window.MWMap && MWMap.view)) return null;
     if (q('.bd-ov')) return 'board';
     const gm = q('.gm-ov'); if (gm) return window.MWGames && !MWGames.cur ? 'games' : null; // each game already explains itself on first open
@@ -109,7 +107,7 @@
     if (!s) { // welcome
       const n = App.profile && App.profile.name; card.className = 'gd-card hi';
       card.append(el('div', 'gd-ic', '👋'), el('b', 'gd-t', u('hi') + (n ? (rtl() ? '\u200f، ' : ', ') + '\u2068' + n + '\u2069' : '') + (rtl() ? '\u200f!' : '!')), el('p', 'gd-d', u('hiT')));
-      card.append(btn('gd-b on', u('go'), () => move(1)), btn('gd-b', u('no'), () => { const o = st(); o.off = 1; put(o); end(); }));
+      card.append(btn('gd-b on', u('go'), () => move(1)), btn('gd-b', u('no'), () => { end(); }));
     } else {
       card.className = 'gd-card'; const n = g.steps.length, last = g.i === n - 1;
       const h = el('div', 'gd-h'); if (s.ic) h.appendChild(el('span', 'gd-ic', s.ic)); h.append(el('b', 'gd-t', s.t)); const v = btn('gd-v', '🔊', () => say(s.t + '. ' + s.d)); v.setAttribute('aria-label', u('hear')); h.appendChild(v);
@@ -135,17 +133,27 @@
     H.style.cssText = `left:${x1}px;top:${y1}px;width:${x2 - x1}px;height:${Math.max(0, b2 - y1)}px`; C.style.top = Math.max(8, top) + 'px';
   }
 
-  // ---------- 3. when to show it: after a tap or a screen change, once the screen has settled
-  let T = 0;
-  function check(left) {
-    clearTimeout(T); if (G && !G.ov.isConnected) end(false); if (G) return; const o = st(); if (o.off || !App.profile) return;
-    const c = where(); if (!c || o.s[c]) return;
-    T = setTimeout(() => { if (G || where() !== c) return left > 0 ? check(left - 1) : 0; const s = stepsOf(c); if (s.length) start(c, s); else if (left > 0) check(left - 1); }, c === 'solution' ? 1400 : 500);
+  // ---------- 3. the ؟ in every page header, and the one tour that starts by itself (Home, new profile)
+  const HEAD = [['.bd-ov .bd-bar', 0], ['.gm-ov .gm-hr', 0], ['.tl-ov:not(.gm-ov):not(.gs-ov) .mw-head', 1], ['.kl-ov:not(.tl-ov):not(.hp-ov):not(.mw-priv) .mw-head', 1], ['#screen-home .mw-head', 0], ['#screen-solver .sv-top', 0], ['#screen-adv .adv-top', 0], ['#screen-adv .ls-bar', 0], ['#screen-profile .mw-head', 0], ['#screen-settings .mw-head', 1]];
+  const ask = () => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); const c = where(), s = c && stepsOf(c); if (s && s.length) start(c, s, true); else help(); };
+  function marks() {
+    if (!App.profile) return;
+    HEAD.forEach(([sel, end]) => {
+      const h = q(sel); if (!h || h.querySelector('.gd-q, .gm-help')) return; // a game has its own rules button
+      const b = btn('gd-q', rtl() ? '؟' : '?', ask); b.setAttribute('aria-label', u('what')); b.title = u('what');
+      const gh = end && h.querySelector('.mw-ic.ghost'); // these headers keep an empty slot at the end
+      if (gh) gh.replaceWith(b); else if (h.classList.contains('ls-bar')) h.insertBefore(b, h.lastElementChild); else if (h.classList.contains('gm-hr')) h.prepend(b); else h.appendChild(b);
+    });
   }
-  const soon = () => { clearTimeout(T); T = setTimeout(() => check(4), 250); };
+  let T = 0, T2 = 0;
+  function check(left) {
+    clearTimeout(T); if (G && !G.ov.isConnected) end(false); if (G) return; const o = st(), c = where(); if (o.off || (c !== 'home' && c !== 'kidhome') || o.s[c]) return;
+    T = setTimeout(() => { if (G || where() !== c) return; const s = stepsOf(c); if (s.length) start(c, s); else if (left > 0) check(left - 1); }, 500);
+  }
+  const soon = () => { marks(); clearTimeout(T); clearTimeout(T2); T = setTimeout(() => { marks(); check(4); }, 60); T2 = setTimeout(marks, 700); };
   document.addEventListener('click', e => { if (!G && !(e.target.closest && e.target.closest('.gd-ov'))) soon(); }, true);
   const show0 = App.show; App.show = function (...a) { if (G && a[0] !== this.screen) end(false); const r = show0.apply(this, a); soon(); return r; };
-  const back0 = App.back; App.back = function () { if (G) { if (G.i > 0) move(-1); else end(); return true; } return back0.call(this); };
+  const back0 = App.back; App.back = function () { if (G && G.ov.isConnected) { if (G.i > 0) move(-1); else end(); return true; } return back0.call(this); };
   document.addEventListener('keydown', e => { if (G && e.key === 'Escape') { e.preventDefault(); end(); } });
 
   // ---------- 4. Settings › Help
@@ -172,7 +180,7 @@
     const row = (id, open) => {
       const it = item(id); if (!it) return null; const d = el('details', 'hp-it'); if (open) d.open = true;
       const s = el('summary'); s.append(el('span', 'hp-ic', it.ic), el('b', '', it.t)); d.append(s, el('p', '', it.d));
-      const f = App.profile && opener(id); if (f) d.appendChild(btn('gd-b hp-go', u('open') + (rtl() ? ' ‹' : ' ›'), () => { ov.remove(); hush(); const c = { type: 'solver', hint: 'solver', models: 'exam', night: 'exam', mock: 'exam', me: 'profile', look: 'settings' }[id] || id; unsee(c); f(); soon(); }));
+      const f = App.profile && opener(id); if (f) d.appendChild(btn('gd-b hp-go', u('open') + (rtl() ? ' ‹' : ' ›'), () => { ov.remove(); hush(); f(); soon(); }));
       return d;
     };
     const ids = sec => sec[2].flatMap(i => i === '*games' ? Object.keys((window.MWGames && MWGames.G) || {}).map(k => 'gm-' + k) : [i]).filter(forMe);
@@ -188,11 +196,6 @@
       if (!n) list.appendChild(el('p', 'hp-intro', u('none')));
     };
     let t = 0; inp.oninput = () => { clearTimeout(t); t = setTimeout(draw, 180); }; draw();
-    if (App.profile) {
-      const r = el('div', 'mw-set hp-sw'), b = btn('mw-switch' + (st().off ? '' : ' on'), '', () => { const o = st(); if (o.off) delete o.off; else o.off = 1; put(o); b.classList.toggle('on', !o.off); b.setAttribute('aria-pressed', String(!o.off)); });
-      b.appendChild(el('i')); b.setAttribute('aria-label', u('auto')); r.append(el('span', '', u('auto')), b); body.appendChild(r);
-      body.appendChild(btn('mw-btn', '↻ ' + u('again'), () => { put({ s: {} }); b.classList.add('on'); App.toast && App.toast(u('againOk')); }));
-    }
   }
   // the Help row is the first thing in Settings
   const set0 = App.showSettings;
