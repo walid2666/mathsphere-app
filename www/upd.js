@@ -35,7 +35,7 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { T0 = Date.now(); autoApk = false; ask(); } });
   const install = () => { try { AndroidApp.installUpdate(); } catch (e) {} };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && askAllow) { askAllow = false; install(); } }); // back from «allow installs»
-  window.mwUpdateReady = () => { if (fresh() && !document.querySelector('.tl-ov, .kl-ov, .sim-ov')) { try { AndroidApp.applyUpdate(); return; } catch (e) {} } show(t('ready'), [[t('now'), () => { hide(); try { AndroidApp.applyUpdate(); } catch (e) {} }, true], [t('later'), hide]]); };
+  window.mwUpdateReady = () => { if (fresh() && !document.querySelector('.tl-ov, .kl-ov, .sim-ov, .tm-mail')) { try { AndroidApp.applyUpdate(); return; } catch (e) {} } show(t('ready'), [[t('now'), () => { hide(); try { AndroidApp.applyUpdate(); } catch (e) {} }, true], [t('later'), hide]]); };
   window.mwApkUpdate = vn => { if (!autoApk) { autoApk = true; show(t('down')); install(); return; } show(t('apk') + (vn ? ' (' + vn + ')' : ''), [[t('inst'), install, true], [t('later'), hide]]); };
   window.mwApkState = s => { if (s === 'down') show(t('down')); else if (s === 'allow') { askAllow = true; show(t('allow'), [[t('inst'), install, true], [t('later'), hide]]); } else if (s === 'ready') hide(); else show(t('fail'), [[t('later'), hide]]); };
 })();
