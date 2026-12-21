@@ -23,6 +23,8 @@
     const stage = h('div', 'mwm-stage'); ov.appendChild(stage);
     document.body.appendChild(ov); MWMap.view = ov;
 
+    // no known spot: with a center and onSet the user moves the map under a fixed pin and saves the spot (web 247)
+    if ((typeof o.lat !== 'number' || typeof o.lon !== 'number') && o.center && o.onSet) o = Object.assign({}, o, { lat: o.center[0], lon: o.center[1], zoom: o.cz || 12, pick: true });
     if (typeof o.lat !== 'number' || typeof o.lon !== 'number') {
       const m = h('div', 'mwm-msg'); m.append(h('b', '', '📍 ' + T('الموقع الدقيق لهذه المدرسة غير مسجَّل بعد', "We don't have this school's exact spot yet")), h('p', '', T('اختر مدرستك من الاقتراحات أثناء كتابة اسمها لتظهر على الخريطة. المدارس المعروف موقعها تظهر بدبوس على صورة القمر الصناعي.', 'Pick your school from the suggestions while typing its name. Schools with a known spot show with a pin on the satellite view.')));
       stage.appendChild(m); return;
@@ -37,7 +39,7 @@
     const attr = h('div', 'mwm-attr', 'Imagery © Esri, Maxar, Earthstar Geographics'); stage.appendChild(attr);
     const off = h('div', 'mwm-off', T('الخريطة تحتاج إلى اتصال بالإنترنت. تأكد من الاتصال وحاول مرة أخرى.', 'The map needs internet. Check your connection and try again.')); off.hidden = true; stage.appendChild(off);
 
-    const school = wpos(o.lat, o.lon), Z0 = Math.min(o.zoom || 17, MAXZ);
+    let school = wpos(o.lat, o.lon); const Z0 = Math.min(o.zoom || 17, MAXZ);
     let z = Z0, c = school.slice(), ok = 0, bad = 0, W = 0, H = 0;
     // one layer (div) per tile level; its tiles sit at fixed offsets and the whole layer moves with one transform
     const levels = new Map(); // tz -> {el, lbl, tiles: Map(key -> {img, l, done})}
@@ -93,6 +95,7 @@
       }
       if (L.tiles.size > keep.size + 40) L.tiles.forEach((t, k) => { if (!keep.has(k)) { t.img.remove(); if (t.lab) t.lab.remove(); L.tiles.delete(k); } });
       sweep();
+      if (o.pick) school = c.slice();
       pin.style.transform = `translate3d(${W / 2 + (school[0] - c[0]) * full}px,${H / 2 + (school[1] - c[1]) * full}px,0)`;
       zin.disabled = z >= MAXZ - 0.01; zout.disabled = z <= MINZ + 0.01;
     }
@@ -118,6 +121,17 @@
     }
     zin.onclick = () => animZoom(Math.round(z) + 1); zout.onclick = () => animZoom(Math.round(z) - 1);
     home.onclick = () => animZoom(Z0, null, null, school.slice());
+    if (o.onSet) {
+      const wll = p => [Math.atan(Math.sinh(Math.PI * (1 - 2 * p[1]))) * 180 / Math.PI, p[0] * 360 - 180];
+      const bar = h('div', 'mwm-pick' + (o.pick ? ' on' : ''));
+      if (o.pick) bar.appendChild(h('span', '', T('حرّك الخريطة حتى يقع الدبوس على مدرستك، ثم اضغط الزر.', 'Move the map until the pin is on your school, then tap the button.')));
+      const sb = h('button', '', o.pick ? '✓ ' + T('هذا موقع مدرستي', 'This is my school') : '✎ ' + T('تعديل موقع المدرسة', 'Fix the school spot')); sb.type = 'button';
+      sb.onclick = () => {
+        if (!o.pick) { const ll = wll(school); MWMap.open(Object.assign({}, o, { lat: undefined, lon: undefined, center: ll, cz: Math.max(15, Math.round(z)) })); return; }
+        const ll = wll(c); o.onSet(ll[0], ll[1]); MWMap.open(Object.assign({}, o, { lat: ll[0], lon: ll[1], zoom: Math.max(16, Math.round(z)), pick: false, center: null }));
+      };
+      bar.appendChild(sb); stage.appendChild(bar); if (o.pick) { stage.classList.add('picking'); home.hidden = true; }
+    }
 
     // touch: one finger drags (and glides on release), two fingers pinch-zoom smoothly and move together
     const pts = new Map(); let g = null, lastTap = 0, tapXY = null, vel = [0, 0], lastMove = 0, moved = 0;
@@ -129,7 +143,7 @@
       else g = null;
     }
     stage.addEventListener('pointerdown', e => {
-      if (e.target.closest('.mwm-ctl')) return; stopAnim(); stopGlide();
+      if (e.target.closest('.mwm-ctl,.mwm-pick')) return; stopAnim(); stopGlide();
       try { stage.setPointerCapture(e.pointerId); } catch (_) {}
       pts.set(e.pointerId, rel(e)); gesture(); vel = [0, 0]; lastMove = now();
       if (pts.size === 1) { moved = 0; tapXY = rel(e); }
@@ -154,7 +168,7 @@
       return wasOne;
     };
     stage.addEventListener('pointerup', e => {
-      const one = up(e); if (e.target.closest('.mwm-ctl') || !one || pts.size || moved > 12) return;
+      const one = up(e); if (e.target.closest('.mwm-ctl,.mwm-pick') || !one || pts.size || moved > 12) return;
       const t = now(), q = rel(e);
       if (t - lastTap < 320 && tapXY && Math.hypot(q[0] - tapXY[0], q[1] - tapXY[1]) < 40) { animZoom(Math.round(z) + 1, q[0], q[1]); lastTap = 0; }
       else { lastTap = t; tapXY = q; }
