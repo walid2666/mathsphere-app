@@ -1942,3 +1942,7 @@ body[data-season=xmas] .mw-screen.stu,body[data-season=xmas] .mw-screen.kid{isol
 .arn-rt>i{display:inline-block;font-style:normal;transform:scaleX(-1)}.arn-rt>span{border-top:1.2px solid currentColor;padding-inline-end:2px;margin-inline-start:-1px}
 .arn-mx{display:inline-grid;vertical-align:middle;gap:2px 12px;padding:3px 9px;margin:3px 4px;border:solid currentColor;border-width:0 1.6px;border-radius:12px;text-align:center;line-height:1.5;unicode-bidi:isolate;white-space:nowrap}.arn-mx.det{border-radius:0}
 .arn-vc{display:inline-block;position:relative;white-space:nowrap;unicode-bidi:isolate;padding-top:.12em}.arn-vc::before{content:"";position:absolute;inset-inline:0;top:.1em;border-top:1.2px solid currentColor}.arn-vc::after{content:"";position:absolute;inset-inline-end:0;top:calc(.1em - 1.4px);width:4px;height:4px;border:solid currentColor;border-width:1.2px 1.2px 0 0;transform:rotate(45deg);transform-origin:center}.arn-vc:dir(rtl)::after,[dir=rtl] .arn-vc::after{transform:rotate(-135deg)}
+/* lesson read aloud by recorded files (lsvoice.js) */
+.lsv-btn{margin:2px 0 12px}
+.lsv-on{outline:2px solid rgba(242,193,74,.75);outline-offset:6px;border-radius:10px;scroll-margin:84px 0 96px}
+.lsv-bar .sv-vlbl.bad{white-space:normal;color:#ffb4a8}
