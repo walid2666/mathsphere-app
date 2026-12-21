@@ -1856,3 +1856,6 @@ html[dir=ltr] .ms-pine{left:auto;right:-8px;transform:scaleX(-1)}
   #app{max-width:min(760px,94vw)}
   .mw-tabbar{max-width:760px}
 }
+/* battery (web 244): decorations stop moving after 15 s without a touch and behind full-screen overlays; spinners keep turning */
+body.mw-idle *,body.mw-idle *::before,body.mw-idle *::after,body.mw-ovl #app *,body.mw-ovl #app *::before,body.mw-ovl #app *::after{animation-play-state:paused!important}
+body.mw-idle .spin,body.mw-idle .spin::after,body.mw-idle .loading span,body.mw-idle .mw-bar i,body.mw-idle .tu-mic.on{animation-play-state:running!important}
