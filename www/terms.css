@@ -1,0 +1,26 @@
+/* First-open terms screen + newsletter (terms.js). Sits under the in-app documents (.mw-priv, 150) */
+.tm-ov{position:fixed;inset:0;z-index:140;overflow:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 50% 0,var(--mw-bg2,#141922),var(--mw-bg,#07090d) 65%);color:var(--mw-ink,#f3eee4);font-family:inherit}
+.tm-in{min-height:100%;box-sizing:border-box;max-width:480px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;gap:14px}
+.tm-lang{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.tm-lang button{min-height:40px;padding:6px 12px;border-radius:20px;border:1px solid var(--mw-line,rgba(217,180,106,.3));background:transparent;color:inherit;font:inherit;font-size:14px}
+.tm-lang button.on{border-color:var(--mw-acc,#d9b46a);color:var(--mw-acc,#d9b46a);font-weight:700}
+.tm-logo{direction:ltr;text-align:center;font-size:32px;font-weight:300;letter-spacing:.04em}
+.tm-logo b{color:var(--mw-acc,#d9b46a)}
+.tm-h{margin:0;text-align:center;font-size:21px;font-weight:800;line-height:1.5}
+.tm-p{margin:0;text-align:center;font-size:15px;line-height:1.75;opacity:.9}
+.tm-list{margin:0;padding:4px 16px;list-style:none;border:1px solid var(--mw-line,rgba(217,180,106,.3));border-radius:18px;background:var(--mw-bg2,#121722)}
+.tm-list li{display:flex;gap:12px;padding:11px 0;font-size:15px;line-height:1.7}
+.tm-list li+li{border-top:1px solid var(--mw-line,rgba(217,180,106,.18))}
+.tm-list span{flex:none;font-size:20px}
+.tm-docs{display:flex;gap:10px}
+.tm-docs button{flex:1;min-height:48px;padding:8px;border-radius:14px;border:1px solid var(--mw-acc,#d9b46a);background:transparent;color:var(--mw-acc,#d9b46a);font:inherit;font-size:15px;font-weight:700}
+.tm-ck{display:flex;align-items:flex-start;gap:12px;padding:6px 2px;font-size:15px;line-height:1.7}
+.tm-ck input{flex:none;width:26px;height:26px;margin:0;accent-color:#d9b46a}
+.tm-go{min-height:54px;border:0;border-radius:16px;background:linear-gradient(180deg,#e7c987,#c79c4d);color:#1a1408;font:inherit;font-size:18px;font-weight:800}
+.tm-go:disabled{opacity:.4}
+.tm-no{min-height:48px;border:0;background:transparent;color:inherit;font:inherit;font-size:16px;opacity:.85}
+.tm-mail{width:100%;box-sizing:border-box;height:54px;padding:0 14px;border-radius:14px;border:1px solid var(--mw-acc,#d9b46a);background:var(--mw-bg2,#121722);color:inherit;font:inherit;font-size:17px;direction:ltr;text-align:left}
+.tm-msg{margin:0;min-height:24px;text-align:center;font-size:15px;line-height:1.6}
+.tm-msg.bad{color:#ffb4a8}
+body.tm-on #gate{position:fixed;z-index:145}
+body.tm-on #toast{z-index:146}
