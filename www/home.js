@@ -348,7 +348,7 @@
     const addK = btn('mw-prow add', '', () => { this.addFor = 'kid'; this.openForm(null); }); addK.append(icon('plus', 'mw-add-ic'), el('b', '', T('إضافة طفل أو طفلة', 'Add a child', 'Ajouter un enfant', 'Añadir un niño', 'Adicionar uma criança'))); kg.appendChild(addK);
     kp.appendChild(kg); wrap.appendChild(kp);
     const foot = el('p', 'mw-foot'); foot.append(icon('lock'), document.createTextNode(T('الملفات الشخصية محفوظة على هذا الجهاز فقط', 'Profiles are kept on this device only', 'Les profils restent sur cet appareil', 'Los perfiles se quedan en este dispositivo', 'Os perfis ficam neste dispositivo'))); wrap.appendChild(foot);
-    setTimeout(() => { try { this._pick3d = window.MWHero && MWHero(art, 'student'); } catch (e) {} if (!this._pick3d) sp.classList.add('flat');
+    setTimeout(() => { try { if (this._pick3d) this._pick3d.stop(); this._pick3d = window.MWHero && MWHero(art, 'student'); } catch (e) {} if (!this._pick3d) sp.classList.add('flat');
       const ab = wrap.querySelector('.mw-abacus'); if (ab) { try { if (this._kid3d) this._kid3d.stop(); this._kid3d = window.MWHero && MWHero(ab, 'abacus'); if (this._kid3d) ab.classList.add('live'); } catch (e) {} } }, 60);
   };
   // open the age grid on the right range when adding from a section

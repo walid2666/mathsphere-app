@@ -58,7 +58,7 @@
       box(8, 4, 0, 8, 1, 0xffffff, 3); box(4, 6, 8, 2, 4, 0xfff0d8, 2.2); box(3, 5, -8, 1, 3, 0xdde8ff, 1.2); box(9, 2, 0, 1, -8, 0xffffff, .8); box(8, 5, 0, 3, 9, 0xfff5e6, 1.8);
       const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(sc, .03).texture; pm.dispose(); }
     const key = new THREE.DirectionalLight(0xfff0dc, 2.2); key.position.set(4, 9, 6); key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 }); key.shadow.bias = -.0004; key.shadow.radius = 4; scene.add(key);
+    key.shadow.mapSize.set(window.MWLow ? 1024 : 2048, window.MWLow ? 1024 : 2048); Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 }); key.shadow.bias = -.0004; key.shadow.radius = 4; scene.add(key);
     scene.add(new THREE.HemisphereLight(0xfff6ea, 0x2a2016, .35));
     TEX.table = TEX.table || wood('#6b4426', '40,20,8'); TEX.table.wrapS = TEX.table.wrapT = THREE.RepeatWrapping; TEX.table.repeat.set(2, 2);
     const table = new THREE.Mesh(new THREE.BoxGeometry(16, .4, 10), new THREE.MeshPhysicalMaterial({ map: TEX.table, roughness: .55, clearcoat: .5, clearcoatRoughness: .25 }));
@@ -103,7 +103,7 @@
       place(); r.render(scene, cam);
     };
     requestAnimationFrame(loop);
-    S.destroy = () => { S.dead = true; S.clear(); window.removeEventListener('resize', size); r.dispose(); r.domElement.remove(); };
+    S.destroy = () => { S.dead = true; S.clear(); window.removeEventListener('resize', size); r.dispose(); try { r.forceContextLoss(); } catch (e) {} r.domElement.remove(); };
     return S;
   }
 
