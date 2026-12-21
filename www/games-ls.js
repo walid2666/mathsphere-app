@@ -42,7 +42,7 @@
   function popOut(a, t, look, k) {
     const T = a.THREE, cam = a.cam, r = a.r, el = r.domElement, L = new T.Vector3(...look);
     r.toneMappingExposure = 1.12; r.shadowMap.type = T.PCFSoftShadowMap;
-    a.scene.traverse(o => { if (o.isDirectionalLight) { o.intensity = 2.7; o.position.set(5, 15, 10); o.shadow.mapSize.set(2048, 2048); o.shadow.bias = -.0004; o.shadow.normalBias = .025; o.shadow.radius = 6; Object.assign(o.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 }); o.shadow.camera.updateProjectionMatrix(); } });
+    a.scene.traverse(o => { if (o.isDirectionalLight) { o.intensity = 2.7; o.position.set(5, 15, 10); o.shadow.mapSize.set(window.MWLow ? 1024 : 2048, window.MWLow ? 1024 : 2048); o.shadow.bias = -.0004; o.shadow.normalBias = .025; o.shadow.radius = 6; Object.assign(o.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 }); o.shadow.camera.updateProjectionMatrix(); } });
     const rim = new T.DirectionalLight(0xcfe0ff, 1.1); rim.position.set(-9, 7, -11); a.scene.add(rim);
     const warm = new T.PointLight(0xffd9a0, 18, 30, 2); warm.position.set(0, 7, 6); a.scene.add(warm);
     const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
