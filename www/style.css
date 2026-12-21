@@ -1904,3 +1904,17 @@ body[data-season=xmas] .mw-screen.stu,body[data-season=xmas] .mw-screen.kid{isol
 .ms-tree{position:absolute;bottom:0;width:96px;height:136px;opacity:.55;filter:drop-shadow(0 0 10px rgba(95,211,154,.18))}
 .ms-tree-a{left:-14px}.ms-tree-b{right:-14px;transform:scale(.82);transform-origin:bottom right}
 @media (min-width:700px){.ms-tree{width:120px;height:170px}}
+/* web 251: «اشرح لي» slim player at the very bottom; the paper stays fully visible (Walid 2026-12-21) */
+.sv-vbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:70;width:100%;max-width:560px;box-sizing:border-box;padding:0 10px calc(6px + env(safe-area-inset-bottom));background:var(--mw-bg2,#121722);display:flex;flex-direction:column;border-top:1px solid var(--mw-line,rgba(217,180,106,.25));box-shadow:0 -6px 18px rgba(0,0,0,.3)}
+.sv-vtrack{height:3px;margin:0 -10px 6px;background:rgba(255,255,255,.1)}
+.sv-vtrack i{display:block;height:100%;width:0;background:var(--mw-acc,#f2c14a);transition:width .4s linear}
+.sv-vrow{display:flex;align-items:center;gap:6px}
+.sv-vlbl{flex:1;min-width:0;font:600 13px/1.2 inherit;color:var(--mw-mut,rgba(255,255,255,.8));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-vctl{display:flex;align-items:center;gap:4px}
+.sv-vb{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--mw-ink,#fff);font:600 18px/1 system-ui;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.sv-vb:disabled{opacity:.3}
+.sv-vb.pp{width:46px;height:46px;background:#f2c14a;color:#2a1d00;font-size:20px}
+.sv-vb.x,.sv-vb.ask{width:36px;height:36px;font-size:16px;color:var(--mw-mut,rgba(255,255,255,.7))}
+.sv-vbar .sv-vrow{min-height:54px}
+.sv-vspace{flex-shrink:0}
+@media (max-width:360px){.sv-vb{width:36px;height:36px}.sv-vb.pp{width:42px;height:42px}.sv-vlbl{font-size:12px}}
