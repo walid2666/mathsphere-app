@@ -124,7 +124,7 @@
   const advOf = p => { try { return JSON.parse(localStorage.getItem('mwk.adv.' + p.id)) || {}; } catch (e) { return {}; } };
   const acYear = () => { const d = new Date(), y = d.getFullYear() - (d.getMonth() < 8 ? 1 : 0); return y + '/' + (y + 1); };
   // country/year chosen here also counts as the advanced mode's school info, so it is not asked again
-  const setAdv = (p, o) => { const a = Object.assign(advOf(p), o); if (a.sys) a.school = Object.assign({ year: acYear() }, a.school || {}, { type: a.sys, name: p.schoolName || (a.school && a.school.name) || '' }); localStorage.setItem('mwk.adv.' + p.id, JSON.stringify(a)); };
+  const setAdv = (p, o) => { const a0 = advOf(p), a = Object.assign({}, a0, o); if (('grade' in o && o.grade !== a0.grade) || ('sys' in o && o.sys !== a0.sys)) { delete a.eg; delete a.egp; if (typeof advStash === 'object') Object.keys(advStash).forEach(k => delete advStash[k]); } /* a new year: the curriculum and exams follow it at once (no old year's track or page kept) */ if (a.sys) a.school = Object.assign({ year: acYear() }, a.school || {}, { type: a.sys, name: p.schoolName || (a.school && a.school.name) || '' }); localStorage.setItem('mwk.adv.' + p.id, JSON.stringify(a)); };
   const phoneCC = () => { let l = ''; try { l = (window.AndroidApp && AndroidApp.locale && AndroidApp.locale()) || ''; } catch (e) {} l = l || (navigator.languages && navigator.languages[0]) || navigator.language || ''; const m = /[-_]([A-Za-z]{2})\b/.exec(l); const r = m ? m[1].toLowerCase() : ''; return { eg: 'eg', gb: 'gb', uk: 'gb', us: 'us', fr: 'fr', es: 'es', pt: 'pt' }[r] || ''; };
   const ccOf = p => p.cc || (COUNTRIES.find(c => c[1] === advOf(p).sys) || [])[0] || null;
   const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
@@ -623,6 +623,7 @@
     if (top && top.key === ent.key) { N[N.length - 1] = ent; return; }
     while (top && (top.key === 'form' || top.key === 'place')) { N.pop(); top = N[N.length - 1]; } /* never step back into a form that was already saved or left */
     if (top && top.key === ent.key) { N[N.length - 1] = ent; return; }
+    { const i = N.findIndex(e => e.key === ent.key); if (i >= 0) { N.length = i; } } /* a screen already in the history cuts it back there: no home → lessons → home → lessons loops */
     N.push(ent); if (N.length > 40) N.shift(); };
   [['showHome', 'home'], ['showProfile', 'profile'], ['showSettings', 'settings'], ['showProfiles', 'profiles'], ['openForm', 'form'], ['showPlace', 'place'], ['openSolver', 'solver'], ['showCalc', 'calc']].forEach(([fn, key]) => {
     const f = App[fn]; if (typeof f !== 'function') return;
@@ -914,6 +915,11 @@
     this.show('settings');
   };
 
+  // these three are defined after the history hook above, so record them in the one-step back history here (Back from Settings → Profile → the screen before)
+  [['showProfile', 'profile'], ['showSettings', 'settings'], ['showPlace', 'place']].forEach(([fn, key]) => {
+    const f = App[fn]; if (typeof f !== 'function' || f._nav) return;
+    App[fn] = function (...a) { const r = f.apply(this, a); navPush({ key, fn, args: a }); return r; }; App[fn]._nav = 1;
+  });
   // first paint with the new picker
   if (App.screen === 'profiles') App.renderProfiles();
   // first run: the same profile form as "add a profile" (not the old age grid)
