@@ -1868,3 +1868,39 @@ body.mw-idle .spin,body.mw-idle .spin::after,body.mw-idle .loading span,body.mw-
 .mwm-pick:not(.on) button{min-height:40px;padding:0 16px;background:rgba(10,12,16,.82);color:#fff;font-weight:600;font-size:14px}
 .mwm-stage.picking .mwm-ctl{bottom:150px}
 .mwm-pick:not(.on){left:70px;right:70px}
+/* ===== web 250 (Walid 2026-12-21): curriculum blocks, curriculum tabs, country tiles, teachers, save button, holiday trees ===== */
+.mw-cur2-h{margin:18px 4px 8px;font-size:15px;color:var(--mw-acc,#d9b46a);font-weight:800}
+.mw-cur2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 6px}
+.mw-cur.mw-cur-sm{margin:0;flex-direction:column;align-items:flex-start;gap:10px;padding:14px 13px;border-radius:20px;min-height:100%}
+.mw-cur.mw-cur-sm .mw-cur-ic{width:44px;height:44px;border-radius:14px;font-size:22px}
+.mw-cur.mw-cur-sm .mw-cur-ic svg{width:24px;height:24px}
+.mw-cur.mw-cur-sm .mw-cur-t b{font-size:16.5px;line-height:1.35}
+.mw-cur.mw-cur-sm .mw-cur-t small{font-size:12px}
+.mw-cur.mw-cur-sm:not(.mw-cur-all){border-width:2px!important;box-shadow:0 0 0 3px rgba(217,180,106,.18),0 10px 30px rgba(0,0,0,.45)!important}
+.mw-cur.mw-cur-all{background:var(--mw-card2)!important;border:1.5px solid rgba(217,180,106,.45)!important}
+.mw-cur.mw-cur-all .mw-cur-t b{color:var(--mw-ink,#f3eee4)!important}
+.mw-cur.mw-cur-all .mw-new{margin-bottom:2px}
+.cur-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 12px}
+.cur-mode{position:relative;min-height:46px;padding:8px 6px;border-radius:14px;border:1px solid var(--mw-line,rgba(255,255,255,.12));background:var(--mw-card,rgba(255,255,255,.05));color:var(--mw-ink,#f3eee4);font:700 13px/1.35 inherit;cursor:pointer}
+.cur-mode.on{background:linear-gradient(135deg,#1c5a45,#0f3a2d);border-color:#d9b46a;color:#f3dca0;box-shadow:0 0 0 2px rgba(217,180,106,.2)}
+.cur-mode .mw-new{position:absolute;top:-8px;inset-inline-end:-2px;font-size:10px;padding:1px 7px}
+.cur-modes.m-all~* .cur-use{display:none}
+.cur-c.soon{opacity:.55;cursor:default}
+.mw-seg.mw-ccgrid{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px}
+.mw-ccgrid .mw-cct{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:96px;padding:10px 4px 8px;border-radius:16px;border:1px solid var(--mw-line,rgba(255,255,255,.12));background:var(--mw-card,rgba(255,255,255,.04));white-space:normal;text-align:center}
+.mw-ccgrid .mw-cct b{font-size:13px;line-height:1.3}
+.mw-ccf{font-size:28px;line-height:1}
+.mw-ccgrid .mw-cct .mw-new{position:absolute;top:-8px;inset-inline-end:-4px;font-size:10px;padding:1px 7px}
+.mw-ccgrid .mw-cct.soon{opacity:.5;filter:grayscale(.6);cursor:not-allowed}
+.mw-teach .mw-trow{display:flex;gap:6px;align-items:stretch;margin-bottom:8px}
+.mw-teach .mw-trow input{flex:1.3;min-width:0}
+.mw-teach .mw-tsub{flex:1;min-width:0;height:auto;font-size:13.5px}
+.mw-tdel{flex:none;width:40px;border-radius:12px;border:1px solid var(--mw-line);background:transparent;color:#ff8a8a;font-size:16px}
+.mw-tadd{width:100%;height:44px;border-radius:14px;border:1.5px dashed rgba(217,180,106,.6);background:transparent;color:#e9c98a;font:700 14px inherit}
+#screen-pform .mw-btn.mw-save{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;height:56px;text-align:center;font-size:18px;font-weight:800;color:#1d1607;border:0;background:linear-gradient(135deg,#f7e3a6,#e2bd6e 45%,#c99332);box-shadow:0 8px 26px rgba(217,180,106,.45),0 0 0 3px rgba(0,0,0,.35)}
+#screen-pform .mw-btn.mw-save:disabled{opacity:.55}
+body[data-season=xmas] .mw-screen.stu,body[data-season=xmas] .mw-screen.kid{isolation:isolate}
+.ms-trees{position:fixed;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom));height:0;pointer-events:none;z-index:-1}
+.ms-tree{position:absolute;bottom:0;width:96px;height:136px;opacity:.55;filter:drop-shadow(0 0 10px rgba(95,211,154,.18))}
+.ms-tree-a{left:-14px}.ms-tree-b{right:-14px;transform:scale(.82);transform-origin:bottom right}
+@media (min-width:700px){.ms-tree{width:120px;height:170px}}
