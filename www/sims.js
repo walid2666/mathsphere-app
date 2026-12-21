@@ -89,10 +89,15 @@
     S.pop = (o, delay = 0) => { if (S.instant) return; const s = o.scale.clone(); o.scale.setScalar(.001); S.tweens.push({ o, prop: 'scale', from: o.scale.clone(), val: s, dur: .45, t: -delay }); };
     S.busyUntil = () => S.tweens.reduce((m, w) => Math.max(m, w.dur - w.t), 0);
     S.clear = () => { S.tweens = []; S.spin = null; while (S.group.children.length) { const o = S.group.children.pop(); o.traverse(m => { if (m.geometry) m.geometry.dispose(); [].concat(m.material || []).forEach(x => { if (x.map && m.userData.label) x.map.dispose(); x.dispose(); }); }); } };
+    // battery: draw only while something moves (tweens, spin, a touch, a step) and once a second otherwise
+    ['to', 'pop', 'clear', 'frame', 'size', 'fade', 'move'].forEach(k => { const f = S[k]; if (typeof f === 'function') S[k] = function () { S.wake = performance.now(); return f.apply(this, arguments); }; });
+    r.domElement.addEventListener('pointermove', () => { S.wake = performance.now(); }, { passive: true });
     let last = performance.now();
     const loop = now => {
       if (S.dead) return; requestAnimationFrame(loop);
       const dt = Math.min(.05, (now - last) / 1000); last = now;
+      if (!S.tweens.length && !S.spin && now - (S.wake || 0) > 900 && now - (window.MWAct || 0) > 1500 && now - (S.drawn || 0) < 1000) return;
+      S.drawn = now;
       for (let i = S.tweens.length - 1; i >= 0; i--) {
         const w = S.tweens[i]; w.t += dt; if (w.t < 0) continue; const k = ease(Math.min(1, w.t / w.dur));
         if (w.prop === 'opacity') setOp(w.o, w.from + (w.val - w.from) * k);
