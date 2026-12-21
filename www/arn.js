@@ -81,6 +81,7 @@
         f.appendChild(document.createTextNode(s.slice(0, m.index)));
         var g = el("span", "arn-mx" + (m[1] ? "" : " det")), rows = (m[1] || m[2]).match(/\[[^\[\]]*\]/g).map(function (r) { return r.slice(1, -1).split(/\s*[,،]\s*/); });
         g.style.gridTemplateColumns = "repeat(" + rows[0].length + ",auto)";
+        if (window.Adv && !window.Adv._arn) g.dir = "ltr"; // Latin-notation lessons keep the columns in order inside Arabic text
         rows.forEach(function (r) { r.forEach(function (c) { var d = el("span"); d.textContent = c.trim(); g.appendChild(d); }); });
         f.appendChild(g); s = s.slice(m.index + m[0].length);
       }
@@ -93,5 +94,56 @@
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), l = [], n;
     while ((n = w.nextNode())) if (/[/√∛{]/.test(n.data) && !n.parentElement.closest("svg,.arn-fr,.arn-rt")) l.push(n);
     l.forEach(function (x) { var f = document.createDocumentFragment(); build(enc(x.data), f); dec(f); x.replaceWith(f); }); reg = []; LTR = false;
+  };
+})();
+// MWExQ turns the engine command of a worked example ("expand (x + 1)^2") into a question a student can read, in Arabic or English.
+(function () {
+  var SP = "⁰¹²³⁴⁵⁶⁷⁸⁹", M = function (s) { return String(s).replace(/\^(?:\((-?\d+)\)|(-?\d+))/g, function (m, d, c) { return (d || c).replace(/\d/g, function (c) { return SP[c]; }).replace("-", "⁻"); }).replace(/\s*\*\s*(?=[(a-z])/g, "").replace(/\*/g, " × ").replace(/sqrt\(/g, "√(").replace(/exp\(([^()]*)\)/g, "e^{$1}").replace(/^inf$/, "∞").replace(/-/g, "−").replace(/\s*,\s*/g, " , ").trim(); };
+  var L = function (s) { return s.split(/\s*,\s*/).join("، "); }, PT = "(\\([^()]*\\))", R = [
+    [/^expand (.+)$/, "أوجد مفكوك: $1", "Expand: $1"],
+    [/^lim x->(-?\w+) (.+)$/, "أوجد: lim{x → $1} $2", "Find: lim{x → $1} $2"],
+    [/^int\((.+), (-?\w+), (-?\w+)\)$/, "أوجد: ∫{$3}{$2} ($1) d@", "Find: ∫{$3}{$2} ($1) d@"],
+    [/^pi \* int\((.+), (-?\w+), (-?\w+)\)$/, "أوجد: π ∫{$3}{$2} ($1) d@", "Find: π ∫{$3}{$2} ($1) d@"],
+    [/^∫\((.+)\)dx$/, "أوجد: ∫ ($1) dx", "Find: ∫ ($1) dx"], [/^d\/dx\((.+)\)$/, "أوجد مشتقة الدالة: $1", "Differentiate: $1"],
+    [/^det (\[\[.+\]\])$/, "أوجد قيمة محدد المصفوفة: $1", "Find the determinant of: $1", 2], [/^inv (\[\[.+\]\])$/, "أوجد معكوس المصفوفة: $1", "Find the inverse of: $1", 2],
+    [/^nCr\(5, 2\)\*2\^3\*\(-3\)\^2$/, "احسب: ⁵C₂ × 2³ × (−3)²", "Evaluate: ⁵C₂ × 2³ × (−3)²"],
+    [/^solve: (.+)$/, "حل المعادلتين معًا: $1", "Solve together: $1"], [/^(.+), subject (\w)$/, "اجعل $2 موضوع القانون: $1", "Make $2 the subject: $1"],
+    [new RegExp("^line perpendicular to (.+) through " + PT + "$"), "أوجد معادلة المستقيم العمودي على $1 والمار بالنقطة $2", "Find the line perpendicular to $1 through $2"],
+    [/^factor (\d+)(?: into primes)?$/, "حلّل العدد $1 إلى عوامله الأولية.", "Write $1 as a product of primes."],
+    [/^factor (.+)$/, "حلّل تحليلًا كاملًا: $1", "Factorise completely: $1"],
+    [/^extrema (.+)$/, "أوجد القيم العظمى والصغرى للمقدار: $1", "Find the maximum and minimum values of: $1"],
+    [/^complete square (.+)$/, "أكمل المربع: $1", "Complete the square: $1"],
+    [/^compare (.+) and (.+)$/, "قارن بين العددين $1 و $2", "Compare $1 and $2"],
+    [new RegExp("^distance " + PT + " " + PT + "$"), "أوجد المسافة بين النقطتين $1 و $2", "Find the distance between the points $1 and $2"],
+    [new RegExp("^line " + PT + " m=(\\S+)$"), "أوجد معادلة المستقيم المار بالنقطة $1 وميله $2", "Find the line through $1 with gradient $2"],
+    [new RegExp("^line (?:through )?" + PT + "(?: and)? " + PT + "$"), "أوجد معادلة المستقيم المار بالنقطتين $1 و $2", "Find the line through the points $1 and $2"],
+    [new RegExp("^slope of " + PT + " and " + PT + "$"), "أوجد ميل المستقيم المار بالنقطتين $1 و $2", "Find the gradient of the line through $1 and $2"],
+    [new RegExp("^vectors " + PT + " " + PT + "$"), "المتجهان $1 و $2", "The vectors $1 and $2"],
+    [new RegExp("^moment " + PT + " " + PT + "$"), "أوجد عزم القوة $1 المؤثرة في النقطة $2 حول نقطة الأصل", "Find the moment about the origin of the force $1 acting at the point $2"],
+    [/^median of (.+)$/, "أوجد الوسيط للقيم: $1", "Find the median of $1", 1], [/^IQR of (.+)$/, "أوجد المدى الربيعي للقيم: $1", "Find the interquartile range of $1", 1],
+    [/^gcd\((.+), (.+)\)$/, "أوجد العامل المشترك الأكبر للعددين $1 و $2", "Find the highest common factor of $1 and $2"],
+    [/^lcm\((.+), (.+)\)$/, "أوجد المضاعف المشترك الأصغر للعددين $1 و $2", "Find the lowest common multiple of $1 and $2"],
+    [/^round\((\d+)\/1000\)\*1000$/, "قرّب العدد $1 لأقرب ألف.", "Round $1 to the nearest thousand."], [/^round\(([\d.]+)\*100\)\/100$/, "قرّب العدد $1 لأقرب جزء من مئة.", "Round $1 to the nearest hundredth."],
+    [/^inverse (?:of |f\(x\) = )(.+)$/, "أوجد الدالة العكسية للدالة: $1", "Find the inverse of the function: $1"],
+    [/^nth term (.+)$/, "أوجد الحد العام للمتتابعة: $1", "Find the nth term of the sequence $1", 1],
+    [/^motion u=(\S+) a=(\S+) t=(\S+)$/, "جسم سرعته الابتدائية $1 م/ث وعجلته $2 م/ث². أوجد سرعته وإزاحته بعد $3 ث.", "A body has initial velocity $1 m/s and acceleration $2 m/s². Find its velocity and displacement after $3 s."],
+    [/^forces (\S+)@(\S+) (\S+)@(\S+)$/, "أوجد محصلة قوتين مقدارهما $1 و $3 تصنعان مع محور السينات $2° و $4°", "Find the resultant of forces $1 and $3 at $2° and $4° to the x-axis"],
+    [/^triangle a=(\S+) b=(\S+) C=(\S+)$/, "حل المثلث الذي فيه ضلعان طولاهما $1 و $2 وقياس الزاوية المحصورة بينهما $3°", "Solve the triangle with sides $1 and $2 and included angle $3°"],
+    [/^triangle a=(\S+) A=(\S+) B=(\S+)$/, "حل المثلث الذي فيه زاويتان قياساهما $2° و $3°، والضلع المقابل للأولى طوله $1", "Solve the triangle with angles $2° and $3°, where the side opposite the first is $1"],
+    [/^(.+) cars needed$/, "كم سيارة نحتاج؟ $1", "How many cars are needed? $1"],
+    [/^divide (\d+) by (\d+) with remainder$/, "اقسم $1 على $2 واكتب الباقي.", "Divide $1 by $2 and give the remainder."],
+    [/^value of digit (\d) in (\d+)$/, "ما القيمة المكانية للرقم $1 في العدد $2؟", "What is the value of the digit $1 in $2?"],
+    [/^(?:hour hand after 8, minute hand on 5)$/, "عقرب الساعات بعد 8 بقليل وعقرب الدقائق على 5. كم الساعة؟", "The hour hand is just after 8 and the minute hand is on 5. What time is it?"],
+    [/^short hand between 4 and 5, long hand 6$/, "العقرب القصير بين 4 و 5 والعقرب الطويل على 6. كم الساعة؟", "The short hand is between 4 and 5 and the long hand is on 6. What time is it?"],
+    [/^short hand 7, long hand 12$/, "العقرب القصير على 7 والعقرب الطويل على 12. كم الساعة؟", "The short hand is on 7 and the long hand is on 12. What time is it?"],
+    [/^line of 7, 3rd from front → from back$/, "صف فيه 7 أطفال، وطفل هو الثالث من الأمام. ما ترتيبه من الخلف؟", "There are 7 children in a line and one is 3rd from the front. What is the place from the back?"],
+    [/^trace the face of a can$/, "ما الشكل الذي نحصل عليه عندما نرسم حول قاعدة علبة أسطوانية؟", "Which shape do we get by drawing around the bottom of a can?"],
+    [/^Rotate \(3, 1\) about the origin by 90°$/, "أوجد صورة النقطة (3 , 1) بالدوران حول نقطة الأصل بزاوية 90°", "Rotate (3, 1) about the origin by 90°"],
+    [/^Enlarge \(4, 2\) centre \(0,0\) scale -1\/2$/, "أوجد صورة النقطة (4 , 2) بالتمدد الذي مركزه نقطة الأصل ومعامله −1/2", "Enlarge (4, 2), centre the origin, scale factor −1/2"],
+    [/^tangent to y = (.+) at x = (\S+)$/, "أوجد معادلة المماس للمنحنى y = $1 عند x = $2", "Find the tangent to y = $1 at x = $2"],
+    [/^y = (.+) vertex$/, "أوجد رأس منحنى الدالة y = $1", "Find the vertex of y = $1"]];
+  window.MWExQ = function (q, ar) {
+    for (var i = 0; i < R.length; i++) { var r = R[i], m = r[0].exec(q); if (m) return (ar ? r[1] : r[2]).replace(/\$(\d)/g, function (z, k) { return r[3] === 2 ? m[k].replace(/-/g, "−") : r[3] ? (ar ? m[k].split(/\s*,\s*/).join(" ، ") : m[k]) : M(m[k]); }).replace("d@", /\bt\b|\dt/.test(q) ? "dt" : "dx"); }
+    return null;
   };
 })();
