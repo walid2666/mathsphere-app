@@ -193,7 +193,11 @@
     inp.onchange = () => { if (inp.value.trim() !== p.schoolName) { delete p.schoolLat; delete p.schoolLon; delete p.schoolCity; } p.schoolName = inp.value.trim(); saveProfiles(); mapB(); };
     inp.onblur = () => setTimeout(() => { list.hidden = true; }, 200);
     // "see your school on the map": Google Maps satellite at the school's spot, or a search by name when we have no spot
-    const mb = btn('mw-map', '📍 ' + T('اعرض مدرستك على الخريطة', 'See your school on the map', 'Voir ton école sur la carte', 'Ver tu colegio en el mapa', 'Ver a tua escola no mapa'), e => { e.preventDefault(); if (window.MWMap) MWMap.open({ lat: p.schoolLat, lon: p.schoolLon, name: p.schoolName, sub: p.schoolCity || p.city || '', lang: App.lang }); else { const u = schoolMapUrl(p); if (u) openOut(u); } });
+    // where the map opens when the school has no known spot: its city or governorate, else the country (web 247)
+    const SA_CTR = { 'الرياض': [24.71, 46.68], 'مكة المكرمة': [21.42, 39.83], 'جدة': [21.54, 39.17], 'الطائف': [21.27, 40.42], 'المدينة المنورة': [24.47, 39.61], 'القصيم': [26.33, 43.97], 'الشرقية': [26.42, 50.09], 'الأحساء': [25.38, 49.59], 'عسير': [18.22, 42.5], 'تبوك': [28.38, 36.57], 'حائل': [27.52, 41.69], 'الحدود الشمالية': [30.98, 41.02], 'جازان': [16.89, 42.55], 'نجران': [17.49, 44.13], 'الباحة': [20.01, 41.47], 'الجوف': [29.97, 40.2] };
+    const mapCtr = () => { const cc = ccOf(p), cy = p.schoolCity || p.city || ''; if (cc === 'sa') return SA_CTR[cy] || [24.71, 46.68]; if (cc === 'eg') { const g = GOV.find(x => x[0] === cy || x[0] === p.region); return g ? [g[1], g[2]] : [30.044, 31.236]; } return null; };
+    const mb = btn('mw-map', '📍 ' + T('اعرض مدرستك على الخريطة', 'See your school on the map', 'Voir ton école sur la carte', 'Ver tu colegio en el mapa', 'Ver a tua escola no mapa'), e => { e.preventDefault(); if (window.MWMap) MWMap.open({ lat: p.schoolLat, lon: p.schoolLon, name: p.schoolName, sub: p.schoolCity || p.city || '', lang: App.lang, center: mapCtr(), onSet: (la, lo) => { p.schoolLat = +la.toFixed(6); p.schoolLon = +lo.toFixed(6); saveProfiles(); } }); else { const u = schoolMapUrl(p); if (u) openOut(u); } });
+    mb.appendChild(MWNew.badge('schoolpin')); mb.addEventListener('click', () => MWNew.seen('schoolpin'));
     function mapB() { mb.hidden = !p.schoolName; }
     w.appendChild(mb); mapB();
     return w;
