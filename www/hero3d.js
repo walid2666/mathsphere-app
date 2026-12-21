@@ -25,7 +25,7 @@
   }
   // kind: 'splash' (big gold dodecahedron + glass sphere + chrome ring), 'student' (gold torus knot), 'orbit' (small set)
   window.MWHero = function (host, kind) {
-    const THREE = window.THREE; if (!THREE) return null;
+    const THREE = window.THREE; if (!THREE || window.MWLow) return null; // weak phone: the CSS art behind it stays
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }); } catch (e) { return null; }
     if (!renderer.getContext()) return null;
@@ -79,8 +79,8 @@
     const loop = () => {
       if (!alive) return;
       if (!cv.isConnected) { stop(); return; }
+      if (!cv.offsetParent || document.hidden) { setTimeout(loop, 500); return; } // hidden screen: check twice a second, draw nothing
       requestAnimationFrame(loop);
-      if (!cv.offsetParent) return; // hidden screen: no work
       size();
       const t = (performance.now() - t0) / 1000;
       if (abacus) { // every 1.3 s one bead slides over and knocks into its neighbours; a full rod slides back

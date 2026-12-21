@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <script>(function(){try{var A=window.AndroidApp;if(!A||!A.loadStore)return;var ks=function(){return Object.keys(localStorage).filter(function(k){return k.indexOf("mwk.")===0})};if(!ks().length){var s=A.loadStore();if(s){var o=JSON.parse(s);Object.keys(o).forEach(function(k){localStorage.setItem(k,o[k])})}}var dirty=0,T=0;var save=function(){dirty=0;var o={};ks().forEach(function(k){o[k]=localStorage.getItem(k)});A.saveStore(JSON.stringify(o))};var P=Storage.prototype,si=P.setItem,ri=P.removeItem,cl=P.clear;var mark=function(){dirty=1;clearTimeout(T);T=setTimeout(save,3000)};P.setItem=function(){si.apply(this,arguments);mark()};P.removeItem=function(){ri.apply(this,arguments);mark()};P.clear=function(){cl.apply(this,arguments);mark()};document.addEventListener("visibilitychange",function(){if(document.hidden&&dirty)save()});setTimeout(save,4000)}catch(e){}})();</script>
 <script>try{if(localStorage.getItem("mwk.wipe")!=="1"){Object.keys(localStorage).filter(function(k){return k.indexOf("mwk.")===0}).forEach(function(k){localStorage.removeItem(k)});localStorage.setItem("mwk.wipe","1")}}catch(e){}</script>
+<script>/* weak phones (≤3 GB RAM or ≤4 cores): draw 3D at most 1.5× pixels and skip the decorative 3D heroes, so screens stay smooth */window.MWK_EXT=".js";/* models ship as .js only: skip the missing .glb request */(function(){try{var n=navigator,m=n.deviceMemory,c=n.hardwareConcurrency,low=(m&&m<=3)||(c&&c<=4);if(/[?&]low=1/.test(location.search))low=true;window.MWLow=!!low;if(low){var d=window.devicePixelRatio||1;if(d>1.5)Object.defineProperty(window,"devicePixelRatio",{get:function(){return 1.5},configurable:true});document.documentElement.classList.add("mw-low")}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07090d">
 <title>MathSphere: Solve Anything</title>
-<link rel="stylesheet" href="style.css?v=239">
+<link rel="stylesheet" href="style.css?v=240">
 </head>
 <body>
 <div id="mw-boot" style="position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 40%,#141922,#07090d 70%);display:flex;align-items:flex-end;justify-content:center;padding-bottom:22vh;box-sizing:border-box;direction:ltr;font:300 40px/1 'Helvetica Neue',Arial,system-ui;letter-spacing:.06em;color:#f3eee4">Math<span style="color:#d9b46a;font-weight:700">Sphere</span></div>
@@ -105,19 +106,19 @@
 
   <div class="toast hidden" id="toast"></div>
 </div>
-<script src="i18n.js?v=239"></script>
-<script src="audio.js?v=239"></script>
-<script src="world3d.js?v=239"></script>
-<script src="solver.js?v=239"></script>
-<script src="svfix.js?v=239"></script>
-<script src="svlook.js?v=239"></script>
-<script src="games-ls.js?v=239"></script>
-<script src="app.js?v=239"></script>
-<script src="hero3d.js?v=239"></script>
-<script src="sims.js?v=239"></script>
-<script src="map.js?v=239"></script>
-<script src="season.js?v=239"></script>
-<script src="home.js?v=239"></script>
-<script src="upd.js?v=239"></script>
+<script src="i18n.js?v=240"></script>
+<script src="audio.js?v=240"></script>
+<script src="world3d.js?v=240"></script>
+<script src="solver.js?v=240"></script>
+<script src="svfix.js?v=240"></script>
+<script src="svlook.js?v=240"></script>
+<script src="games-ls.js?v=240"></script>
+<script src="app.js?v=240"></script>
+<script src="hero3d.js?v=240"></script>
+<script src="sims.js?v=240"></script>
+<script src="map.js?v=240"></script>
+<script src="season.js?v=240"></script>
+<script src="home.js?v=240"></script>
+<script src="upd.js?v=240"></script>
 </body>
 </html>
