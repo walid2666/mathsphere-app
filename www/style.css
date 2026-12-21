@@ -1815,3 +1815,44 @@ html[lang=en] #screen-solver.sv2 textarea.sv-input:placeholder-shown,html[lang=f
 body[data-theme=light] .sv2-disp{background:#fff;border-color:#dfe5ee}
 body[data-theme=light] .sv2 .sv-key{background:#fff;color:#1b2433;box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
 body[data-theme=light] .sv2 .sv-key.fn{background:#eef2f7;color:#47546a}
+/* web 240: layout on all screen sizes (small phones, short screens, tablets) */
+.mw-who small,.mw-who .mw-who-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adv-who{min-width:68px}
+.adv-who b,.adv-lv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{min-height:34px}
+.egx-next{min-height:36px}
+.sv-seg button{height:34px}
+html[dir=ltr] .ms-pine{left:auto;right:-8px;transform:scaleX(-1)}
+@media (max-width:360px){
+  .mw-head{gap:6px;padding-inline:10px}
+  .sv2 .sv-title{font-size:15.5px;white-space:nowrap;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis}
+  .sv2-tools{gap:5px;flex-wrap:nowrap}
+  .sv2-mini{padding:0 8px;gap:4px}
+  .sv2-tools .sv2-mini svg{display:none}
+  .adv-top{gap:6px;padding:8px 8px}
+  .adv-top .icon-btn,.adv-top .gs-btn{width:36px;height:36px;min-width:36px}
+  .mw-head .mw-ic{width:38px;height:38px}
+  .sv2-act button{font-size:13px;gap:5px}
+  .sv2 .sv2-help{padding:0 6px}
+  .sv2 .sv2-help svg{display:none}
+}
+/* short phones: the whole solve screen (keypad + Solve) fits above the tab bar */
+@media (max-height:700px){
+  .sv2 .sv-top{padding-top:4px;padding-bottom:2px}
+  .sv2-disp{padding:7px 10px 6px}
+  #screen-solver.sv2.sv-empty .sv2-disp{min-height:104px}
+  .sv2 textarea.sv-input,#screen-solver.sv2.sv-empty textarea.sv-input{min-height:44px;padding-top:6px}
+  .sv2-mini{height:30px;font-size:12.5px}
+  .sv2 .sv-opts{padding:5px 14px 0}
+  .sv2 .sv-key{height:38px;font-size:19px;border-radius:12px}
+  .sv2 .sv-key.fn{height:32px;font-size:14px}
+  .sv2-fk,.sv2-kp{gap:5px}
+  .sv2-kp{margin-top:5px}
+  .sv2-act{padding:7px 14px 6px}
+  .sv2-act button,.sv2 .sv2-go{height:46px!important}
+}
+/* tablets: use more of the screen instead of a narrow phone column */
+@media (min-width:700px){
+  #app{max-width:min(760px,94vw)}
+  .mw-tabbar{max-width:760px}
+}
