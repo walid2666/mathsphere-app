@@ -103,7 +103,7 @@
 
   // ---------- country, year and school (v1.8)
   // curricula still being written show "قيد التنفيذ", finished ones a green "متاح" light; add a sys to the list below when its country is complete
-  window.MWK_CUR_DONE = window.MWK_CUR_DONE || ['gov', 'ib'];
+  window.MWK_CUR_DONE = window.MWK_CUR_DONE || ['gov', 'ib', 'sa'];
   // release build: curricula still being written are hidden (mwk.dev = true in localStorage shows them for testing)
   window.MWK_SHOWN = sys => (window.MWK_CUR_DONE || ['gov']).includes(sys) || (() => { try { return localStorage.getItem('mwk.dev') === 'true'; } catch (e) { return false; } })();
   window.MWDevTag = l => ({ ar: 'قيد التنفيذ', en: 'In progress', fr: 'En cours', es: 'En curso', pt: 'Em curso' })[l] || 'In progress';
@@ -111,7 +111,7 @@
   // finished curricula: green blinking light + "Available"; others: "In progress"
   window.MWCurTag = (sys, l) => { const e = document.createElement('em'); if ((window.MWK_CUR_DONE || ['gov']).includes(sys)) { e.className = 'cur-live'; const d = document.createElement('i'); d.className = 'cur-dot'; e.append(d, document.createTextNode(window.MWLiveTag(l))); } else { e.className = 'cur-dev'; e.textContent = window.MWDevTag(l); } return e; };
   const devEl = (sys, l) => window.MWCurTag(sys, l);
-  const COUNTRIES = [['eg', 'gov', '🇪🇬', 'مصر', 'Egypt', 'Égypte', 'Egipto'], ['gb', 'igcse', '🇬🇧', 'بريطانيا', 'United Kingdom', 'Royaume-Uni', 'Reino Unido'], ['us', 'us', '🇺🇸', 'الولايات المتحدة', 'United States', 'États-Unis', 'Estados Unidos'], ['fr', 'fr', '🇫🇷', 'فرنسا', 'France', 'France', 'Francia'], ['es', 'es', '🇪🇸', 'إسبانيا', 'Spain', 'Espagne', 'España', 'Espanha'], ['pt', 'pt', '🇵🇹', 'البرتغال', 'Portugal', 'Portugal', 'Portugal', 'Portugal'], ['intl', 'ib', '🌐', 'دولي (IB)', 'International (IB)', 'International (IB)', 'Internacional (IB)', 'Internacional (IB)']];
+  const COUNTRIES = [['eg', 'gov', '🇪🇬', 'مصر', 'Egypt', 'Égypte', 'Egipto'], ['sa', 'sa', '🇸🇦', 'السعودية', 'Saudi Arabia', 'Arabie saoudite', 'Arabia Saudí', 'Arábia Saudita'], ['gb', 'igcse', '🇬🇧', 'بريطانيا', 'United Kingdom', 'Royaume-Uni', 'Reino Unido'], ['us', 'us', '🇺🇸', 'الولايات المتحدة', 'United States', 'États-Unis', 'Estados Unidos'], ['fr', 'fr', '🇫🇷', 'فرنسا', 'France', 'France', 'Francia'], ['es', 'es', '🇪🇸', 'إسبانيا', 'Spain', 'Espagne', 'España', 'Espanha'], ['pt', 'pt', '🇵🇹', 'البرتغال', 'Portugal', 'Portugal', 'Portugal', 'Portugal'], ['intl', 'ib', '🌐', 'دولي (IB)', 'International (IB)', 'International (IB)', 'Internacional (IB)', 'Internacional (IB)']];
   // each country offers Arabic and its own school language, both written the way that country writes them
   // English comes as two choices, British and American; the country's own variant is listed first
   const CLANG = { eg: [['ar', 'العربية'], ['en', 'English (UK)'], ['en-us', 'English (US)']], gb: [['ar', 'Arabic'], ['en', 'English (UK)'], ['en-us', 'English (US)']], us: [['ar', 'Arabic'], ['en-us', 'English (US)'], ['en', 'English (UK)']], intl: [['ar', 'Arabic'], ['en', 'English (UK)'], ['en-us', 'English (US)']], fr: [['ar', 'Arabe'], ['fr', 'Français']], es: [['ar', 'Árabe'], ['es', 'Español']], pt: [['ar', 'Árabe'], ['pt', 'Português']] };
@@ -125,7 +125,7 @@
   const acYear = () => { const d = new Date(), y = d.getFullYear() - (d.getMonth() < 8 ? 1 : 0); return y + '/' + (y + 1); };
   // country/year chosen here also counts as the advanced mode's school info, so it is not asked again
   const setAdv = (p, o) => { const a0 = advOf(p), a = Object.assign({}, a0, o); if (('grade' in o && o.grade !== a0.grade) || ('sys' in o && o.sys !== a0.sys)) { delete a.eg; delete a.egp; if (typeof advStash === 'object') Object.keys(advStash).forEach(k => delete advStash[k]); } /* a new year: the curriculum and exams follow it at once (no old year's track or page kept) */ if (a.sys) a.school = Object.assign({ year: acYear() }, a.school || {}, { type: a.sys, name: p.schoolName || (a.school && a.school.name) || '' }); localStorage.setItem('mwk.adv.' + p.id, JSON.stringify(a)); };
-  const phoneCC = () => { let l = ''; try { l = (window.AndroidApp && AndroidApp.locale && AndroidApp.locale()) || ''; } catch (e) {} l = l || (navigator.languages && navigator.languages[0]) || navigator.language || ''; const m = /[-_]([A-Za-z]{2})\b/.exec(l); const r = m ? m[1].toLowerCase() : ''; return { eg: 'eg', gb: 'gb', uk: 'gb', us: 'us', fr: 'fr', es: 'es', pt: 'pt' }[r] || ''; };
+  const phoneCC = () => { let l = ''; try { l = (window.AndroidApp && AndroidApp.locale && AndroidApp.locale()) || ''; } catch (e) {} l = l || (navigator.languages && navigator.languages[0]) || navigator.language || ''; const m = /[-_]([A-Za-z]{2})\b/.exec(l); const r = m ? m[1].toLowerCase() : ''; return { eg: 'eg', sa: 'sa', gb: 'gb', uk: 'gb', us: 'us', fr: 'fr', es: 'es', pt: 'pt' }[r] || ''; };
   const ccOf = p => p.cc || (COUNTRIES.find(c => c[1] === advOf(p).sys) || [])[0] || null;
   const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
   const schoolsLoading = {}, schoolIndex = {};
@@ -138,7 +138,7 @@
   const schName = x => typeof x === 'string' ? x : (x[App.lang] || x.name || x.n || x.en || x.ar || '');
   const schNames = x => typeof x === 'string' ? x : [x[App.lang], x.name, x.n, x.ar, x.en, x.fr, x.es, x.pt, x.alt].flat().filter(Boolean).join(' | ');
   const schAll = x => typeof x === 'string' ? x : [x.name, x.n, x.ar, x.en, x.fr, x.es, x.pt, x.city, x.region, x.alt].filter(Boolean).join(' | ');
-  const CNAME = { eg: 'Egypt', gb: 'United Kingdom', us: 'United States', fr: 'France', es: 'Spain', pt: 'Portugal' };
+  const CNAME = { eg: 'Egypt', sa: 'Saudi Arabia', gb: 'United Kingdom', us: 'United States', fr: 'France', es: 'Spain', pt: 'Portugal' };
   const schoolMapUrl = p => { if (!p || !p.schoolName) return null; if (typeof p.schoolLat === 'number') { const ll = p.schoolLat + ',' + p.schoolLon; if (window.AndroidApp && AndroidApp.openUrl) return 'geo:' + ll + '?z=18&q=' + ll + '(' + encodeURIComponent(String(p.schoolName).replace(/[()]/g, ' ')) + ')'; return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ll); } return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([p.schoolName, p.schoolCity || p.city, CNAME[p.cc] || ''].filter(Boolean).join(', ')); };
   const openOut = u => { try { if (window.AndroidApp && AndroidApp.openUrl) return AndroidApp.openUrl(u); } catch (e) {} const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
   App.schoolMapUrl = schoolMapUrl;
@@ -202,7 +202,7 @@
   // ---------- city: a list that follows the chosen country (built from that country's school list), searchable
   const cityIdx = {};
   const citiesOf = cc => { if (cityIdx[cc]) return cityIdx[cc]; const m = new Map();
-    ((window.MWK_SCHOOLS || {})[cc] || []).forEach(x => { if (!x || typeof x === 'string' || !x.city) return; const ar = cc === 'eg' ? x.city : '', en = x.city_en || x.city, rg = cc === 'eg' ? (App.lang === 'ar' ? x.region : x.region_en || x.region) : x.region;
+    ((window.MWK_SCHOOLS || {})[cc] || []).forEach(x => { if (!x || typeof x === 'string' || !x.city) return; const ar = cc === 'eg' || cc === 'sa' ? x.city : '', en = x.city_en || x.city, rg = cc === 'eg' || cc === 'sa' ? (App.lang === 'ar' ? x.region : x.region_en || x.region) : x.region;
       const k = (ar || en) + '|' + (rg || ''); const o = m.get(k) || { ar, en, rg: rg || '', n: 0 }; o.n++; m.set(k, o); });
     return (cityIdx[cc] = [...m.values()].sort((a, b) => b.n - a.n)); };
   const cityName = c => App.lang === 'ar' && c.ar ? c.ar : c.en;
@@ -229,11 +229,11 @@
     const cf = el('div', 'mw-field'); cf.appendChild(el('span', '', T('منهج أي دولة؟', "Which country's curriculum?", 'Programme de quel pays ?', '¿Currículo de qué país?', 'Currículo de que país?')));
     const cs = el('div', 'mw-seg wrap'); const cc = ccOf(p);
     COUNTRIES.forEach(([id, sys, flag, ar, en, fr, es, pt]) => { if (!window.MWK_SHOWN(sys) && cc !== id) return; const cb = cs.appendChild(btn(cc === id ? 'on' : '', flag + ' ' + T(ar, en, fr, es, pt), () => {
-      p.cc = id; p.country = T(ar, en, fr, es, pt); if (p.cc !== cc) { delete p.schoolName; delete p.city; delete p.region; } saveProfiles();
+      if (id === 'sa') MWNew.seen('sa'); p.cc = id; p.country = T(ar, en, fr, es, pt); if (p.cc !== cc) { delete p.schoolName; delete p.city; delete p.region; } saveProfiles();
       const a = advOf(p); const keep = a.sys === sys || (sys === 'gov' && ['gov', 'exp', 'azhar'].includes(a.sys));
       setAdv(p, { sys: keep ? a.sys : sys, grade: keep && a.grade != null ? a.grade : (window.Adv && Adv.CURR ? Adv.CURR.ageToGrade(p.age) : 0) });
       repaint();
-    })); const dv = devEl(sys, App.lang); if (dv) cb.appendChild(dv); });
+    })); const dv = devEl(sys, App.lang); if (dv) cb.appendChild(dv); if (id === 'sa') cb.appendChild(MWNew.badge('sa')); });
     cf.appendChild(cs); box.appendChild(cf);
     { const lf = el('div', 'mw-field'); lf.appendChild(el('span', '', T('لغة التطبيق', 'App language', 'Langue de l\'appli', 'Idioma de la app', 'Idioma da app'))); const ls = el('div', 'mw-seg wrap'); ALL_LANGS.forEach(([v, l]) => ls.appendChild(btn(langCode() === v ? 'on' : '', l, () => { setLang(v, p); repaint(); }))); lf.appendChild(ls); box.appendChild(lf); }
     if (isStudent(p) && cc && window.Adv && Adv.CURR) {
