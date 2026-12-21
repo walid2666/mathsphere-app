@@ -120,6 +120,7 @@
   const langsFor = p => LANGS;
   // v is a language code, or 'en-us' for American English (stored as lang 'en' + enVar 'us')
   const setLang = (v, p) => { const ev = v === 'en-us' ? 'us' : v === 'en' ? 'gb' : null; if (ev) v = 'en'; if (p) { p.lang = v; if (ev) p.enVar = ev; saveProfiles(); } if (ev) EnVar.set(ev); App.lang = v; store.set('lang', v); App.applyLang(); };
+  App.setLang = setLang;
   const langCode = () => App.lang === 'en' && EnVar.us ? 'en-us' : App.lang;
   const advOf = p => { try { return JSON.parse(localStorage.getItem('mwk.adv.' + p.id)) || {}; } catch (e) { return {}; } };
   const acYear = () => { const d = new Date(), y = d.getFullYear() - (d.getMonth() < 8 ? 1 : 0); return y + '/' + (y + 1); };
@@ -849,10 +850,12 @@
   };
   // ---------- 5. settings + themes
   // privacy policy: the same page that is published on the web for Google Play (www/privacy.html), shown inside the app
-  App.openPrivacy = function () {
-    const ov = el('div', 'kl-ov mw-priv'); const head = el('header', 'mw-head'); head.append(btn('mw-ic', App.lang === 'ar' ? '›' : '‹', () => ov.remove()), el('b', 'mw-title', T('سياسة الخصوصية', 'Privacy policy', 'Politique de confidentialité', 'Política de privacidad', 'Política de privacidade')));
-    const fr = el('iframe', 'mw-priv-f'); fr.src = 'privacy.html#' + (App.lang === 'ar' ? 'ar' : 'en'); ov.append(head, fr); document.body.appendChild(ov);
+  const openDoc = (file, title) => {
+    const ov = el('div', 'kl-ov mw-priv'); const head = el('header', 'mw-head'); head.append(btn('mw-ic', App.lang === 'ar' ? '›' : '‹', () => ov.remove()), el('b', 'mw-title', title));
+    const fr = el('iframe', 'mw-priv-f'); fr.src = file + '#' + (App.lang === 'ar' ? 'ar' : 'en'); ov.append(head, fr); document.body.appendChild(ov);
   };
+  App.openPrivacy = () => openDoc('privacy.html', T('سياسة الخصوصية', 'Privacy policy', 'Politique de confidentialité', 'Política de privacidad', 'Política de privacidade'));
+  App.openTerms = () => openDoc('terms.html', T('الشروط والأحكام', 'Terms and conditions', 'Conditions d’utilisation', 'Términos y condiciones', 'Termos e condições'));
   App.showSettings = function (fromPicker) {
     const osb = sett.querySelector('.mw-body'), keepS = osb && !sett.classList.contains('hidden') ? osb.scrollTop : 0;
     sett.innerHTML = ''; sett.className = 'screen mw-screen';
@@ -958,6 +961,8 @@
     }
     g.appendChild(el('p', 'mw-about', T('MathSphere\nالملفات الشخصية والسجل والتقدّم محفوظة على هذا الجهاز فقط. صورة المسألة أو نصّها يُرسَل إلى خادمنا فقط عند طلب الحلّ بالذكاء الاصطناعي، ولا يُحفَظ. لا إعلانات.', 'MathSphere\nProfiles, history and progress stay on this device. A problem photo or text is sent to our server only when you ask for an AI solution, and is not stored. No ads.', 'MathSphere\nProfils, historique et progrès restent sur cet appareil. La photo ou le texte d’un problème n’est envoyé à notre serveur que pour une solution par IA, sans être conservé. Pas de publicité.', 'MathSphere\nPerfiles, historial y progreso se quedan en este dispositivo. La foto o el texto de un problema solo se envía a nuestro servidor al pedir una solución con IA, y no se guarda. Sin anuncios.', 'MathSphere\nPerfis, histórico e progresso ficam neste dispositivo. A foto ou o texto de um problema só é enviado ao nosso servidor ao pedir uma solução com IA, e não é guardado. Sem anúncios.')));
     g.appendChild(btn('mw-btn', '🔒 ' + T('سياسة الخصوصية', 'Privacy policy', 'Politique de confidentialité', 'Política de privacidad', 'Política de privacidade'), () => App.openPrivacy()));
+    { const tb = btn('mw-btn', '📜 ' + T('الشروط والأحكام', 'Terms and conditions', 'Conditions d’utilisation', 'Términos y condiciones', 'Termos e condições') + ' ', () => { MWNew.seen('terms'); App.openTerms(); }); tb.appendChild(MWNew.badge('terms')); g.appendChild(tb); }
+    if (window.MWTerms && MWTerms.newsOn()) { const nb = btn('mw-btn', '✉️ ' + T('النشرة البريدية', 'Newsletter', 'Lettre d’information', 'Boletín por correo', 'Newsletter') + ' ', () => { MWNew.seen('news'); MWTerms.news(); }); nb.appendChild(MWNew.badge('news')); g.appendChild(nb); }
     this.show('settings');
   };
 
