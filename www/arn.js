@@ -50,6 +50,17 @@
   }
   var MX = /\[(\s*\[[^\[\]]*\](?:\s*[,،]\s*\[[^\[\]]*\])*\s*)\]|\|(\s*\[[^\[\]]*\](?:\s*[,،]\s*\[[^\[\]]*\])+\s*)\|/;
   // raised, lowered and limit marks that are not part of a fraction
+  // exam papers write powers as e^(3x), 10^6, 2^x: give them the braces that MWEx and MWArn draw as raised text
+  window.MWPow = function (root) {
+    if (!/[\^]|[Σ∫]_\{/.test(root.textContent)) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), l = [], n;
+    while ((n = w.nextNode())) if (/[\^]|[Σ∫]_\{/.test(n.data) && !n.parentElement.closest("svg")) l.push(n);
+    l.forEach(function (x) {
+      x.data = x.data.replace(new RegExp("\\^[\\u2066-\\u2069]*(" + G + ")", "g"), function (m, g) { return "^{" + g.slice(1, -1).replace(/^-/, "−").replace(/[{}]/g, "") + "}"; })
+        .replace(/\^([−-]?(?:\d+(?:\.\d+)?|[A-Za-zθλπ\u0621-\u064A](?![A-Za-z\u0621-\u064A])))/g, function (m, g) { return "^{" + g.replace("-", "−") + "}"; })
+        .replace(/([Σ∫])_\{([^{}]*)\}\^\{([^{}]*)\}/g, "$1{$3}{$2}");
+    });
+  };
   window.MWEx = function (root) {
     var tx = root.textContent, w, l = [], n;
     if (/[\^_mاΣ∫]\{/.test(tx)) {
