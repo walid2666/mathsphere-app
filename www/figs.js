@@ -13,7 +13,17 @@
     fig.className = "ls-fig";
     var s = n("svg", { viewBox: "0 0 " + (+f.w || 320) + " " + (+f.h || 180), role: "img" });
     if (cap) s.setAttribute("aria-label", cap);
-    (f.el || []).forEach(function (e) {
+    // f.m: a queue or a row that is counted from the right in Arabic
+    var W = +f.w || 320, el = f.el || [];
+    if (f.m && tx && tx({ ar: "1", en: "2" }) === "1") el = el.map(function (e) {
+      var o = e.slice(), k = e[0];
+      if (k === "l") { o[1] = W - e[1]; o[3] = W - e[3]; }
+      else if (k === "c") o[1] = W - e[1];
+      else if (k === "r") o[1] = W - e[1] - e[3];
+      else if (k === "t") { o[1] = W - e[1]; o[5] = e[5] === "s" ? "e" : e[5] === "e" ? "s" : e[5]; }
+      return o;
+    });
+    el.forEach(function (e) {
       var g;
       if (e[0] === "l") g = n("line", { x1: +e[1], y1: +e[2], x2: +e[3], y2: +e[4] }, e[5]);
       else if (e[0] === "p") g = n("polygon", { points: e[1].map(Number).join(" ") }, e[2]);
