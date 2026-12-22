@@ -103,7 +103,7 @@
     LTR = !!ltr;
     if (!ltr) root.querySelectorAll(".ls-ln[dir=ltr]").forEach(function (e) { e.dir = "rtl"; });
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), l = [], n;
-    while ((n = w.nextNode())) if (/[/√∛{]/.test(n.data) && !n.parentElement.closest("svg,.arn-fr,.arn-rt")) l.push(n);
+    while ((n = w.nextNode())) if (/[/√∛{]/.test(n.data) && !n.parentElement.closest("svg,.arn-fr,.arn-rt,.ls-kind")) l.push(n);
     l.forEach(function (x) { var f = document.createDocumentFragment(); build(enc(x.data), f); dec(f); x.replaceWith(f); }); reg = []; LTR = false;
   };
 })();
