@@ -1951,3 +1951,10 @@ sup.arn-ex .arn-fr,sub.arn-ex .arn-fr{margin:0 1px;line-height:1.15}.arn-ex .arn
 .arn-lm{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;margin:0 4px;unicode-bidi:isolate;white-space:nowrap}.arn-lm small{font-size:.68em;line-height:1.2}.arn-lm b{font-weight:inherit;font-size:1.35em;line-height:1.05}
 .ls-pq .ls-pt span{flex:none;font:inherit;min-width:0}.ls-pq .ls-pt span.arn-fr{font-size:.86em;line-height:1.35}
 .arn-rt.arn-tl{display:inline-flex;align-items:center;vertical-align:middle}.arn-rt.arn-tl>i{transform:scale(-1,2);margin:0 1px}.arn-rt.arn-tl.arn-l>i{transform:scale(1,2)}.arn-rt.arn-tl>span{padding-top:2px}
+/* varied lesson exercises (prx.js) and unit tests */
+.prx{padding:10px 12px;border-radius:12px;background:var(--a-panel);border:1px solid var(--a-line);border-inline-start:3px solid #d9b46a}
+.prx-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}.prx-n{color:#d9b46a}.prx-k{font-size:13px;font-weight:600;opacity:.85}
+.prx-q{line-height:1.7}.prx-go{margin-top:8px;min-height:36px}.prx-r{display:block;margin-top:8px}.prx-r.ok{color:#7fd6a4}.prx-r.no{color:#ff9a8a}
+.prx-s{margin-top:8px;display:flex;flex-direction:column;gap:6px}.prx-st{padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.03);line-height:1.6}.prx-a{font-weight:700;color:#d9b46a}
+.cur-lesson.unit-test{border-style:dashed;border-color:#d9b46a}
+.egx-units{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:13px}
