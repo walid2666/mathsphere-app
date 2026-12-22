@@ -6,12 +6,9 @@
 .gd-ov.plain .gd-hole{display:none}
 .gd-card{position:absolute;left:12px;right:12px;max-width:440px;margin:0 auto;box-sizing:border-box;padding:14px 16px;border-radius:18px;background:var(--mw-bg2,#121722);color:var(--mw-ink,#f3e7cc);border:1px solid var(--mw-line,rgba(217,180,106,.3));outline:0;max-height:calc(100% - 16px);overflow:auto}
 .gd-ov.plain .gd-card{bottom:calc(18px + env(safe-area-inset-bottom))}
-.gd-ov.plain .gd-card.hi{bottom:auto;top:50%;transform:translateY(-50%);text-align:center;padding:22px 20px}
 .gd-h{display:flex;align-items:center;gap:10px}
 .gd-ic{font-size:24px;line-height:1.2;flex:none}
-.gd-card.hi .gd-ic{font-size:44px;margin-bottom:8px}
 .gd-t{flex:1;min-width:0;font-size:17px;line-height:1.5;font-weight:800}
-.gd-card.hi .gd-t{display:block;font-size:20px}
 .gd-d{margin:6px 0 12px;font-size:15px;line-height:1.75;color:var(--mw-ink,#f3e7cc);opacity:.9}
 .gd-v{flex:none;width:44px;height:44px;margin:-6px;border:0;border-radius:50%;background:transparent;font-size:19px}
 .gd-row-b{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -20,9 +17,8 @@
 .gd-b{min-height:44px;padding:8px 18px;border-radius:14px;border:1px solid var(--mw-line,rgba(217,180,106,.3));background:transparent;color:var(--mw-ink,#f3e7cc);font-family:inherit;font-weight:700;font-size:15px;line-height:1.4}
 .gd-b.on{background:var(--mw-acc,#d9b46a);border-color:transparent;color:#1a1408}
 .gd-s{min-height:44px;padding:8px 6px;border:0;background:transparent;color:var(--mw-mut,#a9a08c);font-family:inherit;font-weight:600;font-size:14px;line-height:1.4}
-.gd-card.hi .gd-b{display:block;width:100%;margin-top:10px}
 .gd-row{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:4px 0 6px;padding:14px;border-radius:18px;border:1.5px solid var(--mw-acc,#d9b46a);background:var(--mw-card,rgba(255,255,255,.04));color:var(--mw-ink,#f3e7cc);text-align:start;font-family:inherit}
-.gd-row-ic{flex:none;width:40px;height:40px;border-radius:50%;background:var(--mw-acc,#d9b46a);color:#1a1408;font-size:24px;font-weight:800;line-height:40px;text-align:center}
+.gd-row-ic{flex:none;width:40px;height:40px;border-radius:50%;background:#d32f2f;color:#fff;font-size:24px;font-weight:800;line-height:40px;text-align:center}
 .gd-row-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .gd-row-t b{font-size:17px}.gd-row-t small{font-size:13px;line-height:1.5;color:var(--mw-mut,#a9a08c)}
 .gd-row .mw-new{position:static}
@@ -45,8 +41,9 @@
 .hp-go{margin:0 0 14px;margin-inline-start:40px}
 .gd-b.gd-p{padding:0;width:46px;font-size:22px}
 .gd-row-b .gd-b.on{flex:1 0 auto}
-.gd-q{flex:none;width:36px;height:36px;padding:0;border-radius:50%;border:1.5px solid var(--mw-acc,#d9b46a);background:transparent;color:var(--mw-acc,#d9b46a);font-family:inherit;font-weight:800;font-size:18px;line-height:1;position:relative}
-.gd-q::after{content:"";position:absolute;inset:-5px}
+/* the question mark is RED in every theme (Walid 2026-12-22); a game's own rules button looks the same */
+.gd-q,.mw-ic.gm-help{flex:none;width:36px;height:36px;min-width:0;padding:0;border-radius:50%;border:1.5px solid #ff8a80;background:#d32f2f;color:#fff;font-family:inherit;font-weight:800;font-size:19px;line-height:1;position:relative}
+.gd-q::after,.gm-help::after{content:"";position:absolute;inset:-5px}
 /* room for the ؟ in the study header */
 .adv-top{gap:6px}
 .adv-top .adv-fire,.adv-top .adv-focus{white-space:nowrap;flex:none;padding-left:9px;padding-right:9px}
