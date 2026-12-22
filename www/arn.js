@@ -66,7 +66,7 @@
       l.forEach(function (x) {
         var f = document.createDocumentFragment();
         x.data.split(/((?:[A-Za-z]{1,3}|[\u0621-\u064A]ـ?(?:\u00a0[\u0621-\u064A]ـ?){0,2})[₀-₉]?\u20D7)/).forEach(function (t, i) {
-          if (i % 2) { var v = el("span", "arn-vc"); v.textContent = t.slice(0, -1); f.appendChild(v); } else if (t) f.appendChild(document.createTextNode(t));
+          if (i % 2) { var v = el("span", "arn-vc"); v.textContent = t.slice(0, -1); if (/[A-Za-z]/.test(t) && window.Adv && !window.Adv._arn) v.dir = "ltr"; f.appendChild(v); } else if (t) f.appendChild(document.createTextNode(t));
         });
         x.replaceWith(f);
       });
