@@ -124,10 +124,10 @@
       ang: (x, y, r, a, b, q) => `<path class="ll ${q || ''}" d="${arc(X(x), Y(y), r, a, b)}"/>`,
       txt: (x, y, t, q, dx, dy) => `<text class="${q || ''}" x="${f1(X(x) + (dx || 0))}" y="${f1(Y(y) + (dy || 0) + 4)}" text-anchor="middle">${OUT(String(t))}</text>` };
     let grid = ''; if (D0.grid) { const st = D0.grid, no = D0.nolab; for (let x = Math.ceil(V[0] / st) * st; x <= V[1] + 1e-9; x += st) grid += `<path class="${Math.abs(x) < 1e-9 ? 'ax' : 'gr'}" d="M${X(x)} 0V${H}"/>` + (no || Math.abs(x) < 1e-9 || x <= V[0] || x >= V[1] ? '' : `<text class="tk" x="${X(x)}" y="${f1(Math.min(H - 3, Y(0) + 12))}" text-anchor="middle">${OUT2(x)}</text>`); for (let y = Math.ceil(V[2] / st) * st; y <= V[3] + 1e-9; y += st) grid += `<path class="${Math.abs(y) < 1e-9 ? 'ax' : 'gr'}" d="M0 ${Y(y)}H${W}"/>` + (no || Math.abs(y) < 1e-9 || y <= V[2] || y >= V[3] ? '' : `<text class="tk" x="${f1(X(0) - 9)}" y="${f1(Y(y) + 3.5)}" text-anchor="middle">${OUT2(y)}</text>`); }
-    function OUT2(n) { n = Math.round(n * 100) / 100; return c.en ? String(n).replace('-', '−') : '\u2067' + String(n).replace('-', '−') + '\u2069'; }
+    function OUT2(n) { n = Math.round(n * 100) / 100; return c.en ? String(n).replace('-', '−') : (c.arn ? '\u2067' : '\u2066') + String(n).replace('-', '−') + '\u2069'; }
     const pic = svg(W, H, (D0.img ? `<image href="${BASE + D0.img}.webp" width="${W}" height="${H}"/>` : '') + grid + (D0.bg ? D0.bg(g) : '') + '<g class="dy"></g>' + Object.keys(P).map(n => `<g class="hd" data-n="${n}"><circle r="22" fill="transparent"/><circle class="hk" r="8"/></g>`).join(''), c.T(...D0.say)); pic.classList.add('la-lab'); if (D0.img) pic.classList.add('la-ph');
     const dy = pic.querySelector('.dy'), out = el('div'), msg = el('p', 'la-msg'); msg.setAttribute('role', 'status'); let first = true;
-    const up = () => { for (const n in P) { const h = pic.querySelector(`.hd[data-n="${n}"]`); h.setAttribute('transform', `translate(${X(P[n][0])} ${Y(P[n][1])})`); } const r = D0.draw(g, S, P); dy.innerHTML = r.s; out.textContent = ''; (r.eq || []).forEach(t => { const d = el('div'); eq(d, t, !c.en); out.appendChild(d); });
+    const up = () => { for (const n in P) { const h = pic.querySelector(`.hd[data-n="${n}"]`); h.setAttribute('transform', `translate(${X(P[n][0])} ${Y(P[n][1])})`); } const r = D0.draw(g, S, P); dy.innerHTML = r.s; out.textContent = ''; (r.eq || []).forEach(t => { const d = el('div'); eq(d, t, !c.en && (c.arn || /[\u0621-\u064A]/.test(JSON.stringify(t)))); out.appendChild(d); });
       if (D0.goal && !first) { const ok = D0.goal.test(S, P); msg.className = 'la-msg' + (ok ? ' ok' : ''); msg.textContent = ok ? c.T(...D0.goal.ok) : ''; } first = false; };
     pic.querySelectorAll('.hd').forEach(h => { const n = h.dataset.n; h.style.touchAction = 'none'; h.style.cursor = 'grab'; h.onpointerdown = e => { h.setPointerCapture(e.pointerId); e.preventDefault(); }; h.onpointermove = e => { if (!h.hasPointerCapture(e.pointerId)) return; const b = pic.firstChild.getBoundingClientRect(), q = W / b.width, st = D0.snap || 1; let x = (e.clientX - b.left) * q / k + V[0], y = V[3] - (e.clientY - b.top) * q / k; x = Math.max(V[0], Math.min(V[1], Math.round(x / st) * st)); y = Math.max(V[2], Math.min(V[3], Math.round(y / st) * st)); if (D0.on) [x, y] = D0.on(n, x, y, P, S); x = Math.round(x * 1000) / 1000; y = Math.round(y * 1000) / 1000; if (x !== P[n][0] || y !== P[n][1]) { P[n] = [x, y]; up(); } }; });
     c.box.append(pic); (D0.sl || []).forEach(z => { S[z.k] = z.v; c.box.append(slider(c.T(...z.n), z.min, z.max, z.step, z.v, z.show || OUT2, v => { S[z.k] = v; up(); })); }); up(); c.box.append(out);
@@ -135,9 +135,9 @@
   }
 
   const KIND = { photo: 0, gallery: ['🎨', 'شاهد وخمّن', 'Look and guess'], fold: ['✂️', 'نشاط عملي', 'Hands-on activity'], sweep: ['🖐️', 'جرّب بنفسك', 'Try it yourself'], slices: ['🖐️', 'اكتشف القانون', 'Discover the rule'], lab: ['🖐️', 'جرّب بنفسك', 'Try it yourself'] }, FN = { photo, gallery, fold, sweep, slices, lab };
-  function act(o, tx) {
+  function act(o, tx, arn) {
     if (!o || !FN[o.t]) return null;
-    const en = tx({ ar: 'ar', en: 'en' }) !== 'ar', box = el('div', 'la la-' + o.t), c = { box, tx, en, T: (a, e) => en ? e : a }, k = KIND[o.t]; box.dir = en ? 'ltr' : 'rtl';
+    const en = tx({ ar: 'ar', en: 'en' }) !== 'ar', box = el('div', 'la la-' + o.t), c = { box, tx, en, T: (a, e) => en ? e : a, arn: !!arn, V: (a, e) => en || !arn ? e : a }, k = KIND[o.t]; box.dir = en ? 'ltr' : 'rtl';
     if (k) { const h = el('div', 'la-head'); h.appendChild(el('span', 'ls-kind la-kind', k[0] + ' ' + c.T(k[1], k[2]))); if (window.MWNew) h.appendChild(MWNew.badge('acts')); box.appendChild(h); }
     if (o.h && o.t !== 'photo') box.appendChild(el('h4', 'la-h', tx(o.h)));
     try { FN[o.t](o, c); } catch (e) { return null; }
@@ -152,7 +152,7 @@
     sec(e, o, sys, host, tx) {
       if (!e || !e.id || !o.h) return; const g = (/^(sa|kw|ae|qa)-/.test(e.id) ? '' : sys === 'gov' ? 'eg-' : '?') + e.id.replace(/-t\d.*$/, ''); if (!(window.MWK_ACTS_IDX || {})[g]) return;
       const en = tx({ ar: 'ar', en: 'en' }) !== 'ar', t = v => v == null ? '' : typeof v === 'object' ? (en ? v.en : v.ar) || v.en || '' : String(v), slot = el('div', 'la-slot'); host.appendChild(slot);
-      load('lessons/acts/' + g + '.js').then(() => { const L = ((HAS[g] || {})[e.id] || {})[o.h.en] || []; const put = () => L.forEach(z => { const w = act(z, t); w && slot.appendChild(w); }); return L.some(z => z.t === 'lab') ? load('acts-labs.js').then(put) : put(); });
+      load('lessons/acts/' + g + '.js').then(() => { const L = ((HAS[g] || {})[e.id] || {})[o.h.en] || []; const put = () => L.forEach(z => { const w = act(z, t, e.arn); w && slot.appendChild(w); }); return L.some(z => z.t === 'lab') ? load('acts-labs.js').then(put) : put(); });
     }
   };
 })();
