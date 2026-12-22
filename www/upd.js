@@ -30,7 +30,11 @@
   // a new web update is applied at once and a new APK downloads by itself (Android still asks for one tap on «Install»).
   let T0 = Date.now(); const fresh = () => Date.now() - T0 < 90e3; let autoApk = false, askAllow = false, lastAsk = 0;
   // every open and every return to the app checks at once (Walid: he must never need Settings to find an update)
-  const ask = () => { if (Date.now() - lastAsk < 60e3) return; lastAsk = Date.now(); try { window.AndroidApp && AndroidApp.checkUpdate && AndroidApp.checkUpdate(); } catch (e) {} };
+  // One failed file cancels the whole download and the native side does not try again: look at its status every 20 s while it works, and retry up to 3 times.
+  let watchT = 0, tries = 0;
+  const run = () => { try { if (window.AndroidApp && AndroidApp.checkUpdate) { AndroidApp.checkUpdate(); if (AndroidApp.updateStatus) watch(); } } catch (e) {} };
+  const watch = () => { clearTimeout(watchT); watchT = setTimeout(() => { let s = ''; try { s = String(AndroidApp.updateStatus() || ''); } catch (e) {} if (/^(checking|down)/.test(s)) watch(); else if (/^error/.test(s) && !document.hidden && tries < 3) { tries++; watchT = setTimeout(run, tries * 15e3); } }, 20e3); };
+  const ask = () => { if (Date.now() - lastAsk < 60e3) return; lastAsk = Date.now(); tries = 0; run(); };
   setTimeout(ask, 2500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { T0 = Date.now(); autoApk = false; ask(); } });
   const install = () => { try { AndroidApp.installUpdate(); } catch (e) {} };
