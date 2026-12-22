@@ -950,7 +950,7 @@ body[data-theme=light] .mw-stat{background:radial-gradient(120% 120% at 100% 0%,
 .ls-pt+span{opacity:.8;font-size:14px!important}
 
 .egx-track{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 10px}
-.egx-pic{white-space:nowrap;display:inline-block;unicode-bidi:isolate;letter-spacing:1px}
+.egx-pic{white-space:normal;max-width:100%;display:inline-block;unicode-bidi:isolate;letter-spacing:1px}
 .kl-term{margin:0 0 14px;border:1px solid rgba(217,180,106,.25);border-radius:16px;padding:10px 12px;background:rgba(255,255,255,.03)}
 .kl-term>summary{cursor:pointer;font-size:18px;color:#d9b46a;padding:4px 0}
 .kl-unit{margin:14px 4px 8px;font-size:15px;color:#e8dcc2;font-weight:600}
