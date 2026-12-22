@@ -109,3 +109,8 @@ window.MWGuideText = {
     kidlessons: [[null, 'kidlessons']]
   }
 };
+/* only while support.js holds an address */
+if (window.MWSupport && MWSupport.mail) {
+  MWGuideText.items.reporterr = ['⚑', ['الإبلاغ عن خطأ', 'Report an error', 'Signaler une erreur', 'Informar de un error', 'Comunicar um erro'], ['إذا وجدت خطأ في درس أو سؤال أو حل، فاضغط علامة ⚑ بجانبه، واختر نوع الخطأ، ثم أرسل الرسالة من تطبيق البريد. لا تُرسَل أي بيانات من ملفك الشخصي، ومن هم دون 13 سنة يحتاجون إلى وليّ الأمر.', 'If you find a mistake in a lesson, question or solution, tap the ⚑ beside it, choose what is wrong, then send the message from your mail app. Nothing from your profile is sent. Under 13, a parent is needed.', 'Si tu trouves une erreur dans une leçon, une question ou une solution, touche ⚑, choisis le problème, puis envoie le message depuis ton application mail. Rien de ton profil n’est envoyé. Avant 13 ans, un parent est nécessaire.', 'Si encuentras un error en una lección, pregunta o solución, toca ⚑, elige el problema y envía el mensaje desde tu aplicación de correo. No se envía nada de tu perfil. Los menores de 13 años necesitan a un adulto.', 'Se encontrares um erro numa lição, pergunta ou resolução, toca em ⚑, escolhe o problema e envia a mensagem pela aplicação de e-mail. Nada do teu perfil é enviado. Com menos de 13 anos, é preciso um adulto.'], ''];
+  MWGuideText.secs.find(x => x[2].includes('lesson'))[2].push('reporterr');
+}
