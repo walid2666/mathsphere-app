@@ -20,7 +20,7 @@
       x.data.split(/([\uE000-\uEFFF])/).forEach(function (t, i) {
         if (!(i % 2)) { if (t) f.appendChild(document.createTextNode(t)); return; }
         var q = reg[t.charCodeAt(0) - 0xE000], k = q[0], e;
-        if (k === "^" || k === "_") { { e = part(q[1], k === "^" ? "sup" : "sub", "arn-ex"); if (LTR || /[A-Za-zλθω]/.test(q[1])) e.dir = "ltr"; } if (LTR || /[A-Za-zλθω]/.test(q[1])) e.dir = "ltr"; }
+        if (k === "^" || k === "_") { e = part(q[1], k === "^" ? "sup" : "sub", "arn-ex"); if (LTR || /[A-Za-zλθω]/.test(q[1])) e.dir = "ltr"; }
         else if (k === "Σ" || k === "∫") { e = el("span", "arn-lm" + (k === "∫" ? " in" : "")); e.appendChild(part(q[1], "small")); e.appendChild(part(k, "b")); e.appendChild(part(q[2] || "", "small")); }
         else { e = el("span", "arn-lm"); e.appendChild(part(k, "span")); e.appendChild(part(q[1], "small")); }
         f.appendChild(e);
