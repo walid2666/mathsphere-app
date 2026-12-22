@@ -6,7 +6,7 @@
   var W = "[\\u0621-\\u0652\\u0370-\\u03FF\\u200f\\u00a0°′″₀-₉⁰¹²³⁴-⁹⁻ⁿ0-9.\uE000-\uEFFF]", G = "\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)", U = "(?:[√∛]?" + G + "|\\|[^|]*\\||[√∛]?" + W + ")+",
     FR = new RegExp("(" + U + ")\\s*\\/\\s*(" + U + ")"), RT = new RegExp("([√∛])(" + G + "|[0-9]+(?:\\.[0-9]+)?|\\u200f?[\\u0621-\\u064A\\u0370-\\u03FF][ـ\\u200f]*[²³]?)"),
     TRIG = /جتا|ظتا|قتا/g, WORD = /[\u0621-\u064A]{3,}/;
-  var UL = U.split("[\\u0621").join("[A-Za-z\\u0621"), LTR = false,
+  var UL = U.split("[\\u0621").join("[A-Za-z⁺ˣᵗ\\u0621"), LTR = false,
     FRL = new RegExp("(" + UL + ")\\s*\\/\\s*(" + UL + ")"), RTL = new RegExp("([√∛])(" + G + "|[0-9]+(?:\\.[0-9]+)?|[A-Za-z\\u0370-\\u03FF][²³]?)"), TRIGL = /sin|cos|tan|sec|csc|cot|log|lim/g, WORDL = /[A-Za-z]{3,}/, UNIT = /^\s*(?:k?m|cm|k?g|N|L)\s*$/;
   // marks written with braces become one private character while fractions are being built, then real elements
   var TK = /(\^|_|lim|نهــا|Σ|∫)\{([^{}]*)\}(?:\{([^{}]*)\})?/g, reg = [], IN = 0;
@@ -40,7 +40,7 @@
       var r = s.slice(i), f = (LTR ? FRL : FR).exec(r), q = (LTR ? RTL : RT).exec(r), T = LTR ? TRIGL : TRIG, O = LTR ? WORDL : WORD;
       if (f && (/^كم$/.test(f[1].trim()) || !IN && UNIT.test(f[1]) || O.test(f[1].replace(T, "").replace(/\([^]*\)/g, "")) || O.test(f[2].replace(T, "").replace(/\([^]*\)/g, "")))) { if (q && q.index < f.index + f[0].length) f = null; else { out.appendChild(document.createTextNode(r.slice(0, f.index + f[0].length))); i += f.index + f[0].length; continue; } }
       if (f && (!q || f.index <= q.index)) {
-        var h = neg(r.slice(0, f.index), out);
+        var sp = LTR && /^\u00a0+/.exec(f[1]), h = neg(r.slice(0, f.index) + (sp ? sp[0] : ""), out);
         var d = clean(f[2]), b = el("span", LTR ? "arn-fr arn-l" : "arn-fr"), n = el("span"), k = el("span"); build(strip(f[1]), n); build(strip(d), k); b.appendChild(n); b.appendChild(k); h.appendChild(b); i += f.index + f[0].length - (f[2].length - d.length);
       } else if (q) {
         var j = neg(r.slice(0, q.index), out);
