@@ -152,7 +152,7 @@
     sec(e, o, sys, host, tx) {
       if (!e || !e.id || !o.h) return; const g = (/^(sa|kw|ae|qa)-/.test(e.id) ? '' : sys === 'gov' ? 'eg-' : '?') + e.id.replace(/-t\d.*$/, ''); if (!(window.MWK_ACTS_IDX || {})[g]) return;
       const en = tx({ ar: 'ar', en: 'en' }) !== 'ar', t = v => v == null ? '' : typeof v === 'object' ? (en ? v.en : v.ar) || v.en || '' : String(v), slot = el('div', 'la-slot'); host.appendChild(slot);
-      load('lessons/acts/' + g + '.js').then(() => { const M = (HAS[g] || {})[e.id] || {}, Z = e.sections || []; let L = M[o.h.en] || []; if (o === Z[0]) for (const h in M) if (!Z.some(q => q.h && q.h.en === h)) L = L.concat(M[h]); /* a renamed heading does not lose its drawing */ const put = () => L.forEach(z => { const w = act(z, t, e.arn); w && slot.appendChild(w); }); return L.some(z => z.t === 'lab') ? load('acts-labs.js').then(put) : put(); });
+      load('lessons/acts/' + g + '.js').then(() => { const M = (HAS[g] || {})[e.id] || {}, Z = e.sections || []; let L = M[o.h.en] || []; if (o === Z[0]) for (const h in M) if (!Z.some(q => q.h && q.h.en === h)) L = L.concat(M[h]); /* a renamed heading does not lose its drawing */ const put = () => L.forEach(z => { const w = act(z, t, e.arn || z.n); w && slot.appendChild(w); }); return L.some(z => z.t === 'lab') ? load('acts-labs.js').then(put) : put(); });
     }
   };
 })();
