@@ -1924,7 +1924,7 @@ body[data-season=xmas] .mw-screen.stu,body[data-season=xmas] .mw-screen.kid{isol
 .ls-fig{margin:10px 0;padding:8px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--a-line);direction:ltr}
 .ls-fig svg{display:block;width:100%;max-width:420px;margin:0 auto;height:auto}
 .ls-fig figcaption{text-align:center;font-size:13px;line-height:1.6;color:var(--a-mut);padding-top:4px}
-.ls-fig line,.ls-fig polyline,.ls-fig circle.cv{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ls-fig line,.ls-fig polyline,.ls-fig circle.cv,.ls-fig circle.cv2,.ls-fig circle.gr,.ls-fig circle.ax,.ls-fig circle.ln,.ls-fig circle.ln2,.ls-fig circle.ln3,.ls-fig circle.ds{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .ls-fig .ax{stroke:var(--a-ink,#e6edf3);stroke-width:1.4;opacity:.75}.ls-fig .gr{stroke:var(--a-ink,#e6edf3);stroke-width:.6;opacity:.18}
 .ls-fig .ln,.ls-fig .cv{stroke:var(--mw-acc,#d9b46a);stroke-width:2.4}.ls-fig .ln2,.ls-fig .cv2{stroke:#5fb7a5;stroke-width:2.4}.ls-fig .ln3{stroke:#d9776a;stroke-width:3}
 .ls-fig .ds{stroke:#5fb7a5;stroke-width:1.6;stroke-dasharray:5 4}.ls-fig .tk{stroke:var(--a-ink,#e6edf3);stroke-width:1.5;fill:none;opacity:.85}
