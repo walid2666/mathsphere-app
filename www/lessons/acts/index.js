@@ -1,1 +1,1 @@
-window.MWK_ACTS_IDX={"eg-prep1":1,"eg-prep2":1,"eg-prep3":1,"eg-sec1":1,"eg-sec2-applied":1,"eg-sec2-bac":1,"eg-sec2":1,"eg-sec3-applied":1,"eg-sec3-pure":1,"eg-sec3-stat":1};
+window.MWK_ACTS_IDX={"eg-kg1":1,"eg-kg2":1,"eg-p1":1,"eg-p2":1,"eg-p3":1,"eg-p4":1,"eg-p5":1,"eg-p6":1,"eg-prep1":1,"eg-prep2":1,"eg-prep3":1,"eg-sec1":1,"eg-sec2-applied":1,"eg-sec2-bac":1,"eg-sec2":1,"eg-sec3-applied":1,"eg-sec3-pure":1,"eg-sec3-stat":1};
