@@ -89,7 +89,7 @@
   // real photo avatar: centre-cropped square, 256px JPEG, kept on this device only (mwk.photo.<pid>)
   const photoOf = p => { try { return p && p.id && localStorage.getItem('mwk.photo.' + p.id) || ''; } catch (e) { return ''; } };
   const pickPhoto = (p, cam, done) => {
-    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if (cam) inp.setAttribute('capture', 'user');
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if (cam && window.MWCam !== false) inp.setAttribute('capture', 'user');
     inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const url = URL.createObjectURL(f), im = new Image();
       im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight, s = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
         g.drawImage(im, (w - s) / 2, (h - s) * 0.3, s, s, 0, 0, 256, 256); URL.revokeObjectURL(url);
