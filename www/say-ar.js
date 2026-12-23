@@ -176,6 +176,8 @@
   }
   const ORD = ['', 'أولًا', 'ثانيًا', 'ثالثًا', 'رابعًا', 'خامسًا', 'سادسًا', 'سابعًا', 'ثامنًا', 'تاسعًا', 'عاشرًا'];
   function ar(text) {
+    // Saudi and Kuwait lessons print ٣٢١ digits and the decimal mark ٫ : read them like 321 and the point
+    if (typeof text === 'string' && /[\u0660-\u0669]/.test(text)) text = text.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).replace(/\u066b/g, '.').replace(/\u066a/g, '%');
     return String(text == null ? '' : text).split(/\n+/).map(l => {
       // marks drawn by arn.js: limits, sums, raised and lowered text, ءص/ءس
       if (/[{ء]/.test(l)) l = l.replace(/نهــا\{([^{}←]*)←([^{}]*)\}/g, ' نهاية المقدار عندما تقترب $1 من $2 ، ').replace(/Σ[\u200f]*\{([^{}]*)\}\{([^{}=]*)=([^{}]*)\}/g, ' المجموع من $2 = $3 إلى $1 للمقدار ').replace(/_\{([^{}]*)\}/g, ' $1 ').replace(/(^|[^\u0621-\u064A])ء([سصعنىف])(?![\u0621-\u064A])/g, '$1د $2');
