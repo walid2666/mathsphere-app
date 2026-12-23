@@ -202,18 +202,60 @@
   window.MWNt = function (v) { on = !!v; watch(); };
   // The step-by-step solver opened from such a lesson: its result is rewritten before it is drawn (the screen writes glyph by glyph,
   // so the text cannot be changed afterwards). Only the Arabic solution; the typed question and the history stay as typed.
-  var next = false, sol = false, memo = new WeakMap(), FN = { sin: "جا", cos: "جتا", tan: "ظا", sqrt: "√", or: "أو", and: "و" };
+  var next = false, sol = false, pend = false, memo = new WeakMap(), FN = { sin: "جا", cos: "جتا", tan: "ظا", sqrt: "√", or: "أو", and: "و" };
   function tr(s) {
     if (typeof s !== "string" || !/[0-9A-Za-z%→⇒]/.test(s)) return s;
     return dig(s.replace(/[A-Za-z]+/g, function (w) { return FN[w] || (/^[a-z]{1,2}$/.test(w) ? w.split("").map(function (c) { return LO[c] || c; }).join("\u00a0") : w); }))
       .replace(/→/g, "\uE102").replace(/←/g, "→").replace(/\uE102/g, "←").replace(/⇒/g, "⇐").replace(/⟶/g, "⟵").replace(/⟹/g, "⟸").replace(/\s?,(\s|$)/g, " ،$1").replace(/([\u0660-\u0669]) (?=[\u0660-\u0669]+\/[\u0660-\u0669])/g, "$1\u00a0");
   }
+  // Small raised and lowered digits: Unicode has no Arabic-Indic superscripts, so after the screen is built each one is swapped,
+  // glyph for glyph, for the Arabic digit in a small raised or lowered span. Nothing else in the drawing is touched.
+  var SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹", SUB = "₀₁₂₃₄₅₆₇₈₉", SRE = /[⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉⁻⁺]/, cur = false;
+  function small(ch) {
+    var i = SUP.indexOf(ch), k = "nt-sup";
+    if (i < 0) { i = SUB.indexOf(ch); k = "nt-sub"; }
+    if (i < 0) { if (ch === "⁻") return ["−", "nt-sup"]; if (ch === "⁺") return ["+", "nt-sup"]; return null; }
+    return [String.fromCharCode(0x660 + i), k];
+  }
+  function sups(root) {
+    if (!root) return;
+    var w = document.createTreeWalker(root, 4, null), n, L = [];
+    while ((n = w.nextNode())) if (SRE.test(n.nodeValue)) L.push(n);
+    L.forEach(function (t) {
+      var p = t.parentNode, v = t.nodeValue, one;
+      if (!p || p.closest("canvas, button, textarea, input")) return;
+      if (p.classList && p.classList.contains("hc") && v.length === 1 && (one = small(v))) { t.nodeValue = one[0]; p.classList.add(one[1]); return; }
+      var f = document.createDocumentFragment(), buf = "";
+      v.split("").forEach(function (ch) {
+        var o = small(ch);
+        if (!o) { buf += ch; return; }
+        if (buf) { f.appendChild(document.createTextNode(buf)); buf = ""; }
+        var sp = document.createElement("span"); sp.className = o[1]; sp.textContent = o[0]; f.appendChild(sp);
+      });
+      if (buf) f.appendChild(document.createTextNode(buf));
+      p.replaceChild(f, t);
+    });
+  }
+  // Numbers on the graph axes: the canvas text call is wrapped for this one drawing; a minus goes to the right of its number.
+  window.MWNt.ctx = function (u) {
+    if (!cur || !u || u._nt) return; u._nt = 1;
+    var ft = u.fillText;
+    u.fillText = function (t, x, y, m) {
+      t = String(t); if (/^-?[0-9.]+$/.test(t)) t = dig(t.replace(/^-/, "")) + (t[0] === "-" ? "−" : "");
+      return m === undefined ? ft.call(u, t, x, y) : ft.call(u, t, x, y, m);
+    };
+  };
   window.MWNt.step = function () { next = on; };
+  // Copy, share and file export use the same rewritten result, without changing what is on the screen.
+  window.MWNt.exp = function (e, lang) { var c = cur, r = window.MWNt.sol(e, lang); cur = c; return r; };
   window.MWNt.solver = function () { sol = next; next = false; };
   window.MWNt.sol = function (e, lang) {
+    cur = false;
     if (!sol || lang !== "ar" || !e || e.error || e.kind === "error" || e.multi || e.photo || !Array.isArray(e.steps)) return e;
+    cur = true; if (!pend) { pend = true; setTimeout(function () { pend = false; if (cur && window.Solver) sups(window.Solver.out); }, 0); }
     if (e._nt) return e; var h = memo.get(e); if (h) return h;
     var c = Object.assign({}, e); c.answer = tr(String(e.answer)).replace(/(\S) {3}(?=\S)/g, "$1 ،  "); c.steps = e.steps.map(function (x) { var y = Object.assign({}, x); if (x.t) y.t = tr(x.t); if (x.m) y.m = tr(x.m); return y; });
+    if (e.graph && Array.isArray(e.graph.fns)) c.graph = Object.assign({}, e.graph, { fns: e.graph.fns.map(function (f) { return Object.assign({}, f, { label: tr(f.label) }); }) });
     c._nt = 1; memo.set(e, c); return c;
   };
 })();
