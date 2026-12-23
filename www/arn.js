@@ -171,3 +171,33 @@
     return null;
   };
 })();
+
+// Book digits at run time (MWNt): Saudi and Kuwait primary and intermediate books print ٣٢١ digits and Arabic letters.
+// Their lesson and exam text is stored that way; this covers what the app draws itself while such a lesson or exam is open:
+// question numbers, marks and the labs inside the lesson. The step-by-step solver screen draws handwriting and is left alone. One observer, only while needed.
+(function () {
+  var on = false, obs = null;
+  var LO = { x: "س", y: "ص", z: "ع", a: "أ", b: "ب", c: "جـ", d: "د", k: "ك", m: "م", n: "ن", t: "ت", h: "ع", w: "ض", l: "ل", r: "نق", s: "ش", p: "ق", q: "ط", u: "ث", v: "ذ", e: "هـ", f: "د", g: "هـ" };
+  function dig(s) { return s.replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }).replace(/([٠-٩])\.(?=[٠-٩])/g, "$1٫").replace(/%/g, "٪"); }
+  function let1(s) { return s.replace(/[A-Za-z]+/g, function (w) { return /^[a-z]{1,2}$/.test(w) ? w.split("").map(function (c) { return LO[c] || c; }).join("\u00a0") : w; }); }
+  function live(p) {
+    if (!on) return 0;
+    var a = p.closest("#screen-adv"); if (!a || !a.querySelector(".ls-arn, .ls-sec")) return 0;
+    return 2;
+  }
+  function fix(n) {
+    var p = n.parentElement, s = n.data; if (!p || !/[0-9%]|[a-z]/.test(s) || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/.test(p.tagName) || p.isContentEditable) return;
+    var k = live(p); if (!k || /[A-Za-z]{3,}/.test(s)) return;
+    var t = dig(k === 2 && !/[A-Za-z]{3,}/.test(s) && !p.closest("button") ? let1(s) : s);
+    if (t !== s) n.data = t;
+  }
+  function scan(r) { var w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT), l = [], n; while ((n = w.nextNode())) l.push(n); l.forEach(fix); }
+  function watch() {
+    if (!on) { if (obs) obs.disconnect(); return; }
+    if (!obs) obs = new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === "characterData") fix(m.target); else m.addedNodes.forEach(function (x) { if (x.nodeType === 3) fix(x); else if (x.nodeType === 1) scan(x); }); }); });
+    obs.disconnect();
+    obs.observe(document.body, { subtree: true, childList: true, characterData: true });
+    setTimeout(function () { document.querySelectorAll("#screen-adv").forEach(scan); }, 0);
+  }
+  window.MWNt = function (v) { on = !!v; watch(); };
+})();
