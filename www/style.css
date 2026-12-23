@@ -2036,3 +2036,5 @@ body[data-theme=light] .sv-lsw{background:#fff;border-color:#dfe5ee}
 body[data-theme=light] .kl-crumb,body[data-theme=light] .kl-ov summary b,body[data-theme=light] .kl-ov summary{color:#6b4700}
 body[data-theme=light] .bd-tool.on{color:#134a94}
 body[data-theme=light] .sv-kb{color:#134a94;opacity:1}
+
+.arn-br{text-decoration:overline;text-decoration-thickness:1.2px;text-decoration-skip-ink:none}

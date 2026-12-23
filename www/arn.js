@@ -71,6 +71,19 @@
   };
   window.MWMat = function (root) {
     var tx = root.textContent, w, l = [], n;
+    // a bar over digits or a letter (recurring decimals, the mean): drawn as a line, because the combining mark comes from another font
+    if (/[\u0304\u0305]/.test(tx)) {
+      w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while ((n = w.nextNode())) if (/[\u0304\u0305]/.test(n.data) && !n.parentElement.closest("svg")) l.push(n);
+      l.forEach(function (x) {
+        var f = document.createDocumentFragment();
+        x.data.split(/((?:[0-9A-Za-z][\u0304\u0305])+)/).forEach(function (t, i) {
+          if (i % 2) { var v = el("span", "arn-br"); v.textContent = t.replace(/[\u0304\u0305]/g, ""); f.appendChild(v); } else if (t) f.appendChild(document.createTextNode(t));
+        });
+        x.replaceWith(f);
+      });
+      l = [];
+    }
     if (tx.indexOf("\u20D7") >= 0) {
       w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       while ((n = w.nextNode())) if (n.data.indexOf("\u20D7") >= 0 && !n.parentElement.closest("svg")) l.push(n);
