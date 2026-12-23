@@ -2044,3 +2044,5 @@ body[data-theme=light] .sv-kb{color:#134a94;opacity:1}
 .nt-ar .paper.ruqaa .hl.m, .nt-ar .paper.ruqaa .qm { font-family: Ruqaa, Caveat, serif; font-size: 25px; }
 .nt-ar .paper .hl.ans { font-family: HandAr, Caveat, cursive; font-size: 25px; }
 .nt-ar .paper .hl.m.write { animation-name: penR; }
+.nt-sup, .paper .hc.nt-sup { font-size: .62em; vertical-align: .55em; }
+.nt-sub, .paper .hc.nt-sub { font-size: .62em; vertical-align: -.3em; }
