@@ -2038,3 +2038,9 @@ body[data-theme=light] .bd-tool.on{color:#134a94}
 body[data-theme=light] .sv-kb{color:#134a94;opacity:1}
 
 .arn-br{text-decoration:overline;text-decoration-thickness:1.2px;text-decoration-skip-ink:none}
+/* solver opened from a Saudi or Kuwait lesson in book notation: printed lines read right to left */
+.nt-ar .sv-m { direction: rtl; text-align: right; unicode-bidi: plaintext; }
+.nt-ar .paper .hl.m, .nt-ar .paper .qm { font-family: HandAr, Caveat, cursive; font-size: 22px; font-weight: 400; }
+.nt-ar .paper.ruqaa .hl.m, .nt-ar .paper.ruqaa .qm { font-family: Ruqaa, Caveat, serif; font-size: 25px; }
+.nt-ar .paper .hl.ans { font-family: HandAr, Caveat, cursive; font-size: 25px; }
+.nt-ar .paper .hl.m.write { animation-name: penR; }

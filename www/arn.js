@@ -200,4 +200,20 @@
     setTimeout(function () { document.querySelectorAll("#screen-adv").forEach(scan); }, 0);
   }
   window.MWNt = function (v) { on = !!v; watch(); };
+  // The step-by-step solver opened from such a lesson: its result is rewritten before it is drawn (the screen writes glyph by glyph,
+  // so the text cannot be changed afterwards). Only the Arabic solution; the typed question and the history stay as typed.
+  var next = false, sol = false, memo = new WeakMap(), FN = { sin: "جا", cos: "جتا", tan: "ظا", sqrt: "√", or: "أو", and: "و" };
+  function tr(s) {
+    if (typeof s !== "string" || !/[0-9A-Za-z%→⇒]/.test(s)) return s;
+    return dig(s.replace(/[A-Za-z]+/g, function (w) { return FN[w] || (/^[a-z]{1,2}$/.test(w) ? w.split("").map(function (c) { return LO[c] || c; }).join("\u00a0") : w); }))
+      .replace(/→/g, "\uE102").replace(/←/g, "→").replace(/\uE102/g, "←").replace(/⇒/g, "⇐").replace(/⟶/g, "⟵").replace(/⟹/g, "⟸").replace(/\s?,(\s|$)/g, " ،$1").replace(/([\u0660-\u0669]) (?=[\u0660-\u0669]+\/[\u0660-\u0669])/g, "$1\u00a0");
+  }
+  window.MWNt.step = function () { next = on; };
+  window.MWNt.solver = function () { sol = next; next = false; };
+  window.MWNt.sol = function (e, lang) {
+    if (!sol || lang !== "ar" || !e || e.error || e.kind === "error" || e.multi || e.photo || !Array.isArray(e.steps)) return e;
+    if (e._nt) return e; var h = memo.get(e); if (h) return h;
+    var c = Object.assign({}, e); c.answer = tr(String(e.answer)).replace(/(\S) {3}(?=\S)/g, "$1 ،  "); c.steps = e.steps.map(function (x) { var y = Object.assign({}, x); if (x.t) y.t = tr(x.t); if (x.m) y.m = tr(x.m); return y; });
+    c._nt = 1; memo.set(e, c); return c;
+  };
 })();
