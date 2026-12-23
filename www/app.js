@@ -299,7 +299,7 @@
       btn.textContent = '▶  ' + L.simGo;
       this.simArgs = [op, a, b];
     },
-    openSolver(prefill) { this.show('solver'); Solver.open(prefill); },
+    openSolver(prefill) { window.MWNt && window.MWNt.solver(); this.show('solver'); Solver.open(prefill); },
     hideSim() { $('sim-btn').classList.add('hidden'); },
 
     // ---------------- farm
