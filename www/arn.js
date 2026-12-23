@@ -3,8 +3,8 @@
 // MWPlain(text) gives the same marks as plain text (export files, voice).
 // MWArn (Arabic secondary lessons) draws stacked fractions and right-to-left roots, as printed in the ministry books.
 (function () {
-  var W = "[\\u0621-\\u0652\\u0370-\\u03FF\\u200f\\u00a0°′″₀-₉⁰¹²³⁴-⁹⁻ⁿ0-9.\uE000-\uEFFF]", G = "\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)", U = "(?:[√∛]?" + G + "|\\|[^|]*\\||[√∛]?" + W + ")+",
-    FR = new RegExp("(" + U + ")\\s*\\/\\s*(" + U + ")"), RT = new RegExp("([√∛])(" + G + "|[0-9]+(?:\\.[0-9]+)?|\\u200f?[\\u0621-\\u064A\\u0370-\\u03FF][ـ\\u200f]*[²³]?)"),
+  var W = "[\\u0621-\\u0652\\u0370-\\u03FF\\u200f\\u00a0°′″₀-₉⁰¹²³⁴-⁹⁻ⁿ0-9\\u0660-\\u0669\\u066b.\uE000-\uEFFF]", G = "\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)", U = "(?:[√∛]?" + G + "|\\|[^|]*\\||[√∛]?" + W + ")+",
+    FR = new RegExp("(" + U + ")\\s*\\/\\s*(" + U + ")"), RT = new RegExp("([√∛])(" + G + "|[0-9\\u0660-\\u0669]+(?:[.\\u066b][0-9\\u0660-\\u0669]+)?|\\u200f?[\\u0621-\\u064A\\u0370-\\u03FF][ـ\\u200f]*[²³]?)"),
     TRIG = /جتا|ظتا|قتا/g, WORD = /[\u0621-\u064A]{3,}/;
   var UL = U.split("[\\u0621").join("[A-Za-z⁺ˣᵗ\\u0621"), LTR = false,
     FRL = new RegExp("(" + UL + ")\\s*\\/\\s*(" + UL + ")"), RTL = new RegExp("([√∛])(" + G + "|[0-9]+(?:\\.[0-9]+)?|[A-Za-z\\u0370-\\u03FF][²³]?)"), TRIGL = /sin|cos|tan|sec|csc|cot|log|lim/g, WORDL = /[A-Za-z]{3,}/, UNIT = /^\s*(?:k?m|cm|k?g|N|L)\s*$/;
