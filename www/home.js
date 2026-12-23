@@ -150,6 +150,8 @@
     const age = p.age || 8; return L.find(y => age >= y.lo && age < y.hi) || (age < L[0].lo ? L[0] : L[L.length - 1]);
   };
   const isLowYear = a => !!(a && (isEgSys(a.sys) ? EG_LOW.some(e => e[0] === a.eg) : a.ck));
+  // a KG/primary year: the tools whose questions are generated from upper-year topics are not offered (the year's lessons carry their own practice)
+  const hideLow = on => { const p = App.profile, a = p && advOf(p); return !!(on && on.tab && a && isLowYear(a) && (['practice', 'cards', 'duel', 'daily', 'exam'].includes(on.tab) || (on.tab === 'plan' && !isEgSys(a.sys)))); };
   const yName = y => { const n = y.name || {}; return T(n.ar, n.en, n.fr || n.en, n.es || n.en, n.pt || n.en); };
   const pickYear = (p, sys, y, auto) => {
     const a = advOf(p), g0 = a.grade != null ? a.grade : 0, nm = { ar: y.name.ar, en: y.name.en };
@@ -512,7 +514,7 @@
     }
     const schB = btn('mw-schchip' + (p.schoolName ? '' : ' empty'), '🏫 ' + (p.schoolName || T('اختر مدرستك', 'Choose your school', 'Choisis ton école', 'Elige tu colegio', 'Escolhe a tua escola')), () => { this.showProfile(); setTimeout(() => { const h = $('mw-school-sec'); if (h) h.scrollIntoView({ block: 'start' }); }, 60); }); body.appendChild(schB);
     const go = fn => () => { window.Sound && Sound.unlock(); fn(); };
-    const adv = (tab, after) => go(() => { App.homeReturn = true; Adv.open(tab); if (after) after(); });
+    const adv = (tab, after) => { const f = go(() => { App.homeReturn = true; Adv.open(tab); if (after) after(); }); f.tab = tab; return f; };
     const solver = (photo) => go(() => { App.solverReturn = 'home'; App.openSolver(''); if (photo && window.Solver) Solver.pickPhoto(); });
     { // the star of the app (Walid): photograph any problem → step-by-step solution
       const snap = btn('mw-snap', '', solver(true)); const ic = el('span', 'mw-snap-ic'); ic.appendChild(icon('camera'));
@@ -566,7 +568,7 @@
         [['📲', T('تقرير ولي الأمر', 'Parent report', 'Rapport parent', 'Informe padres', 'Relatório pais'), () => { App.homeReturn = true; Adv.open('me'); setTimeout(() => Adv.sendParent(), 60); }, 'report'],
          ['📕', T('بنك أخطائي', 'Mistakes bank', 'Mes erreurs', 'Mis errores', 'Os meus erros'), adv('mist'), 'mist'],
          ['🗓', T('خطة المذاكرة', 'Study plan', 'Plan', 'Plan', 'Plano'), adv('plan'), 'plan'],
-         ['⚔️', T('المبارزة', 'Duel', 'Duel', 'Duelo', 'Duelo'), adv('duel'), 'duel']].forEach(([ic, t, on, k]) => { const b = btn('mw-qb', '', go(() => { MWNew.seen(k); on(); })); b.append(el('span', '', ic), el('b', '', t), MWNew.badge(k)); qs.appendChild(b); });
+         ['⚔️', T('المبارزة', 'Duel', 'Duel', 'Duelo', 'Duelo'), adv('duel'), 'duel']].filter(x => !hideLow(x[2])).forEach(([ic, t, on, k]) => { const b = btn('mw-qb', '', go(() => { MWNew.seen(k); on(); })); b.append(el('span', '', ic), el('b', '', t), MWNew.badge(k)); qs.appendChild(b); });
         body.appendChild(qs);
       }
       { // weekly reminder: the report goes to the parent's WhatsApp once a week
@@ -711,7 +713,7 @@
   function greet() { const h = new Date().getHours(); return h < 12 ? T('صباح الخير', 'Good morning', 'Bonjour', 'Buenos días', 'Bom dia') : h < 18 ? T('أهلًا بك', 'Hello', 'Salut', 'Hola', 'Olá') : T('مساء الخير', 'Good evening', 'Bonsoir', 'Buenas noches', 'Boa noite'); }
   function tiles(host, list) {
     const g = el('div', 'mw-tiles' + (list[0] && list[0][5] ? ' big' : ''));
-    list.forEach(([ic, t, sub, on, tone, big, k]) => { const b = btn('mw-tile t-' + tone, '', e => { if (k) MWNew.seen(k); on(e); }); b.append(icon(ic, 'mw-tile-ic'), el('b', '', t), el('small', '', sub), MWNew.badge(k)); g.appendChild(b); });
+    list.filter(x => !hideLow(x[3])).forEach(([ic, t, sub, on, tone, big, k]) => { const b = btn('mw-tile t-' + tone, '', e => { if (k) MWNew.seen(k); on(e); }); b.append(icon(ic, 'mw-tile-ic'), el('b', '', t), el('small', '', sub), MWNew.badge(k)); g.appendChild(b); });
     host.appendChild(g);
   }
 
@@ -842,7 +844,7 @@
     const top = el('div', 'mw-prof-top'); top.appendChild(avatar(p, 'xl')); top.append(el('h2', '', nameOf(p, i)), el('small', '', [roleLabel(p), yrs(p.age)].join(' · '))); body.appendChild(top);
     body.appendChild(btn('mw-btn', '✎ ' + T('تعديل كل البيانات', 'Edit all details', 'Modifier toutes les infos', 'Editar todos los datos', 'Editar todos os dados'), () => this.openForm(p, 'profile')));
     if (stu && window.Adv) { // shortcuts (Walid 2026-12-16: he looked for the new features here)
-      const goA = (tab, after) => () => { App.homeReturn = true; Adv.open(tab); if (after) setTimeout(after, 60); };
+      const goA = (tab, after) => { const f = () => { App.homeReturn = true; Adv.open(tab); if (after) setTimeout(after, 60); }; f.tab = tab; return f; };
       body.appendChild(el('h3', 'mw-h', T('أدواتي', 'My tools', 'Mes outils', 'Mis herramientas', 'As minhas ferramentas')));
       const qs = el('div', 'mw-quick six');
       [['🧰', T('الأدوات', 'Tools', 'Outils', 'Herramientas', 'Ferramentas'), () => window.MWTools && MWTools.open()],
@@ -851,7 +853,7 @@
        ['📕', T('بنك أخطائي', 'Mistakes bank', 'Mes erreurs', 'Mis errores', 'Os meus erros'), goA('mist')],
        ['🗓', T('خطة المذاكرة', 'Study plan', 'Plan', 'Plan', 'Plano'), goA('plan')],
        ['⚔️', T('المبارزة', 'Duel', 'Duel', 'Duelo', 'Duelo'), goA('duel')],
-       ['🔥', T('تحدي اليوم', "Today's challenge", 'Défi du jour', 'Reto de hoy', 'Desafio de hoje'), goA('daily')]].forEach(([ic, t, on, k]) => { const b = btn('mw-qb', '', () => { if (k) MWNew.seen(k); on(); }); b.append(el('span', '', ic), el('b', '', t), MWNew.badge(k)); qs.appendChild(b); });
+       ['🔥', T('تحدي اليوم', "Today's challenge", 'Défi du jour', 'Reto de hoy', 'Desafio de hoje'), goA('daily')]].filter(x => !hideLow(x[2])).forEach(([ic, t, on, k]) => { const b = btn('mw-qb', '', () => { if (k) MWNew.seen(k); on(); }); b.append(el('span', '', ic), el('b', '', t), MWNew.badge(k)); qs.appendChild(b); });
       body.appendChild(qs);
     }
     // avatar & colour
