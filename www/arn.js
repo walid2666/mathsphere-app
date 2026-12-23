@@ -251,10 +251,12 @@
   window.MWNt.solver = function () { sol = next; next = false; };
   window.MWNt.sol = function (e, lang) {
     cur = false;
-    if (!sol || lang !== "ar" || !e || e.error || e.kind === "error" || e.multi || e.photo || !Array.isArray(e.steps)) return e;
+    if (!sol || lang !== "ar" || !e || e.error || e.kind === "error") return e;
+    if (Array.isArray(e.multi)) { var mh = memo.get(e); if (!mh) { mh = Object.assign({}, e, { multi: e.multi.map(function (x) { return window.MWNt.sol(x, lang); }) }); memo.set(e, mh); } return mh; }
+    if (!Array.isArray(e.steps)) return e;
     cur = true; if (!pend) { pend = true; setTimeout(function () { pend = false; if (cur && window.Solver) sups(window.Solver.out); }, 0); }
     if (e._nt) return e; var h = memo.get(e); if (h) return h;
-    var c = Object.assign({}, e); c.answer = tr(String(e.answer)).replace(/(\S) {3}(?=\S)/g, "$1 ،  "); c.steps = e.steps.map(function (x) { var y = Object.assign({}, x); if (x.t) y.t = tr(x.t); if (x.m) y.m = tr(x.m); return y; });
+    var c = Object.assign({}, e); ["problem", "given", "required", "construction"].forEach(function (k) { if (typeof e[k] === "string") c[k] = tr(e[k]); }); if (e.photo && typeof e.label === "string") c.label = dig(e.label); c.answer = tr(String(e.answer == null ? "" : e.answer)).replace(/(\S) {3}(?=\S)/g, "$1 ،  "); c.steps = e.steps.map(function (x) { var y = Object.assign({}, x); if (x.t) y.t = tr(x.t); if (x.m) y.m = tr(x.m); return y; });
     if (e.graph && Array.isArray(e.graph.fns)) c.graph = Object.assign({}, e.graph, { fns: e.graph.fns.map(function (f) { return Object.assign({}, f, { label: tr(f.label) }); }) });
     c._nt = 1; memo.set(e, c); return c;
   };
