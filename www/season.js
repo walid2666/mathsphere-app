@@ -44,7 +44,7 @@
   }
   // remote switch: our server's /data/season.json (only when the app has a backend address); silent when offline
   function refresh() {
-    let base = window.MWK_API || ''; try { if (!base && window.AndroidApp && AndroidApp.apiBase) base = AndroidApp.apiBase(); } catch (e) {}
+    let base = window.MWK_API || ''; // the address built into the APK is ignored until a real server exists
     if (!base || !window.fetch) return;
     const ctl = window.AbortController ? new AbortController() : null; if (ctl) setTimeout(() => ctl.abort(), 5000);
     fetch(String(base).replace(/\/$/, '') + '/data/season.json', { cache: 'no-store', signal: ctl && ctl.signal })
