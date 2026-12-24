@@ -11,17 +11,17 @@ var tb=0,tg=0;addEventListener("deviceorientation",function(e){if(Math.abs((e.be
 setInterval(function(){var d=b();if(!idle&&performance.now()-act>15000&&d){idle=true;d.classList.add("mw-idle")}},2000);
 window.requestAnimationFrame=function(f){var id=++seq;var h=function(t){var q=t-Math.max(act,window.MWAct||0),step=q<1500?0:q<20000?30:48;if(step&&t!==gate&&t-gate<step){M.set(id,R(h));return}gate=t;M.delete(id);f(t)};M.set(id,R(h));return id};
 window.cancelAnimationFrame=function(id){var r=M.get(id);if(r!=null){C(r);M.delete(id)}else C(id)};
-var ov=1function(){var d=b();if(!d)return;var on=false,k=d.children;for(var i=0;i<k.length;i++){var c=k[i];if(typeof c.className==="string"&&/-ov\b/.test(c.className)&&c.style.display!=="none"){on=true;break}}d.classList.toggle("mw-ovl",on)};
+var ov=function(){var d=b();if(!d)return;var on=false,k=d.children;for(var i=0;i<k.length;i++){var c=k[i];if(typeof c.className==="string"&&/-ov\b/.test(c.className)&&c.style.display!=="none"){on=true;break}}d.classList.toggle("mw-ovl",on)};
 var st=function(){ov();new MutationObserver(ov).observe(document.body,{childList:true})};if(document.body)st();else document.addEventListener("DOMContentLoaded",st)}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07090d">
 <title>MathSphere: Solve Anything</title>
-<link rel="stylesheet" href="style.css?v=1343">
-<link rel="stylesheet" href="guide.css?v=1343">
-<link rel="stylesheet" href="terms.css?v=1343">
+<link rel="stylesheet" href="style.css?v=344">
+<link rel="stylesheet" href="guide.css?v=344">
+<link rel="stylesheet" href="terms.css?v=344">
 </head>
 <body>
-<script src="webview.js?v=1343"></script>
+<script src="webview.js?v=344"></script>
 <div id="mw-boot" style="position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 40%,#141922,#07090d 70%);display:flex;align-items:flex-end;justify-content:center;padding-bottom:22vh;box-sizing:border-box;direction:ltr;font:300 40px/1 'Helvetica Neue',Arial,system-ui;letter-spacing:.06em;color:#f3eee4">Math<span style="color:#d9b46a;font-weight:700">Sphere</span></div>
 <div id="app">
 
@@ -118,30 +118,30 @@ var st=function(){ov();new MutationObserver(ov).observe(document.body,{childList
   <div class="toast hidden" id="toast"></div>
 </div>
 <script>/* the app versions before 1.9.207 (code 101) close when a page asks for a camera photo on Android 9 and older: open the gallery there */(function(){try{if(/Android [1-9](\.|;|\))/.test(navigator.userAgent)&&!(window.AndroidApp&&AndroidApp.versionCode&&AndroidApp.versionCode()>=101))window.MWCam=false}catch(e){}})();</script>
-<script src="i18n.js?v=1343"></script>
-<script src="audio.js?v=1343"></script>
-<script src="world3d.js?v=1343"></script>
-<script src="say-ar.js?v=1343"></script>
-<script src="solver.js?v=1343"></script>
-<script src="figs.js?v=1343"></script><script src="prx.js?v=1343"></script><script src="lessons/acts/index.js?v=1343"></script><script src="acts.js?v=1343"></script><script src="arn.js?v=1343"></script>
-<script src="svfix.js?v=1343"></script>
-<script src="svlook.js?v=1343"></script>
-<script src="svvoice.js?v=1343"></script>
-<script src="lsvoice.js?v=1343"></script>
-<script src="games-ls.js?v=1343"></script>
-<script src="games-chess.js?v=1343"></script>
-<script src="app.js?v=1343"></script>
-<script src="hero3d.js?v=1343"></script>
-<script src="sims.js?v=1343"></script><script src="sims-map.js?v=1343"></script>
-<script src="map.js?v=1343"></script>
-<script src="season.js?v=1343"></script>
-<script src="home.js?v=1343"></script>
-<script src="support.js?v=1343"></script>
-<script src="guide-text.js?v=1343"></script>
-<script src="guide.js?v=1343"></script>
-<script src="terms.js?v=1343"></script>
-<script src="a11y.js?v=1343"></script>
-<script src="report.js?v=1343"></script>
-<script src="upd.js?v=1343"></script>
+<script src="i18n.js?v=344"></script>
+<script src="audio.js?v=344"></script>
+<script src="world3d.js?v=344"></script>
+<script src="say-ar.js?v=344"></script>
+<script src="solver.js?v=344"></script>
+<script src="figs.js?v=344"></script><script src="prx.js?v=344"></script><script src="lessons/acts/index.js?v=344"></script><script src="acts.js?v=344"></script><script src="arn.js?v=344"></script>
+<script src="svfix.js?v=344"></script>
+<script src="svlook.js?v=344"></script>
+<script src="svvoice.js?v=344"></script>
+<script src="lsvoice.js?v=344"></script>
+<script src="games-ls.js?v=344"></script>
+<script src="games-chess.js?v=344"></script>
+<script src="app.js?v=344"></script>
+<script src="hero3d.js?v=344"></script>
+<script src="sims.js?v=344"></script><script src="sims-map.js?v=344"></script>
+<script src="map.js?v=344"></script>
+<script src="season.js?v=344"></script>
+<script src="home.js?v=344"></script>
+<script src="support.js?v=344"></script>
+<script src="guide-text.js?v=344"></script>
+<script src="guide.js?v=344"></script>
+<script src="terms.js?v=344"></script>
+<script src="a11y.js?v=344"></script>
+<script src="report.js?v=344"></script>
+<script src="upd.js?v=344"></script>
 </body>
 </html>
