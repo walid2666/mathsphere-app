@@ -128,11 +128,13 @@
   const C_OF = { sa: 'sa', kw: 'kw', ae: 'ae', qa: 'qa', ib: 'ib' };
   const isEgSys = s => ['gov', 'exp', 'azhar'].includes(s);
   const EG_LOW = [['kg1', 'رياض الأطفال: المستوى الأول', 'KG 1', 4], ['kg2', 'رياض الأطفال: المستوى الثاني', 'KG 2', 5], ['p1', 'الصف الأول الابتدائي', 'Primary 1', 6], ['p2', 'الصف الثاني الابتدائي', 'Primary 2', 7], ['p3', 'الصف الثالث الابتدائي', 'Primary 3', 8], ['p4', 'الصف الرابع الابتدائي', 'Primary 4', 9], ['p5', 'الصف الخامس الابتدائي', 'Primary 5', 10], ['p6', 'الصف السادس الابتدائي', 'Primary 6', 11]];
+  /* third secondary, literary section: the Statistics book is a year of its own (lessons and exams key sec3-stat) */
+  const EG_STAT = ["sec3-stat", "الصف الثالث الثانوي (الإحصاء: القسم الأدبي)", "Sec 3 (Statistics, literary section)"];
   const EG_ST = { kg: { ar: 'رياض الأطفال', en: 'Kindergarten' }, p: { ar: 'المرحلة الابتدائية', en: 'Primary stage' }, prep: { ar: 'المرحلة الإعدادية', en: 'Preparatory stage' }, sec: { ar: 'المرحلة الثانوية', en: 'Secondary stage' } };
   // null while the country's year index is still loading
   const yearList = sys => {
     const G = Adv.CURR.gradesOf(sys);
-    if (isEgSys(sys)) return EG_LOW.map(([k, ar, en, age]) => ({ key: k, name: { ar, en }, stage: EG_ST[k[0] === 'k' ? 'kg' : 'p'], lo: age, hi: age + 1 })).concat(G.map((g, i) => ({ grade: i, name: g, stage: EG_ST[i < 3 ? 'prep' : 'sec'], lo: 12 + i, hi: 13 + i })));
+    if (isEgSys(sys)) return EG_LOW.map(([k, ar, en, age]) => ({ key: k, name: { ar, en }, stage: EG_ST[k[0] === 'k' ? 'kg' : 'p'], lo: age, hi: age + 1 })).concat(G.map((g, i) => ({ grade: i, name: g, stage: EG_ST[i < 3 ? 'prep' : 'sec'], lo: 12 + i, hi: 13 + i })), [{ key: EG_STAT[0], g: 5, name: { ar: EG_STAT[1], en: EG_STAT[2] }, stage: EG_ST.sec, lo: 17, hi: 17 }]);
     const cc = C_OF[sys], I = cc && (window.MWK_LESSONS_C_INDEX || {})[cc];
     if (cc && !I) return null;
     if (!I) return G.map((g, i) => ({ grade: i, name: g, lo: 12 + i, hi: 13 + i }));
@@ -149,19 +151,19 @@
     if (a.yset && a.grade != null) return byG(a.grade);
     const age = p.age || 8; return L.find(y => age >= y.lo && age < y.hi) || (age < L[0].lo ? L[0] : L[L.length - 1]);
   };
-  const isLowYear = a => !!(a && (isEgSys(a.sys) ? EG_LOW.some(e => e[0] === a.eg) : a.ck));
+  const isLowYear = a => !!(a && (isEgSys(a.sys) ? a.eg === EG_STAT[0] || EG_LOW.some(e => e[0] === a.eg) : a.ck));
   // a KG/primary year: the tools whose questions are generated from upper-year topics are not offered (the year's lessons carry their own practice)
   const hideLow = on => { const p = App.profile, a = p && advOf(p); return !!(on && on.tab && a && isLowYear(a) && (['practice', 'cards', 'duel', 'daily', 'exam'].includes(on.tab) || (on.tab === 'plan' && !isEgSys(a.sys)))); };
   const yName = y => { const n = y.name || {}; return T(n.ar, n.en, n.fr || n.en, n.es || n.en, n.pt || n.en); };
   const pickYear = (p, sys, y, auto) => {
     const a = advOf(p), g0 = a.grade != null ? a.grade : 0, nm = { ar: y.name.ar, en: y.name.en };
-    if (y.key) setAdv(p, isEgSys(sys) ? { sys, grade: g0, eg: y.key, ck: null, ckn: nm } : { sys, grade: g0, ck: y.key, ckn: nm, eg: null });
-    else setAdv(p, Object.assign({ sys, grade: y.grade, ck: null, ckn: null }, auto ? {} : { yset: 1 }, EG_LOW.some(e => e[0] === a.eg) ? { eg: null } : {}));
+    if (y.key) setAdv(p, isEgSys(sys) ? { sys, grade: y.g != null ? y.g : g0, eg: y.key, ck: null, ckn: nm } : { sys, grade: g0, ck: y.key, ckn: nm, eg: null });
+    else setAdv(p, Object.assign({ sys, grade: y.grade, ck: null, ckn: null }, auto ? {} : { yset: 1 }, a.eg === EG_STAT[0] || EG_LOW.some(e => e[0] === a.eg) ? { eg: null } : {}));
   };
   // the name of the profile's own year, for the home cards
   const yearLabel = a => { try {
     if (!a.sys || !window.Adv || !Adv.CURR) return '';
-    const eg = isEgSys(a.sys) && EG_LOW.find(e => e[0] === a.eg); if (eg) return T(eg[1], eg[2], eg[2], eg[2], eg[2]);
+    const eg = isEgSys(a.sys) && EG_LOW.concat([EG_STAT]).find(e => e[0] === a.eg); if (eg) return T(eg[1], eg[2], eg[2], eg[2], eg[2]);
     if (a.ck && a.ckn && !isEgSys(a.sys)) return T(a.ckn.ar, a.ckn.en, a.ckn.en, a.ckn.en, a.ckn.en);
     const g = Adv.CURR.gradesOf(a.sys)[a.grade]; return g ? T(g.ar, g.en, g.fr, g.es, g.pt) : '';
   } catch (e) { return ''; } };
