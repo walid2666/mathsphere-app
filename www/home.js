@@ -379,42 +379,25 @@
       en.appendChild(btn('mw-btn mw-edit-exit', '✓ ' + T('الخروج من وضع الإدارة', 'Exit manage mode', 'Quitter le mode gestion', 'Salir del modo gestión', 'Sair do modo gestão'), () => { this.editing = false; this.renderProfiles(); }));
       wrap.appendChild(en);
     }
-    const kids = App.profiles.filter(p => !isStudent(p)), studs = App.profiles.filter(isStudent);
+    // one list for everybody, KG to secondary (Walid 2026-12-24: the separate kids panel had no use); a kid still opens the kids' home by age
     // students: a dark panel with a live gold solid
     const sp = el('section', 'mw-world stu');
     const art = el('div', 'mw-world-art'); sp.appendChild(art); if (ssn) { sp.classList.add('ms-snowy'); sp.appendChild(MWSeason.pine()); }
-    const sh = el('div', 'mw-world-h'); sh.append(el('small', '', T('إعدادي · ثانوي · IB', 'Secondary school · IB', 'Collège & lycée · IB', 'ESO y Bachillerato · IB', '3.º ciclo e secundário · IB')), el('h2', '', T('الطلاب', 'Students', 'Élèves', 'Estudiantes', 'Estudantes')), el('p', '', T('مناهج وامتحانات، وحل أي مسألة خطوة بخطوة', 'Syllabus, mock exams, any problem solved step by step', 'Programmes, examens blancs et n\'importe quel problème résolu étape par étape', 'Temarios, simulacros y cualquier problema resuelto paso a paso', 'Programas, exames simulados, qualquer problema resolvido passo a passo')));
+    const sh = el('div', 'mw-world-h'); sh.append(el('small', '', T('من رياض الأطفال إلى الثانوي · IB', 'Kindergarten to secondary · IB', 'De la maternelle au lycée · IB', 'De infantil a Bachillerato · IB', 'Do pré-escolar ao secundário · IB')), el('h2', '', T('الدارسون', 'Learners', 'Apprenants', 'Alumnos', 'Alunos')), el('p', '', T('كل واحد يفتح على سنته الدراسية مباشرةً', 'Everyone opens straight on their own school year', 'Chacun arrive directement sur son année scolaire', 'Cada uno entra directamente en su curso', 'Cada um entra diretamente no seu ano escolar')));
     sp.appendChild(sh);
     const list = el('div', 'mw-prows');
-    studs.forEach(p => {
+    App.profiles.forEach(p => {
       const i = App.profiles.indexOf(p), s = stats(p), sc = schoolOf(p), r = btn('mw-prow');
       r.appendChild(avatar(p));
-      const info = el('div', 'mw-prow-i'); info.append(el('b', '', nameOf(p, i)), el('small', '', [sc && sc.name, yrs(p.age)].filter(Boolean).join(' · ')));
+      const info = el('div', 'mw-prow-i'); info.append(el('b', '', nameOf(p, i)), el('small', '', isStudent(p) ? [sc && sc.name, yrs(p.age)].filter(Boolean).join(' · ') : (p.age > 10 ? L.ageN11 : L.ageN).replace('{n}', p.age)));
       r.appendChild(info);
       const lv = el('span', 'mw-lv'); lv.append(el('small', '', T('مستوى', 'Lv', 'Niv', 'Niv', 'Nv')), el('b', '', String(level(s.xp)))); r.appendChild(lv);
       r.appendChild(this.editing ? icon('pen', 'mw-prow-go') : icon('arrow', 'mw-prow-go'));
       r.onclick = () => { window.Sound && Sound.unlock(); if (this.editing) this.openForm(p); else this.usePlayer(p); };
       list.appendChild(r);
     });
-    const addS = btn('mw-prow add', '', () => { this.addFor = 'student'; this.openForm(null); }); addS.append(icon('plus', 'mw-add-ic'), el('b', '', T('إضافة طالب أو طالبة', 'Add a student', 'Ajouter un élève', 'Añadir un alumno', 'Adicionar um aluno'))); list.appendChild(addS);
+    const addS = btn('mw-prow add', '', () => { this.addFor = null; this.openForm(null); }); addS.append(icon('plus', 'mw-add-ic'), el('b', '', T('إضافة ملف شخصي', 'Add a profile', 'Ajouter un profil', 'Añadir un perfil', 'Adicionar um perfil'))); list.appendChild(addS);
     sp.appendChild(list); wrap.appendChild(sp);
-    // kids: the same dark panel, with a gold abacus
-    const kp = el('section', 'mw-world kid2');
-    const kh = el('div', 'mw-world-h'); kh.append(el('small', '', T('من 4 إلى 11 سنة', 'Ages 4 to 11', 'De 4 à 11 ans', 'De 4 a 11 años', 'Dos 4 aos 11 anos')), el('h2', '', T('الأطفال', 'Kids', 'Enfants', 'Niños', 'Crianças')), el('p', '', T('يرون الحساب أمامهم في عالم حقيقي', 'Watch the maths happen in a real world', 'Les maths se passent sous leurs yeux, dans un monde réel', 'Las mates ocurren ante sus ojos, en un mundo real', 'Vê a matemática acontecer num mundo real')));
-    kp.appendChild(kh);
-    { const ka = el('div', 'mw-world-art mw-abacus'); for (let r = 0; r < 3; r++) { const rod = el('div', 'mw-rod'); for (let k = 0; k < 4 - r; k++) rod.appendChild(el('i', 'mw-bead' + (k === 0 ? ' g' : ''))); ka.appendChild(rod); } kp.insertBefore(ka, kh); }
-    const kg = el('div', 'mw-prows');
-    kids.forEach(p => {
-      const i = App.profiles.indexOf(p), s = stats(p), r = btn('mw-prow');
-      r.appendChild(avatar(p));
-      const info = el('div', 'mw-prow-i'); info.append(el('b', '', nameOf(p, i)), el('small', '', (p.age > 10 ? L.ageN11 : L.ageN).replace('{n}', p.age))); r.appendChild(info);
-      const lv = el('span', 'mw-lv'); lv.append(el('small', '', T('مستوى', 'Lv', 'Niv', 'Niv', 'Nv')), el('b', '', String(level(s.xp)))); r.appendChild(lv);
-      r.appendChild(this.editing ? icon('pen', 'mw-prow-go') : icon('arrow', 'mw-prow-go'));
-      r.onclick = () => { window.Sound && Sound.unlock(); if (this.editing) this.openForm(p); else this.usePlayer(p); };
-      kg.appendChild(r);
-    });
-    const addK = btn('mw-prow add', '', () => { this.addFor = 'kid'; this.openForm(null); }); addK.append(icon('plus', 'mw-add-ic'), el('b', '', T('إضافة طفل أو طفلة', 'Add a child', 'Ajouter un enfant', 'Añadir un niño', 'Adicionar uma criança'))); kg.appendChild(addK);
-    kp.appendChild(kg); wrap.appendChild(kp);
     const foot = el('p', 'mw-foot'); foot.append(icon('lock'), document.createTextNode(T('الملفات الشخصية محفوظة على هذا الجهاز فقط', 'Profiles are kept on this device only', 'Les profils restent sur cet appareil', 'Los perfiles se quedan en este dispositivo', 'Os perfis ficam neste dispositivo'))); wrap.appendChild(foot);
     setTimeout(() => { try { if (this._pick3d) this._pick3d.stop(); this._pick3d = window.MWHero && MWHero(art, 'student'); } catch (e) {} if (!this._pick3d) sp.classList.add('flat');
       const ab = wrap.querySelector('.mw-abacus'); if (ab) { try { if (this._kid3d) this._kid3d.stop(); this._kid3d = window.MWHero && MWHero(ab, 'abacus'); if (this._kid3d) ab.classList.add('live'); } catch (e) {} } }, 60);
