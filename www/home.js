@@ -122,10 +122,70 @@
   const setLang = (v, p) => { const ev = v === 'en-us' ? 'us' : v === 'en' ? 'gb' : null; if (ev) v = 'en'; if (p) { p.lang = v; if (ev) p.enVar = ev; saveProfiles(); } if (ev) EnVar.set(ev); App.lang = v; store.set('lang', v); App.applyLang(); };
   App.setLang = setLang;
   const langCode = () => App.lang === 'en' && EnVar.us ? 'en-us' : App.lang;
+  // ---------- school years: every year of the country, from KG to the last secondary year (Walid 2026-12-24).
+  // The advanced mode knows the upper years by number (grade 0..n); a KG/primary year is kept by its lesson-file key:
+  // ck (+ ckn = its name) for sa/kw/ae/qa/ib, eg for Egypt. yset = the year was chosen by hand (kids otherwise follow their age).
+  const C_OF = { sa: 'sa', kw: 'kw', ae: 'ae', qa: 'qa', ib: 'ib' };
+  const isEgSys = s => ['gov', 'exp', 'azhar'].includes(s);
+  const EG_LOW = [['kg1', 'رياض الأطفال: المستوى الأول', 'KG 1', 4], ['kg2', 'رياض الأطفال: المستوى الثاني', 'KG 2', 5], ['p1', 'الصف الأول الابتدائي', 'Primary 1', 6], ['p2', 'الصف الثاني الابتدائي', 'Primary 2', 7], ['p3', 'الصف الثالث الابتدائي', 'Primary 3', 8], ['p4', 'الصف الرابع الابتدائي', 'Primary 4', 9], ['p5', 'الصف الخامس الابتدائي', 'Primary 5', 10], ['p6', 'الصف السادس الابتدائي', 'Primary 6', 11]];
+  const EG_ST = { kg: { ar: 'رياض الأطفال', en: 'Kindergarten' }, p: { ar: 'المرحلة الابتدائية', en: 'Primary stage' }, prep: { ar: 'المرحلة الإعدادية', en: 'Preparatory stage' }, sec: { ar: 'المرحلة الثانوية', en: 'Secondary stage' } };
+  // null while the country's year index is still loading
+  const yearList = sys => {
+    const G = Adv.CURR.gradesOf(sys);
+    if (isEgSys(sys)) return EG_LOW.map(([k, ar, en, age]) => ({ key: k, name: { ar, en }, stage: EG_ST[k[0] === 'k' ? 'kg' : 'p'], lo: age, hi: age + 1 })).concat(G.map((g, i) => ({ grade: i, name: g, stage: EG_ST[i < 3 ? 'prep' : 'sec'], lo: 12 + i, hi: 13 + i })));
+    const cc = C_OF[sys], I = cc && (window.MWK_LESSONS_C_INDEX || {})[cc];
+    if (cc && !I) return null;
+    if (!I) return G.map((g, i) => ({ grade: i, name: g, lo: 12 + i, hi: 13 + i }));
+    const S = I.slice().sort((x, y) => (x.order || 0) - (y.order || 0)), f0 = S.find(e => Adv.cAY(e).length), fo = f0 ? f0.order || 0 : Infinity;
+    const ages = e => { const m = /(\d+)\D+(\d+)/.exec((e && e.age) || ''); return m ? [+m[1], +m[2]] : [0, 0]; };
+    return S.filter(e => !Adv.cAY(e).length && (e.order || 0) < fo).map(e => ({ key: e.key, name: e.name, stage: e.stage, lo: ages(e)[0], hi: ages(e)[1] }))
+      .concat(G.map((g, i) => { const e = S.find(x => Adv.cAY(x).includes(i)); return { grade: i, name: g, stage: e && e.stage, lo: ages(e)[0], hi: ages(e)[1] }; }));
+  };
+  const yearOf = (p, sys, L) => {
+    const a = advOf(p), low = (a.sys || sys) === sys || (isEgSys(sys) && isEgSys(a.sys)) ? (isEgSys(sys) ? a.eg : a.ck) : null;
+    const k = low && L.find(y => y.key === low); if (k) return k;
+    const byG = g => L.find(y => y.grade === g) || L[L.length - 1];
+    if (isStudent(p)) return byG(a.grade != null ? a.grade : Adv.CURR.ageToGrade(p.age));
+    if (a.yset && a.grade != null) return byG(a.grade);
+    const age = p.age || 8; return L.find(y => age >= y.lo && age < y.hi) || (age < L[0].lo ? L[0] : L[L.length - 1]);
+  };
+  const isLowYear = a => !!(a && (isEgSys(a.sys) ? EG_LOW.some(e => e[0] === a.eg) : a.ck));
+  // a KG/primary year: the tools whose questions are generated from upper-year topics are not offered (the year's lessons carry their own practice)
+  const hideLow = on => { const p = App.profile, a = p && advOf(p); return !!(on && on.tab && a && isLowYear(a) && (['practice', 'cards', 'duel', 'daily', 'exam'].includes(on.tab) || (on.tab === 'plan' && !isEgSys(a.sys)))); };
+  const yName = y => { const n = y.name || {}; return T(n.ar, n.en, n.fr || n.en, n.es || n.en, n.pt || n.en); };
+  const pickYear = (p, sys, y, auto) => {
+    const a = advOf(p), g0 = a.grade != null ? a.grade : 0, nm = { ar: y.name.ar, en: y.name.en };
+    if (y.key) setAdv(p, isEgSys(sys) ? { sys, grade: g0, eg: y.key, ck: null, ckn: nm } : { sys, grade: g0, ck: y.key, ckn: nm, eg: null });
+    else setAdv(p, Object.assign({ sys, grade: y.grade, ck: null, ckn: null }, auto ? {} : { yset: 1 }, EG_LOW.some(e => e[0] === a.eg) ? { eg: null } : {}));
+  };
+  // the name of the profile's own year, for the home cards
+  const yearLabel = a => { try {
+    if (!a.sys || !window.Adv || !Adv.CURR) return '';
+    const eg = isEgSys(a.sys) && EG_LOW.find(e => e[0] === a.eg); if (eg) return T(eg[1], eg[2], eg[2], eg[2], eg[2]);
+    if (a.ck && a.ckn && !isEgSys(a.sys)) return T(a.ckn.ar, a.ckn.en, a.ckn.en, a.ckn.en, a.ckn.en);
+    const g = Adv.CURR.gradesOf(a.sys)[a.grade]; return g ? T(g.ar, g.en, g.fr, g.es, g.pt) : '';
+  } catch (e) { return ''; } };
+  // the year chooser: raised blocks, grouped by stage (profile, new-profile form and first-run setup)
+  const yearField = (p, sys, repaint) => {
+    const yf = el('div', 'mw-field'); { const h = el('span', '', T('السنة الدراسية', 'School year', 'Classe', 'Curso', 'Ano')); if (window.MWNew) h.append(' ', MWNew.badge('allyears')); yf.appendChild(h); }
+    const L = yearList(sys);
+    if (!L) { yf.appendChild(el('small', 'mw-hint', T('جارٍ التحميل…', 'Loading…', 'Chargement…', 'Cargando…', 'A carregar…'))); Adv.loadCIdx(C_OF[sys]).then(I => { if (I && yf.isConnected) repaint(); }); return yf; }
+    const cur = yearOf(p, sys, L), wrap = el('div', 'mw-yrs'); let grid = null, last = null;
+    L.forEach(y => {
+      const st = y.stage ? String(T(y.stage.ar, y.stage.en, y.stage.en, y.stage.en, y.stage.en)).split(/[:：]/)[0].trim() : '';
+      if (!grid || st !== last) { if (st) wrap.appendChild(el('small', 'mw-yrs-h', st)); grid = wrap.appendChild(el('div', 'mw-yrs-g')); last = st; }
+      const b = btn('mw-yb' + (y === cur ? ' on' : ''), '', () => { window.MWNew && MWNew.seen('allyears'); pickYear(p, sys, y); repaint(); });
+      let nm = yName(y); if (st && nm.indexOf(st) === 0 && /^\s*[:：]/.test(nm.slice(st.length))) nm = nm.slice(st.length).replace(/^\s*[:：]\s*/, ''); const t = el('b', '', nm); t.dir = 'auto'; b.appendChild(t); if (y === cur) { b.appendChild(el('i', 'mw-yb-ok', '✓')); b.setAttribute('aria-pressed', 'true'); }
+      grid.appendChild(b);
+    });
+    yf.appendChild(wrap); return yf;
+  };
   const advOf = p => { try { return JSON.parse(localStorage.getItem('mwk.adv.' + p.id)) || {}; } catch (e) { return {}; } };
   const acYear = () => { const d = new Date(), y = d.getFullYear() - (d.getMonth() < 8 ? 1 : 0); return y + '/' + (y + 1); };
   // country/year chosen here also counts as the advanced mode's school info, so it is not asked again
-  const setAdv = (p, o) => { const a0 = advOf(p), a = Object.assign({}, a0, o); if (('grade' in o && o.grade !== a0.grade) || ('sys' in o && o.sys !== a0.sys)) { delete a.eg; delete a.egp; if (typeof advStash === 'object') Object.keys(advStash).forEach(k => delete advStash[k]); } /* a new year: the curriculum and exams follow it at once (no old year's track or page kept) */ if (a.sys) a.school = Object.assign({ year: acYear() }, a.school || {}, { type: a.sys, name: p.schoolName || (a.school && a.school.name) || '' }); localStorage.setItem('mwk.adv.' + p.id, JSON.stringify(a)); };
+  const setAdv = (p, o) => { const a0 = advOf(p), a = Object.assign({}, a0, o); const ch = k => k in o && (o[k] == null ? null : o[k]) !== (a0[k] == null ? null : a0[k]); const fam = ch('sys') && isEgSys(o.sys) && isEgSys(a0.sys);
+    if (ch('grade') || (ch('sys') && !fam) || ch('ck') || ch('eg')) { if (!('eg' in o)) delete a.eg; if (!('ck' in o)) delete a.ck; if (!('ckn' in o)) delete a.ckn; delete a.egp; if (typeof advStash === 'object') Object.keys(advStash).forEach(k => delete advStash[k]); if (window.Adv) { Adv.cKey = null; Adv.cOpen = null; Adv.egKey = null; Adv.cExamSel = null; Adv.egExamSel = null; } }
+    Object.keys(a).forEach(k => { if (a[k] === null) delete a[k]; }); /* a new year: the curriculum and exams follow it at once (no old year's track or page kept) */ if (a.sys) a.school = Object.assign({ year: acYear() }, a.school || {}, { type: a.sys, name: p.schoolName || (a.school && a.school.name) || '' }); localStorage.setItem('mwk.adv.' + p.id, JSON.stringify(a)); };
   const phoneCC = () => { let l = ''; try { l = (window.AndroidApp && AndroidApp.locale && AndroidApp.locale()) || ''; } catch (e) {} l = l || (navigator.languages && navigator.languages[0]) || navigator.language || ''; const m = /[-_]([A-Za-z]{2})\b/.exec(l); const r = m ? m[1].toLowerCase() : ''; return { eg: 'eg', sa: 'sa', kw: 'kw', ae: 'ae', qa: 'qa', gb: 'gb', uk: 'gb', us: 'us', fr: 'fr', es: 'es', pt: 'pt' }[r] || ''; };
   const ccOf = p => p.cc || (COUNTRIES.find(c => c[1] === advOf(p).sys) || [])[0] || null;
   const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
@@ -252,11 +312,8 @@
         const ts = el('div', 'mw-seg wrap'); [['gov', 'حكومي عربي', 'Government (Arabic)'], ['exp', 'تجريبي / لغات', 'Experimental / Language'], ['azhar', 'أزهري', 'Al-Azhar'], ['igcse', 'دولي بريطاني', 'British (IGCSE)'], ['us', 'دولي أمريكي', 'American'], ['ib', 'IB', 'IB']].filter(([k]) => ['gov', 'exp', 'azhar'].includes(k) || window.MWK_SHOWN(k) || k === sys).forEach(([k, ar, en]) => ts.appendChild(btn(sys === k ? 'on' : '', T(ar, en), () => { setAdv(p, { sys: k, grade: a.grade != null ? a.grade : Adv.CURR.ageToGrade(p.age) }); repaint(); })));
         tf.appendChild(ts); box.appendChild(tf);
       }
-      const yf = el('div', 'mw-field'); yf.appendChild(el('span', '', T('السنة الدراسية', 'School year', 'Classe', 'Curso', 'Ano')));
-      const ys = el('div', 'mw-seg wrap'); const gi = a.grade != null ? a.grade : Adv.CURR.ageToGrade(p.age);
-      Adv.CURR.gradesOf(sys).forEach((g, i) => ys.appendChild(btn(gi === i ? 'on' : '', T(g.ar, g.en, g.fr, g.es), () => { setAdv(p, { sys, grade: i }); repaint(); })));
-      yf.appendChild(ys); box.appendChild(yf);
     }
+    if (cc && window.Adv && Adv.CURR) { const sys = advOf(p).sys || (COUNTRIES.find(c => c[0] === cc) || [])[1] || 'gov'; box.appendChild(yearField(p, sys, repaint)); }
     if (cc) box.appendChild(schoolPicker(p));
     else { const w = el('div', 'mw-field mw-sch off'); w.append(el('span', '', '🏫 ' + T('المدرسة', 'School', 'École', 'Colegio', 'Escola')), el('small', 'mw-hint', T('اختر الدولة أولًا في الأعلى، ثم اكتب اسم مدرستك.', 'Pick your country above first, then type your school.', 'Choisis d\'abord ton pays, puis tape ton école.', 'Elige primero tu país y luego escribe tu colegio.', 'Escolhe primeiro o teu país e depois escreve a tua escola.'))); box.appendChild(w); }
     return box;
@@ -457,7 +514,7 @@
     }
     const schB = btn('mw-schchip' + (p.schoolName ? '' : ' empty'), '🏫 ' + (p.schoolName || T('اختر مدرستك', 'Choose your school', 'Choisis ton école', 'Elige tu colegio', 'Escolhe a tua escola')), () => { this.showProfile(); setTimeout(() => { const h = $('mw-school-sec'); if (h) h.scrollIntoView({ block: 'start' }); }, 60); }); body.appendChild(schB);
     const go = fn => () => { window.Sound && Sound.unlock(); fn(); };
-    const adv = (tab, after) => go(() => { App.homeReturn = true; Adv.open(tab); if (after) after(); });
+    const adv = (tab, after) => { const f = go(() => { App.homeReturn = true; Adv.open(tab); if (after) after(); }); f.tab = tab; return f; };
     const solver = (photo) => go(() => { App.solverReturn = 'home'; App.openSolver(''); if (photo && window.Solver) Solver.pickPhoto(); });
     { // the star of the app (Walid): photograph any problem → step-by-step solution
       const snap = btn('mw-snap', '', solver(true)); const ic = el('span', 'mw-snap-ic'); ic.appendChild(icon('camera'));
@@ -484,7 +541,7 @@
       { // the curriculum (Walid 2026-12-21): two blocks side by side: his own year (highlighted) + every year of his registered country
         const a0 = advOf(p), own = a0.sys ? (['exp', 'azhar', 'nat'].includes(a0.sys) ? 'gov' : a0.sys) : null;
         const CN = { gov: ['مصر', 'Egypt', 'Égypte', 'Egipto', 'Egito'], sa: ['السعودية', 'Saudi Arabia', 'Arabie saoudite', 'Arabia Saudí', 'Arábia Saudita'], kw: ['الكويت', 'Kuwait', 'Koweït', 'Kuwait', 'Kuwait'], ae: ['الإمارات', 'the UAE', 'Émirats arabes unis', 'Emiratos Árabes Unidos', 'Emirados Árabes Unidos'], qa: ['قطر', 'Qatar', 'Qatar', 'Catar', 'Catar'], ib: ['IB', 'IB', 'IB', 'IB', 'IB'], igcse: ['بريطانيا', 'the UK', 'Royaume-Uni', 'Reino Unido', 'Reino Unido'], us: ['الولايات المتحدة', 'the USA', 'États-Unis', 'EE. UU.', 'EUA'], fr: ['فرنسا', 'France', 'France', 'Francia', 'França'], es: ['إسبانيا', 'Spain', 'Espagne', 'España', 'Espanha'], pt: ['البرتغال', 'Portugal', 'Portugal', 'Portugal', 'Portugal'] }[own];
-        const gname = (() => { try { const g = a0.sys && window.Adv && Adv.CURR ? Adv.CURR.gradesOf(a0.sys)[a0.grade] : null; return g ? T(g.ar, g.en, g.fr, g.es, g.pt) : ''; } catch (e) { return ''; } })();
+        const gname = yearLabel(a0);
         const openCur = mode => go(() => { App.homeReturn = true; Adv.curMode = mode; Adv.egKey = null; Adv.cOpen = null; Adv.cKey = null; if (mode === 'all') MWNew.seen('allyrs'); Adv.open('learn'); });
         if (CN && gname) {
           body.appendChild(el('h3', 'mw-cur2-h', T('المناهج', 'Curricula', 'Programmes', 'Temarios', 'Programas')));
@@ -511,7 +568,7 @@
         [['📲', T('تقرير ولي الأمر', 'Parent report', 'Rapport parent', 'Informe padres', 'Relatório pais'), () => { App.homeReturn = true; Adv.open('me'); setTimeout(() => Adv.sendParent(), 60); }, 'report'],
          ['📕', T('بنك أخطائي', 'Mistakes bank', 'Mes erreurs', 'Mis errores', 'Os meus erros'), adv('mist'), 'mist'],
          ['🗓', T('خطة المذاكرة', 'Study plan', 'Plan', 'Plan', 'Plano'), adv('plan'), 'plan'],
-         ['⚔️', T('المبارزة', 'Duel', 'Duel', 'Duelo', 'Duelo'), adv('duel'), 'duel']].forEach(([ic, t, on, k]) => { const b = btn('mw-qb', '', go(() => { MWNew.seen(k); on(); })); b.append(el('span', '', ic), el('b', '', t), MWNew.badge(k)); qs.appendChild(b); });
+         ['⚔️', T('المبارزة', 'Duel', 'Duel', 'Duelo', 'Duelo'), adv('duel'), 'duel']].filter(x => !hideLow(x[2])).forEach(([ic, t, on, k]) => { const b = btn('mw-qb', '', go(() => { MWNew.seen(k); on(); })); b.append(el('span', '', ic), el('b', '', t), MWNew.badge(k)); qs.appendChild(b); });
         body.appendChild(qs);
       }
       { // weekly reminder: the report goes to the parent's WhatsApp once a week
@@ -522,13 +579,13 @@
       const hero = el('div', 'mw-stat');
       const ring = el('div', 'mw-ring'); const lo = 40 * (lv - 1) ** 2, hi = 40 * lv ** 2; ring.style.setProperty('--p', Math.round((s.xp - lo) / (hi - lo) * 100)); ring.append(el('b', '', String(lv)), el('small', '', T('مستوى', 'level', 'niveau', 'nivel', 'nível')));
       const meta = el('div', 'mw-stat-m');
-      meta.append(el('b', '', (() => { try { const a = advOf(p), g = a.sys && window.Adv && Adv.CURR ? Adv.CURR.gradesOf(a.sys)[a.grade] : null; return g ? T(g.ar, g.en, g.fr, g.es, g.pt) : nameOf(p, i); } catch (e) { return nameOf(p, i); } })()), el('small', '', `${s.xp} XP · ${s.solved} ${T('مسألة', 'problems', 'problèmes', 'problemas', 'problemas')}${s.correct + s.wrong ? ' · ' + Math.round(s.correct / (s.correct + s.wrong) * 100) + '% ' + T('دقة', 'accuracy', 'précision', 'precisión', 'precisão') : ''}`));
+      meta.append(el('b', '', yearLabel(advOf(p)) || nameOf(p, i)), el('small', '', `${s.xp} XP · ${s.solved} ${T('مسألة', 'problems', 'problèmes', 'problemas', 'problemas')}${s.correct + s.wrong ? ' · ' + Math.round(s.correct / (s.correct + s.wrong) * 100) + '% ' + T('دقة', 'accuracy', 'précision', 'precisión', 'precisão') : ''}`));
       const dc = btn('mw-daily', '', adv('daily')); const done = ((s.daily || {})[new Date().toISOString().slice(0, 10)] || {}).done;
       const fl = el('span', 'mw-fire'); fl.append(icon('fire'), document.createTextNode(String(st))); dc.append(fl, el('b', '', done ? T('أنهيت تحدي اليوم ✓', "Today's challenge complete ✓", "Défi du jour terminé ✓", "Reto de hoy completado ✓", "Desafio de hoje concluído ✓") : T('تحدي اليوم: 3 مسائل', "Today's challenge: 3 problems", "Défi du jour : 3 problèmes", "Reto de hoy: 3 problemas", "Desafio de hoje: 3 problemas")));
-      const art = el('div', 'mw-stat-art'); hero.append(art, ring, meta, dc); body.appendChild(hero);
+      const art = el('div', 'mw-stat-art'); const lowY = isLowYear(advOf(p)); /* a KG/primary year: the daily challenge is built from upper-year topics, so it is not offered */ hero.append(art, ring, meta); if (!lowY) hero.appendChild(dc); body.appendChild(hero);
       if (this._home3d) { try { this._home3d.stop(); } catch (e) {} this._home3d = null; }
       if (ssn && ssn.ornament) { hero.classList.add('ms-snowy'); art.appendChild(MWSeason.ornament(50)); } else art.appendChild(el('i', 'mw-orb'));
-      if (ssn && ssn.chal) { // 12 problems in 12 days: one day counts when that day's challenge is done
+      if (ssn && ssn.chal && !lowY) { // 12 problems in 12 days: one day counts when that day's challenge is done
         const from = MWSeason.startOf(ssn), days = Object.keys(s.daily || {}).filter(k => (s.daily[k] || {}).done && new Date(k + 'T12:00') >= from).length;
         const ch = btn('ms-chal', '', adv('daily')); ch.append(el('b', '', MWSeason.text(ssn.chal)), el('span', '', Math.min(days, 12) + '/12')); hero.appendChild(ch);
       }
@@ -552,7 +609,7 @@
       const hero = el('div', 'mw-kid-hero'); hero.append(el('small', '', T(`${s.solved} مسألة محلولة`, `${s.solved} problems solved`, `${s.solved} problèmes résolus`, `${s.solved} problemas resueltos`, `${s.solved} problemas resolvidos`)), el('b', '', T(`هيا نتعلّم يا ${nameOf(p, i)}`, `Let's learn, ${nameOf(p, i)}`, `Apprenons, ${nameOf(p, i)}`, `Vamos a aprender, ${nameOf(p, i)}`, `Vamos aprender, ${nameOf(p, i)}`)));
       body.appendChild(hero);
       tiles(body, [
-        ['book', T('دروسي', 'My lessons', 'Mes leçons', 'Mis lecciones', 'As minhas lições'), (ccOf(p) === 'eg' ? T('من KG إلى السنة 6', 'KG to Year 6', 'De la maternelle à la 6e', 'De infantil a 6.º', 'Do pré-escolar ao 6.º ano') : T('من السنة 1 إلى 6', 'Years 1 to 6', 'Du CP au CM2 et 6e', 'De 1º a 6º', 'Do 1.º ao 6.º ano')), go(() => App.kidLessons()), 'f', true],
+        ['book', T('دروسي', 'My lessons', 'Mes leçons', 'Mis lecciones', 'As minhas lições'), (ccOf(p) === 'eg' ? T('من KG إلى السنة 6', 'KG to Year 6', 'De la maternelle à la 6e', 'De infantil a 6.º', 'Do pré-escolar ao 6.º ano') : C_OF[advOf(p).sys] ? (advOf(p).ck && yearLabel(advOf(p))) || T('دروس سنتك الدراسية', 'Your school year\'s lessons', 'Les leçons de ton année', 'Las lecciones de tu curso', 'As lições do teu ano') : T('من السنة 1 إلى 6', 'Years 1 to 6', 'Du CP au CM2 et 6e', 'De 1º a 6º', 'Do 1.º ao 6.º ano')), go(() => App.kidLearn()), 'f', true],
         ['story', T('الحكايات', 'Stories', 'Histoires', 'Historias', 'Histórias'), T('شاهد الحساب يحدث أمامك', 'Watch the maths happen', 'Regarde les maths se passer', 'Mira cómo ocurren las mates', 'Vê a matemática acontecer'), go(() => { const x = 1 + ((Math.random() * 5) | 0), y = 1 + ((Math.random() * 4) | 0); App.openFarm('+', x, y); }), 'g', true],
         ['apple', T('عدّ التفاح', 'Count apples', 'Compter les pommes', 'Contar manzanas', 'Contar maçãs'), T('بالكاميرا أمامك', 'With the camera', 'Avec la caméra', 'Con la cámara', 'Com a câmara'), go(() => openAR({ kind: 'apples' })), 'c', true],
         ['pizza', T('الكسور', 'Fractions', 'Fractions', 'Fracciones', 'Frações'), T('بيتزا مقسّمة', 'Pizza slices', 'Parts de pizza', 'Porciones de pizza', 'Fatias de pizza'), go(() => openAR({ kind: 'pizza' })), 'b', true],
@@ -564,6 +621,18 @@
     this.show('home');
   };
 
+  // kids' «دروسي»: Egypt KG/primary = the kids' lesson pages; countries with full curricula (and a kid placed in an upper year) = the curriculum screen on the profile's own year
+  App.kidLearn = function () {
+    const p = this.profile; if (!p) return; const a = advOf(p), cc = ccOf(p), sys = a.sys || (COUNTRIES.find(c => c[0] === cc) || COUNTRIES[0])[1];
+    if (!window.Adv || !Adv.CURR || (!C_OF[sys] && !isEgSys(sys))) return this.kidLessons();
+    const run = () => {
+      const L = yearList(sys); if (!L) return this.kidLessons(); const y = yearOf(p, sys, L);
+      if (isEgSys(sys) && y.key) return this.kidLessons(/^kg/.test(y.key) ? y.key : +y.key.slice(1));
+      const c = advOf(p); if (!c.school || c.sys !== sys || (y.key ? c.ck !== y.key : (c.ck || c.grade !== y.grade))) pickYear(p, sys, y, true);
+      App.homeReturn = true; if (this.screen === 'adv') stashAdv(); Adv.curMode = 'mine'; Adv.egKey = null; Adv.cOpen = null; Adv.cKey = null; Adv.browse = null; Adv.browseGrade = null; openAdvGroup('learn', 'learn');
+    };
+    if (C_OF[sys] && !(window.MWK_LESSONS_C_INDEX || {})[C_OF[sys]]) Adv.loadCIdx(C_OF[sys]).then(run); else run();
+  };
   // ---------- kids: primary lessons (years 1-6) from lessons/<sys>.js, with the 3D sims
   App.kidLessons = function (year, id) {
     const p = this.profile || {}, sys = (COUNTRIES.find(c => c[0] === ccOf(p)) || COUNTRIES[0])[1];
@@ -644,7 +713,7 @@
   function greet() { const h = new Date().getHours(); return h < 12 ? T('صباح الخير', 'Good morning', 'Bonjour', 'Buenos días', 'Bom dia') : h < 18 ? T('أهلًا بك', 'Hello', 'Salut', 'Hola', 'Olá') : T('مساء الخير', 'Good evening', 'Bonsoir', 'Buenas noches', 'Boa noite'); }
   function tiles(host, list) {
     const g = el('div', 'mw-tiles' + (list[0] && list[0][5] ? ' big' : ''));
-    list.forEach(([ic, t, sub, on, tone, big, k]) => { const b = btn('mw-tile t-' + tone, '', e => { if (k) MWNew.seen(k); on(e); }); b.append(icon(ic, 'mw-tile-ic'), el('b', '', t), el('small', '', sub), MWNew.badge(k)); g.appendChild(b); });
+    list.filter(x => !hideLow(x[3])).forEach(([ic, t, sub, on, tone, big, k]) => { const b = btn('mw-tile t-' + tone, '', e => { if (k) MWNew.seen(k); on(e); }); b.append(icon(ic, 'mw-tile-ic'), el('b', '', t), el('small', '', sub), MWNew.badge(k)); g.appendChild(b); });
     host.appendChild(g);
   }
 
@@ -738,7 +807,7 @@
     const cur = this.tabNow(); if (k === cur && k !== 'home') return;
     if (k === 'home') { this.showHome(); restoreY('home'); }
     else if (k === 'solve') { this.solverReturn = null; if (!this._svOpened) { this._svOpened = true; this.openSolver(''); } else { this.show('solver'); navPush({ key: 'solver', fn: 'openSolver', args: [''] }); } }
-    else if (k === 'learn' || k === 'exam') { if (this.profile && !isStudent(this.profile) && k === 'learn') return this.kidLessons(); App.homeReturn = true; if (this.screen === 'adv') stashAdv(); openAdvGroup(k, k); }
+    else if (k === 'learn' || k === 'exam') { if (this.profile && !isStudent(this.profile) && k === 'learn') return this.kidLearn(); App.homeReturn = true; if (this.screen === 'adv') stashAdv(); openAdvGroup(k, k); }
     else if (k === 'me') { this.showProfile(); restoreY('profile'); }
   };
   { const os = App.openSolver; App.openSolver = function (...a) { this._svOpened = true; return os.apply(this, a); }; }
@@ -775,7 +844,7 @@
     const top = el('div', 'mw-prof-top'); top.appendChild(avatar(p, 'xl')); top.append(el('h2', '', nameOf(p, i)), el('small', '', [roleLabel(p), yrs(p.age)].join(' · '))); body.appendChild(top);
     body.appendChild(btn('mw-btn', '✎ ' + T('تعديل كل البيانات', 'Edit all details', 'Modifier toutes les infos', 'Editar todos los datos', 'Editar todos os dados'), () => this.openForm(p, 'profile')));
     if (stu && window.Adv) { // shortcuts (Walid 2026-12-16: he looked for the new features here)
-      const goA = (tab, after) => () => { App.homeReturn = true; Adv.open(tab); if (after) setTimeout(after, 60); };
+      const goA = (tab, after) => { const f = () => { App.homeReturn = true; Adv.open(tab); if (after) setTimeout(after, 60); }; f.tab = tab; return f; };
       body.appendChild(el('h3', 'mw-h', T('أدواتي', 'My tools', 'Mes outils', 'Mis herramientas', 'As minhas ferramentas')));
       const qs = el('div', 'mw-quick six');
       [['🧰', T('الأدوات', 'Tools', 'Outils', 'Herramientas', 'Ferramentas'), () => window.MWTools && MWTools.open()],
@@ -784,7 +853,7 @@
        ['📕', T('بنك أخطائي', 'Mistakes bank', 'Mes erreurs', 'Mis errores', 'Os meus erros'), goA('mist')],
        ['🗓', T('خطة المذاكرة', 'Study plan', 'Plan', 'Plan', 'Plano'), goA('plan')],
        ['⚔️', T('المبارزة', 'Duel', 'Duel', 'Duelo', 'Duelo'), goA('duel')],
-       ['🔥', T('تحدي اليوم', "Today's challenge", 'Défi du jour', 'Reto de hoy', 'Desafio de hoje'), goA('daily')]].forEach(([ic, t, on, k]) => { const b = btn('mw-qb', '', () => { if (k) MWNew.seen(k); on(); }); b.append(el('span', '', ic), el('b', '', t), MWNew.badge(k)); qs.appendChild(b); });
+       ['🔥', T('تحدي اليوم', "Today's challenge", 'Défi du jour', 'Reto de hoy', 'Desafio de hoje'), goA('daily')]].filter(x => !hideLow(x[2])).forEach(([ic, t, on, k]) => { const b = btn('mw-qb', '', () => { if (k) MWNew.seen(k); on(); }); b.append(el('span', '', ic), el('b', '', t), MWNew.badge(k)); qs.appendChild(b); });
       body.appendChild(qs);
     }
     // avatar & colour
@@ -829,7 +898,7 @@
     const scr = $('screen-place') || mkScreen('place');
     scr.innerHTML = ''; const body = el('div', 'mw-body'); scr.appendChild(body);
     body.appendChild(el('h2', 'mw-place-h', T(`أهلًا ${p.name || ''}! أين تدرس؟`, `Welcome ${p.name || ''}! Where do you study?`, `Bienvenue ${p.name || ''} ! Où étudies-tu ?`, `¡Hola ${p.name || ''}! ¿Dónde estudias?`, `Olá ${p.name || ''}! Onde estudas?`)));
-    body.appendChild(el('p', 'mw-place-sub', isStudent(p) ? T('اختر دولتك وسنتك الدراسية ومدرستك، وسيفتح لك التطبيق منهجك مباشرةً.', 'Choose your country, school year and school, and the app will open your curriculum straight away.', 'Choisis ton pays, ta classe et ton école : l\'appli ouvrira ton programme.', 'Elige tu país, tu curso y tu colegio, y la app abrirá tu temario.', 'Escolhe o teu país, o teu ano e a tua escola, e a app abre o teu programa.') : T('اختر الدولة، والمدرسة إن أردت.', 'Pick your country, and your school if you like.', 'Choisis ton pays, et ton école si tu veux.', 'Elige tu país y, si quieres, tu colegio.', 'Escolhe o teu país e, se quiseres, a tua escola.')));
+    body.appendChild(el('p', 'mw-place-sub', isStudent(p) || true ? T('اختر دولتك وسنتك الدراسية ومدرستك، وسيفتح لك التطبيق منهجك مباشرةً.', 'Choose your country, school year and school, and the app will open your curriculum straight away.', 'Choisis ton pays, ta classe et ton école : l\'appli ouvrira ton programme.', 'Elige tu país, tu curso y tu colegio, y la app abrirá tu temario.', 'Escolhe o teu país, o teu ano e a tua escola, e a app abre o teu programa.') : T('اختر الدولة، والمدرسة إن أردت.', 'Pick your country, and your school if you like.', 'Choisis ton pays, et ton école si tu veux.', 'Elige tu país y, si quieres, tu colegio.', 'Escolhe o teu país e, se quiseres, a tua escola.')));
     body.appendChild(placeBlock(p, () => this.showPlace()));
     const go = btn('mw-btn', T('لنبدأ ›', 'Let\'s start ›', 'C\'est parti ›', 'Empezar ›', 'Começar ›'), () => { p.placed = 1; saveProfiles(); this.showHome(); });
     if (!ccOf(p)) go.disabled = true;
