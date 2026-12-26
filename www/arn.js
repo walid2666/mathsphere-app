@@ -6,8 +6,8 @@
   var W = "[\\u0621-\\u0652\\u0370-\\u03FF\\u200f\\u00a0°′″₀-₉⁰¹²³⁴-⁹⁻ⁿ0-9\\u0660-\\u0669\\u066b.\uE000-\uEFFF]", G = "\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)", U = "(?:[√∛]?" + G + "|\\|[^|]*\\||[√∛]?" + W + ")+",
     FR = new RegExp("(" + U + ")\\s*\\/\\s*(" + U + ")"), RT = new RegExp("([√∛])(" + G + "|[0-9\\u0660-\\u0669]+(?:[.\\u066b][0-9\\u0660-\\u0669]+)?|\\u200f?[\\u0621-\\u064A\\u0370-\\u03FF][ـ\\u200f]*[²³]?)"),
     TRIG = /جتا|ظتا|قتا/g, WORD = /[\u0621-\u064A]{3,}/;
-  var UL = U.split("[\\u0621").join("[A-Za-z⁺ˣᵗ\\u0621"), LTR = false,
-    FRL = new RegExp("(" + UL + ")\\s*\\/\\s*(" + UL + ")"), RTL = new RegExp("([√∛])(" + G + "|[0-9]+(?:\\.[0-9]+)?|[A-Za-z\\u0370-\\u03FF][²³]?)"), TRIGL = /sin|cos|tan|sec|csc|cot|log|lim/g, WORDL = /[A-Za-z]{3,}/, UNIT = /^\s*(?:k?m|cm|k?g|N|L)\s*$/;
+  var UL = U.split("[\\u0621").join("[A-Za-z⁺ˣᵗ□☐∞!\\u0621"), LTR = false,
+    FRL = new RegExp("(" + UL + ")\\s*\\/\\s*(" + UL + ")"), RTL = new RegExp("([√∛])(" + G + "|[0-9]+(?:\\.[0-9]+)?|[A-Za-z\\u0370-\\u03FF][²³]?)"), TRIGL = /sin|cos|tan|sec|csc|cot|log|lim/g, WORDL = /[A-Za-z]{3,}/, UNIT = /^\s*(?:k?m|cm|k?g|N|L|[ck]?m[²³])\s*$/;
   // marks written with braces become one private character while fractions are being built, then real elements
   var TK = /(\^|_|lim|نهــا|Σ|∫)\{([^{}]*)\}(?:\{([^{}]*)\})?/g, reg = [], IN = 0;
   function enc(s) { return s.replace(TK, function (m, k, a, b) { reg.push([k, a, b]); return String.fromCharCode(0xE000 + reg.length - 1); }); }
@@ -22,7 +22,7 @@
         var q = reg[t.charCodeAt(0) - 0xE000], k = q[0], e;
         if (k === "^" || k === "_") { e = part(q[1], k === "^" ? "sup" : "sub", "arn-ex"); if (LTR || /[A-Za-zλθω]/.test(q[1])) e.dir = "ltr"; }
         else if (k === "Σ" || k === "∫") { e = el("span", "arn-lm" + (k === "∫" ? " in" : "")); e.appendChild(part(q[1], "small")); e.appendChild(part(k, "b")); e.appendChild(part(q[2] || "", "small")); }
-        else { e = el("span", "arn-lm"); e.appendChild(part(k, "span")); e.appendChild(part(q[1], "small")); }
+        else { e = el("span", "arn-lm"); e.appendChild(part(k, "span")); e.appendChild(part(q[1], "small")); if (/[A-Za-z]/.test(q[1])) e.lastChild.dir = "ltr"; }
         f.appendChild(e);
       });
       x.replaceWith(f);
@@ -31,17 +31,18 @@
   window.MWPlain = function (s) { return typeof s !== "string" || s.indexOf("{") < 0 ? s : s.replace(TK, function (m, k, a, b) { return k === "^" ? (/^\d+$/.test(a) ? a.replace(/\d/g, function (d) { return "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]; }) : "^(" + a + ")") : k === "_" ? (/^\d+$/.test(a) ? a.replace(/\d/g, function (d) { return "₀₁₂₃₄₅₆₇₈₉"[d]; }) : "_" + a) : k + "(" + a + (b ? " , " + b : "") + ")"; }); };
   function el(t, c) { var e = document.createElement(t); if (c) e.className = c; return e; }
   function strip(s) { s = s.trim().replace(/^[\u200f\u00a0]+(?=\()|(\))[\u200f\u00a0]+$/g, "$1"); return new RegExp("^" + G + "$").test(s) ? s.slice(1, -1) : s; }
-  function clean(s) { return s.replace(/[.\u00a0]+$/, ""); }
+  function clean(s, u) { return s.replace(LTR && u.indexOf("!") < 0 ? /[.!\u00a0]+$/ : /[.\u00a0]+$/, ""); }
   // a leading minus sign stays on the same line as its fraction or root
   function neg(s, out) { var m = /(^|[\s(=،\[])−$/.exec(s); if (!m) { out.appendChild(document.createTextNode(s)); return out; } out.appendChild(document.createTextNode(s.slice(0, -1))); var w = el("span", "arn-nw"); w.textContent = "−"; out.appendChild(w); return w; }
   function build(s, out) {
+    if (LTR) s = s.replace(/\u00a0(?=[□☐])|([□☐])\u00a0/g, "$1 ");
     var i = 0, m;
     while (i < s.length) {
       var r = s.slice(i), f = (LTR ? FRL : FR).exec(r), q = (LTR ? RTL : RT).exec(r), T = LTR ? TRIGL : TRIG, O = LTR ? WORDL : WORD;
-      if (f && (/^كم$/.test(f[1].trim()) || !IN && UNIT.test(f[1]) || O.test(f[1].replace(T, "").replace(/\([^]*\)/g, "")) || O.test(f[2].replace(T, "").replace(/\([^]*\)/g, "")))) { if (q && q.index < f.index + f[0].length) f = null; else { out.appendChild(document.createTextNode(r.slice(0, f.index + f[0].length))); i += f.index + f[0].length; continue; } }
+      if (f && (/^كم$/.test(f[1].trim()) || LTR && /[\u0621-\u064A][ \u00a0]$/.test(r.slice(0, f.index)) && /[\u0621-\u064A]{3,}$/.test(f[1]) || !IN && UNIT.test(f[1]) || O.test(f[1].replace(T, "").replace(/\([^]*\)/g, "")) || O.test(f[2].replace(T, "").replace(/\([^]*\)/g, "")))) { if (q && q.index < f.index + f[0].length) f = null; else { out.appendChild(document.createTextNode(r.slice(0, f.index + f[0].length))); i += f.index + f[0].length; continue; } }
       if (f && (!q || f.index <= q.index)) {
-        var sp = LTR && /^\u00a0+/.exec(f[1]), h = neg(r.slice(0, f.index) + (sp ? sp[0] : ""), out);
-        var d = clean(f[2]), b = el("span", LTR ? "arn-fr arn-l" : "arn-fr"), n = el("span"), k = el("span"); build(strip(f[1]), n); build(strip(d), k); b.appendChild(n); b.appendChild(k); h.appendChild(b); i += f.index + f[0].length - (f[2].length - d.length);
+        var sp = LTR && /^(?:[^]*\d)?\u00a0+(?=\d+$)|^[\uE000-\uEFFF\u00a0]+(?=[^\uE000-\uEFFF\u00a0])/.exec(f[1]), h = neg(r.slice(0, f.index) + (sp ? sp[0] : ""), out);
+        var d = clean(f[2], f[1]), b = el("span", LTR ? "arn-fr arn-l" : "arn-fr"), n = el("span"), k = el("span"); build(strip(sp ? f[1].slice(sp[0].length) : f[1]), n); build(strip(d), k); b.appendChild(n); b.appendChild(k); h.appendChild(b); i += f.index + f[0].length - (f[2].length - d.length);
       } else if (q) {
         var j = neg(r.slice(0, q.index), out);
         var t = el("span", LTR ? "arn-rt arn-l" : "arn-rt"), g = el("i"), v = el("span"); g.textContent = q[1]; build(strip(q[2]), v); if (v.querySelector(".arn-fr")) t.className += " arn-tl"; t.appendChild(g); t.appendChild(v); j.appendChild(t); i += q.index + q[0].length;
