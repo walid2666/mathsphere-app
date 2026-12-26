@@ -70,12 +70,13 @@
       l.forEach(function (x) { x.data = enc(x.data); var p = x.parentNode; dec(p); }); reg = []; l = [];
     }
   };
-  window.MWMat = function (root) {
-    var tx = root.textContent, w, l = [], n;
-    // a bar over digits or a letter (recurring decimals, the mean): drawn as a line, because the combining mark comes from another font
+  // bars and arrows over letters. Inside a bracketed fraction they wait (later) until MWArn has built the fraction
+  var DF = /\([^\/]*[\u0304\u0305\u20D7][^\/]*\)\s*\/|\/\s*\([^\/]*[\u0304\u0305\u20D7]/;
+  function marks(root, later) {
+    var tx = root.textContent, w, n, l = [];
     if (/[\u0304\u0305]/.test(tx)) {
       w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      while ((n = w.nextNode())) if (/[\u0304\u0305]/.test(n.data) && !n.parentElement.closest("svg")) l.push(n);
+      while ((n = w.nextNode())) if (/[\u0304\u0305]/.test(n.data) && !n.parentElement.closest("svg") && !(later && DF.test(n.data))) l.push(n);
       l.forEach(function (x) {
         var f = document.createDocumentFragment();
         x.data.split(/((?:[0-9A-Za-z][\u0304\u0305])+)/).forEach(function (t, i) {
@@ -87,7 +88,7 @@
     }
     if (tx.indexOf("\u20D7") >= 0) {
       w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      while ((n = w.nextNode())) if (n.data.indexOf("\u20D7") >= 0 && !n.parentElement.closest("svg")) l.push(n);
+      while ((n = w.nextNode())) if (n.data.indexOf("\u20D7") >= 0 && !n.parentElement.closest("svg") && !(later && DF.test(n.data))) l.push(n);
       l.forEach(function (x) {
         var f = document.createDocumentFragment();
         x.data.split(/((?:[A-Za-z]{1,3}|[\u0621-\u064A]ـ?(?:\u00a0[\u0621-\u064A]ـ?){0,2})[₀-₉]?\u20D7)/).forEach(function (t, i) {
@@ -97,6 +98,11 @@
       });
       l = [];
     }
+  }
+  window.MWMat = function (root) {
+    var tx = root.textContent, w, l = [], n;
+    // a bar over digits or a letter (recurring decimals, the mean): drawn as a line, because the combining mark comes from another font
+    marks(root, true);
     if (!/[\[|]\s*\[/.test(tx)) return;
     w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     while ((n = w.nextNode())) if (MX.test(n.data) && !n.parentElement.closest("svg,.arn-mx")) l.push(n);
@@ -104,7 +110,7 @@
       var f = document.createDocumentFragment(), s = x.data, m;
       while ((m = MX.exec(s))) {
         f.appendChild(document.createTextNode(s.slice(0, m.index)));
-        var g = el("span", "arn-mx" + (m[1] ? "" : " det")), rows = (m[1] || m[2]).match(/\[[^\[\]]*\]/g).map(function (r) { return r.slice(1, -1).split(/\s*[,،]\s*/); });
+        var g = el("span", "arn-mx" + (m[1] ? window.MWLsCC === "qa" ? " sq" : "" : " det")), rows = (m[1] || m[2]).match(/\[[^\[\]]*\]/g).map(function (r) { return r.slice(1, -1).split(/\s*[,،]\s*/); });
         g.style.gridTemplateColumns = "repeat(" + rows[0].length + ",auto)";
         if (window.Adv && !window.Adv._arn) g.dir = "ltr"; // Latin-notation lessons keep the columns in order inside Arabic text
         rows.forEach(function (r) { r.forEach(function (c) { var d = el("span"); d.textContent = c.trim(); g.appendChild(d); }); });
@@ -136,7 +142,7 @@
     if (!ltr) root.querySelectorAll(".ls-ln[dir=ltr]").forEach(function (e) { e.dir = "rtl"; });
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), l = [], n;
     while ((n = w.nextNode())) if (/[/√∛∜{]/.test(n.data) && !n.parentElement.closest("svg,.arn-fr,.arn-rt,.ls-kind")) l.push(n);
-    l.forEach(function (x) { var f = document.createDocumentFragment(); build(enc(x.data), f); dec(f); keep(f); x.replaceWith(f); }); reg = []; LTR = false;
+    l.forEach(function (x) { var f = document.createDocumentFragment(); build(enc(x.data), f); dec(f); keep(f); x.replaceWith(f); }); reg = []; LTR = false; marks(root);
   };
 })();
 // MWExQ turns the engine command of a worked example ("expand (x + 1)^2") into a question a student can read, in Arabic or English.
