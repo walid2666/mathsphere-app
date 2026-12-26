@@ -5,7 +5,13 @@
 (function () {
   const LI = l => ({ ar: 0, en: 1, fr: 2, es: 3, pt: 4 })[l] ?? 1;
   let LANG = 'en';
-  const t = (...v) => { const s = v[LI(LANG)] ?? v[1]; return LI(LANG) === 1 && window.EnVar ? EnVar.fix(s) : s; };
+  // UAE book words (the country of the last opened lesson), and Arabic number agreement
+  const AEW = [['الوجه والحرف والرأس', 'الوجه والحافة والرأس'], ['الحرف هو الخط', 'الحافة هي الخط'], ['حرف L', 'الحرف\u00a0L'], [/الأحرف/g, 'الحواف'], ['وأحرفه', 'وحوافه'], [/(\d+) حرفًا/g, '$1 حافة'], [/^أحرف$/, 'حواف'],
+    ['لمحور السينات', 'للمحور x'], ['الإحداثي السيني', 'الإحداثي x'], ['الإحداثي الصادي', 'الإحداثي y'], [/جيب التمام/g, 'cosine'], [/الجيب/g, 'sine'], ['صار الراسم', 'صار الارتفاع الجانبي']];
+  const fixAr = s => { if (typeof s !== 'string') return s; s = s.replace(/ويبعد عنه خطوتان/, 'ويبعد عنه خطوتين').replace(/إلى 2 أجزاء/, 'إلى جزأين').replace(/إلى 2 مثلثات/, 'إلى مثلثين').replace(/ و(\d+) = \1(?=،)/, '').replace(/^(\d+) و(\d+) تساوي (?=\d+ أجزاء)/, '$1 + $2 = ').replace(/ إذن (\d+ : \d+) = \1\./, '').replace(/إلى 2 قطع متساوية/, 'إلى قطعتين متساويتين').replace(/نأخذ 1 من 2 قطع/, 'نأخذ قطعة من قطعتين').replace(/نأخذ 1 من (\d+) قطع/, 'نأخذ قطعة من $1 قطع').replace(/والفرق مكعبين/, 'والفرق مكعبان').replace(/المئات: 0 − 0\. /, '')
+      .replace(/√\((−?\d+)² \+ (−?\d+)²\) ≈ (\d+)\./, (m, x, y, z) => { const n = v => +v.replace('−', '-'); return n(x) ** 2 + n(y) ** 2 === n(z) ** 2 ? m.replace('≈', '=') : m; }).replace(/^2 طبقات × (\d+) = /, 'طبقتان، في كل منهما $1 مكعبًا: 2 × $1 = ');
+    if (window.MWLsCC === 'ae') AEW.forEach(([a, b]) => { s = s.replace(a, b); }); return s; };
+  const t = (...v) => { const i = LI(LANG), s = v[i] ?? v[1]; return i === 1 && window.EnVar ? EnVar.fix(s) : i === 0 ? fixAr(s) : s; };
   const fmtN = n => { const s = (Math.round(n * 1000) / 1000).toString(); return LANG === 'en' || LANG === 'ar' ? s : s.replace('.', ','); };
 
   // ---------- textures made on the fly (no downloads): maple wood, a grid for base-ten blocks, labels
@@ -254,11 +260,11 @@
       if (pa.length > 1 || pb.length > 1) {
         st.push({ say: () => t(`نقسم ${a} = ${pa.join(' + ')} و${b} = ${pb.join(' + ')}، فينقسم المستطيل إلى ${pa.length * pb.length} أجزاء.`, `Split ${a} = ${pa.join(' + ')} and ${b} = ${pb.join(' + ')}, so the rectangle splits into ${pa.length * pb.length} parts.`, `On décompose ${a} = ${pa.join(' + ')} et ${b} = ${pb.join(' + ')} : ${pa.length * pb.length} parties.`, `Descomponemos ${a} = ${pa.join(' + ')} y ${b} = ${pb.join(' + ')}: ${pa.length * pb.length} partes.`, `Decompomos ${a} = ${pa.join(' + ')} e ${b} = ${pb.join(' + ')}: ${pa.length * pb.length} partes.`),
           run(S) { let x0 = -a * sc / 2, k = 0; pa.forEach(w => { let z0 = -b * sc / 2; pb.forEach(h => { const o = new THREE.Mesh(new THREE.BoxGeometry(w * sc - .06, .18, h * sc - .06), new THREE.MeshPhysicalMaterial({ color: cols[k % 4], roughness: .5, clearcoat: .4 })); o.castShadow = true; o.position.set(x0 + w * sc / 2, .12, z0 + h * sc / 2); S.group.add(o); S.pop(o, k * .25);
-            const l = label(`${w}×${h} = ${w * h}`, { scale: .3 }); l.position.set(o.position.x, .5, o.position.z); S.group.add(l); S.fade(l, 0, 0); S.fade(l, 1, .3, .4 + k * .25); z0 += h * sc; k++; }); x0 += w * sc; }); } });
+            const l = label(w * sc < 2 ? String(w * h) : `${w}×${h} = ${w * h}`, { scale: .3 }); l.position.set(o.position.x, .5, o.position.z); S.group.add(l); S.fade(l, 0, 0); S.fade(l, 1, .3, .4 + k * .25); z0 += h * sc; k++; }); x0 += w * sc; }); } });
       }
       const terms = []; pa.forEach(w => pb.forEach(h => terms.push(w * h)));
       st.push({ say: () => t(`المساحة الكلية = ${terms.join(' + ')} = ${a * b}.`, `Total area = ${terms.join(' + ')} = ${a * b}.`, `Aire totale = ${terms.join(' + ')} = ${a * b}.`, `Área total = ${terms.join(' + ')} = ${a * b}.`, `Área total = ${terms.join(' + ')} = ${a * b}.`),
-        run(S) { const l = label(`${a} × ${b} = ${a * b}`, { scale: .5, bg: 'rgba(40,30,12,.9)' }); l.position.set(0, 1.6, 0); S.group.add(l); S.fade(l, 0, 0); S.fade(l, 1, .5, .2); } });
+        run(S) { const l = label(`${a} × ${b} = ${a * b}`, { scale: .5, bg: 'rgba(40,30,12,.9)' }); l.position.set(0, .3, b * sc / 2 + .75); S.group.add(l); S.fade(l, 0, 0); S.fade(l, 1, .5, .2); } });
       return st;
     }
   };
@@ -588,7 +594,7 @@
     steps(p) {
       const A = [p.a, p.b], B = [p.c, p.d], R = [A[0] + B[0], A[1] + B[1]], sc = 3.6 / Math.max(3, Math.abs(R[0]), Math.abs(R[1]), Math.abs(A[0]), Math.abs(A[1]), Math.abs(B[0]), Math.abs(B[1]));
       const mag = v => Math.hypot(...v), put = (o, from, v) => { o.position.copy(W3(from[0] * sc, from[1] * sc, .08)); o.rotation.y = Math.atan2(v[1], v[0]); }; let bArr; const st = [];
-      const vs = v => `(${v[0]}, ${v[1]})`;
+      const vs = v => window.MWLsCC === 'ae' ? `⟨${v[0]} , ${v[1]}⟩` : `(${v[0]}, ${v[1]})`;
       st.push({ say: () => t(`المتجه a = ${vs(A)}: يتحرك ${A[0]} أفقيًّا و${A[1]} رأسيًّا.`, `Vector a = ${vs(A)}: ${A[0]} across and ${A[1]} up.`, `Le vecteur a = ${vs(A)} : ${A[0]} en horizontal, ${A[1]} en vertical.`, `El vector a = ${vs(A)}: ${A[0]} en horizontal y ${A[1]} en vertical.`, `O vetor a = ${vs(A)}: ${A[0]} na horizontal e ${A[1]} na vertical.`),
         run(S) { S.frame(11, 0, 1.25); const gh = new THREE.GridHelper(8, Math.round(8 / sc), 0x8a7a5a, 0x4a4232); gh.position.y = .01; S.group.add(gh);
           [[8, .03, .03], [.03, .03, 8]].forEach(d => { const ax = new THREE.Mesh(new THREE.BoxGeometry(...d), MAT.dark); ax.position.y = .02; S.group.add(ax); });
