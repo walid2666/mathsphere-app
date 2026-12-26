@@ -383,7 +383,7 @@
     // students: a dark panel with a live gold solid
     const sp = el('section', 'mw-world stu');
     const art = el('div', 'mw-world-art'); sp.appendChild(art); if (ssn) { sp.classList.add('ms-snowy'); sp.appendChild(MWSeason.pine()); }
-    const sh = el('div', 'mw-world-h'); sh.append(el('small', '', T('من رياض الأطفال إلى الثانوي · IB', 'Kindergarten to secondary · IB', 'De la maternelle au lycée · IB', 'De infantil a Bachillerato · IB', 'Do pré-escolar ao secundário · IB')), el('h2', '', T('الدارسون', 'Learners', 'Apprenants', 'Alumnos', 'Alunos')), el('p', '', T('كل واحد يفتح على سنته الدراسية مباشرةً', 'Everyone opens straight on their own school year', 'Chacun arrive directement sur son année scolaire', 'Cada uno entra directamente en su curso', 'Cada um entra diretamente no seu ano escolar')));
+    const sh = el('div', 'mw-world-h'); sh.append(el('small', '', T('من رياض الأطفال إلى الثانوي · IB', 'Kindergarten to secondary · IB', 'De la maternelle au lycée · IB', 'De infantil a Bachillerato · IB', 'Do pré-escolar ao secundário · IB')), el('h2', '', T('الدارسون', 'Learners', 'Apprenants', 'Alumnos', 'Alunos')), el('p', '', T('كل واحد يفتح على سنته الدراسية مباشرةً', 'Everyone opens straight on their own school year', 'Chacun arrive directement sur son année scolaire', 'Cada uno entra directamente en su curso', 'Cada um entra diretamente no seu ano escolar'))); if (window.MWNew) sh.querySelector('h2').append(' ', MWNew.badge('week7'));
     sp.appendChild(sh);
     const list = el('div', 'mw-prows');
     App.profiles.forEach(p => {
@@ -393,7 +393,12 @@
       r.appendChild(info);
       const lv = el('span', 'mw-lv'); lv.append(el('small', '', T('مستوى', 'Lv', 'Niv', 'Niv', 'Nv')), el('b', '', String(level(s.xp)))); r.appendChild(lv);
       r.appendChild(this.editing ? icon('pen', 'mw-prow-go') : icon('arrow', 'mw-prow-go'));
-      r.onclick = () => { window.Sound && Sound.unlock(); if (this.editing) this.openForm(p); else this.usePlayer(p); };
+      // the last 7 days under each name (Walid 2026-12-26: the screen looked half empty): a dot per day, filled when something was solved; today is ringed
+      { const wk = el('div', 'mw-wk'), dots = el('div', 'mw-wk-d'), WD = T('حنثرخجس', 'SMTWTFS', 'DLMMJVS', 'DLMXJVS', 'DSTQQSS'); let n = 0, dn = 0;
+        for (let k = 6; k >= 0; k--) { const d = new Date(Date.now() - k * 864e5), c = +(s.days || {})[d.toISOString().slice(0, 10)] || 0; n += c; if (c) dn++; dots.appendChild(el('span', (c ? 'on' : '') + (k ? '' : ' td'), WD[d.getUTCDay()])); }
+        const cnt = App.lang === 'ar' ? (n === 0 ? 'لا مسائل بعد' : n === 1 ? 'مسألة واحدة' : n === 2 ? 'مسألتان' : n + (n <= 10 ? ' مسائل' : ' مسألة')) : n + T('', ' solved', n > 1 ? ' résolus' : ' résolu', n === 1 ? ' resuelto' : ' resueltos', n === 1 ? ' resolvido' : ' resolvidos');
+        wk.append(dots, el('b', '', cnt)); wk.setAttribute('aria-label', T('آخر 7 أيام: أيام المذاكرة ' + dn + '، ' + cnt, 'Last 7 days: ' + dn + ' study days, ' + cnt, '7 derniers jours : ' + dn + ' jours de travail, ' + cnt, 'Últimos 7 días: ' + dn + ' días de estudio, ' + cnt, 'Últimos 7 dias: ' + dn + ' dias de estudo, ' + cnt)); dots.setAttribute('aria-hidden', 'true'); r.appendChild(wk); }
+      r.onclick = () => { window.Sound && Sound.unlock(); window.MWNew && MWNew.seen('week7'); if (this.editing) this.openForm(p); else this.usePlayer(p); };
       list.appendChild(r);
     });
     const addS = btn('mw-prow add', '', () => { this.addFor = null; this.openForm(null); }); addS.append(icon('plus', 'mw-add-ic'), el('b', '', T('إضافة ملف شخصي', 'Add a profile', 'Ajouter un profil', 'Añadir un perfil', 'Adicionar um perfil'))); list.appendChild(addS);
