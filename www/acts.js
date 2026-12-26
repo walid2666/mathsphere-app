@@ -75,7 +75,7 @@
       q('.d').innerHTML = drops.slice(0, Math.max(10, Math.round(260 * a / 360 * Math.min(1, r / 6)))).map(d => { const p = pt(X, Y, 16 + (P - 20) * d[0], a * d[1]); return `<circle cx="${p[0]}" cy="${p[1]}" r="${f1(d[2])}" opacity=".75"/>`; }).join('');
       const m = pt(X, Y, a < 50 ? 50 : 38, a / 2); set(q('.q'), { x: m[0], y: m[1] + 4 }); q('.q').textContent = a + '°'; set(q('.n'), { x: X + P / 2 + 4, y: Y + 17 }); q('.n').textContent = c.T('نق', 'r') + ' = ' + r;
       if (!c.en) { q('.n').textContent = '\u2067نق = ' + r + '\u2069'; }
-      eq(e1, [c.T('المساحة', 'Area'), '=', [a, 360], '×', 'π', '×', r + '²', '≈', c.T('\u2067' + A.toFixed(1) + ' م²\u2069', A.toFixed(1) + ' m²')], !c.en);
+      eq(e1, [c.T('المساحة', 'Area'), '=', [a, 360], '×', 'π', '×', r + '²', '≈', c.T('\u2067' + A.toFixed(1) + (c.ae ? ' m²' : ' م²') + '\u2069', A.toFixed(1) + ' m²')], !c.en);
       eq(e2, [c.T('طول القوس', 'Arc'), '=', [a, 360], '×', '2', '×', 'π', '×', r, '≈', c.T('\u2067' + L.toFixed(1) + ' م\u2069', L.toFixed(1) + ' m')], !c.en);
       const hit = Math.abs(A - o.goal) <= 1; if (first) { first = false; return; }
       if (hit) { won = true; msg.className = 'la-msg ok'; msg.textContent = c.T(`أحسنت! رويت ${o.goal} م² تقريبًا. هل تستطيع الوصول إلى المساحة نفسها بنصف قطر آخر؟`, `Well done! You watered about ${o.goal} m². Can you get the same area with another radius?`); }
@@ -136,9 +136,11 @@
   }
 
   const KIND = { photo: 0, gallery: ['🎨', 'شاهد وخمّن', 'Look and guess'], fold: ['✂️', 'نشاط عملي', 'Hands-on activity'], sweep: ['🖐️', 'جرّب بنفسك', 'Try it yourself'], slices: ['🖐️', 'اكتشف القانون', 'Discover the rule'], lab: ['🖐️', 'جرّب بنفسك', 'Try it yourself'] }, FN = { photo, gallery, fold, sweep, slices, lab };
-  function act(o, tx, arn) {
+  // the UAE books print unit symbols in Latin letters
+  const LU = s => s.replace(/(?<![\u0621-\u0652])(كجم|سم|م(?=[²³]))(?![\u0621-\u0652])/g, u => ({ 'كجم': 'kg', 'سم': 'cm', 'م': 'm' })[u]);
+  function act(o, tx, arn, g) {
     if (!o || !FN[o.t]) return null;
-    const en = tx({ ar: 'ar', en: 'en' }) !== 'ar', box = el('div', 'la la-' + o.t), c = { box, tx, en, T: (a, e) => en ? e : a, arn: !!arn, V: (a, e) => en || !arn ? e : a }, k = KIND[o.t]; box.dir = en ? 'ltr' : 'rtl';
+    const en = tx({ ar: 'ar', en: 'en' }) !== 'ar', box = el('div', 'la la-' + o.t), c = { box, tx, en, ae: /^ae-/.test(g || ''), T: (a, e) => en ? e : /^ae-/.test(g || '') && typeof a === 'string' ? LU(a) : a, arn: !!arn, V: (a, e) => en || !arn ? e : a }, k = KIND[o.t]; box.dir = en ? 'ltr' : 'rtl';
     if (k) { const h = el('div', 'la-head'); h.appendChild(el('span', 'ls-kind la-kind', k[0] + ' ' + c.T(k[1], k[2]))); if (window.MWNew) h.appendChild(MWNew.badge('acts')); box.appendChild(h); }
     if (o.h && o.t !== 'photo') box.appendChild(el('h4', 'la-h', tx(o.h)));
     try { FN[o.t](o, c); } catch (e) { return null; }
@@ -153,7 +155,7 @@
     sec(e, o, sys, host, tx) {
       if (!e || !e.id || !o.h) return; const g = (/^(sa|kw|ae|qa)-/.test(e.id) ? '' : sys === 'gov' ? 'eg-' : '?') + e.id.replace(/-t\d.*$/, ''); if (!(window.MWK_ACTS_IDX || {})[g]) return;
       const en = tx({ ar: 'ar', en: 'en' }) !== 'ar', t = v => v == null ? '' : typeof v === 'object' ? (en ? v.en : v.ar) || v.en || '' : String(v), slot = el('div', 'la-slot'); host.appendChild(slot);
-      load('lessons/acts/' + g + '.js').then(() => { const M = (HAS[g] || {})[e.id] || {}, Z = e.sections || []; let L = M[o.h.en] || []; if (o === Z[0]) for (const h in M) if (!Z.some(q => q.h && q.h.en === h)) L = L.concat(M[h]); /* a renamed heading does not lose its drawing */ const put = () => L.forEach(z => { const w = act(z, t, g.startsWith('eg-') ? e.arn : z.n); w && slot.appendChild(w); }); return L.some(z => z.t === 'lab') ? load('acts-labs.js').then(put) : put(); });
+      load('lessons/acts/' + g + '.js').then(() => { const M = (HAS[g] || {})[e.id] || {}, Z = e.sections || []; let L = M[o.h.en] || []; if (o === Z[0]) for (const h in M) if (!Z.some(q => q.h && q.h.en === h)) L = L.concat(M[h]); /* a renamed heading does not lose its drawing */ const put = () => L.forEach(z => { const w = act(z, t, g.startsWith('eg-') ? e.arn : z.n, g); w && slot.appendChild(w); }); return L.some(z => z.t === 'lab') ? load('acts-labs.js').then(put) : put(); });
     }
   };
 })();
