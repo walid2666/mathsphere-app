@@ -31,7 +31,7 @@
   window.MWPlain = function (s) { return typeof s !== "string" || s.indexOf("{") < 0 ? s : s.replace(TK, function (m, k, a, b) { return k === "^" ? (/^\d+$/.test(a) ? a.replace(/\d/g, function (d) { return "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]; }) : "^(" + a + ")") : k === "_" ? (/^\d+$/.test(a) ? a.replace(/\d/g, function (d) { return "₀₁₂₃₄₅₆₇₈₉"[d]; }) : "_" + a) : k + "(" + a + (b ? " , " + b : "") + ")"; }); };
   function el(t, c) { var e = document.createElement(t); if (c) e.className = c; return e; }
   function strip(s) { s = s.trim().replace(/^[\u200f\u00a0]+(?=\()|(\))[\u200f\u00a0]+$/g, "$1"); return new RegExp("^" + G + "$").test(s) ? s.slice(1, -1) : s; }
-  function clean(s, u) { return s.replace(LTR && u.indexOf("!") < 0 ? /[.!\u00a0]+$/ : /[.\u00a0]+$/, ""); }
+  function clean(s, u) { if (LTR) s = s.replace(/^(\d[\d.]*)\u00a0[^]*$/, "$1"); return s.replace(LTR && u.indexOf("!") < 0 ? /[.!\u00a0]+$/ : /[.\u00a0]+$/, ""); }
   // a leading minus sign stays on the same line as its fraction or root
   function neg(s, out) { var m = /(^|[\s(=،\[])−$/.exec(s); if (!m) { out.appendChild(document.createTextNode(s)); return out; } out.appendChild(document.createTextNode(s.slice(0, -1))); var w = el("span", "arn-nw"); w.textContent = "−"; out.appendChild(w); return w; }
   function build(s, out) {
