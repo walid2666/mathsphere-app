@@ -30,7 +30,18 @@
     return '';
   }).join('');
   const frame = (o, inner, label) => { const d = el('div', 'la-pic la-ph'); d.innerHTML = `<svg viewBox="0 0 ${o.w} ${o.h}" role="img"><image href="${BASE + o.img}.webp" width="${o.w}" height="${o.h}"/>${inner}</svg>`; d.firstChild.setAttribute('aria-label', label || ''); return d; };
-  function photo(o, c) { c.box.append(frame(o, ops(o.o || [], c), c.tx(o.cap || ''))); if (o.cap) c.box.appendChild(el('p', 'la-cap', c.tx(o.cap))); }
+  // each calculation in a caption (kept between U+2066 and U+2069) is one box, so it moves whole to the next line instead of breaking in the middle
+  const cap = t => {
+    const p = el('p', 'la-cap'), m = x => el('span', 'la-cm', x.slice(1, x.indexOf('\u2069')));
+    // a calculation stays whole and keeps the punctuation mark after it on the same line
+    String(t).replace(/(\u2066[^\u2069]{34,}\u2069)\.$/, '$1').split(/(\u2066[^\u2069]*\u2069[.،؛:؟)»]*)/).forEach(x => {
+      if (x[0] !== '\u2066') { if (x) p.appendChild(document.createTextNode(x)); return; }
+      const c = m(x), q = x.slice(x.indexOf('\u2069') + 1);
+      if (!q || x.length > 40) { p.appendChild(c); if (q) p.appendChild(document.createTextNode(q)); return; }
+      const w = el('span', 'la-cw'); w.appendChild(c); w.appendChild(document.createTextNode(q)); p.appendChild(w);
+    }); return p;
+  };
+  function photo(o, c) { c.box.append(frame(o, ops(o.o || [], c), c.tx(o.cap || ''))); if (o.cap) c.box.appendChild(cap(c.tx(o.cap))); }
   function gallery(o, c) {
     const g = el('div', 'la-gal'), ask = c.T('كم زاويته؟', 'What angle?');
     o.items.forEach(it => { const b = btn('la-card', null, () => { b.classList.toggle('on'); ans.textContent = b.classList.contains('on') ? it.a : ask; }), ans = el('i', '', ask); b.append(frame(it, ops(it.o, c), c.tx(it.n)), el('b', '', c.tx(it.n)), ans); g.appendChild(b); });
@@ -137,7 +148,7 @@
 
   const KIND = { photo: 0, gallery: ['🎨', 'شاهد وخمّن', 'Look and guess'], fold: ['✂️', 'نشاط عملي', 'Hands-on activity'], sweep: ['🖐️', 'جرّب بنفسك', 'Try it yourself'], slices: ['🖐️', 'اكتشف القانون', 'Discover the rule'], lab: ['🖐️', 'جرّب بنفسك', 'Try it yourself'] }, FN = { photo, gallery, fold, sweep, slices, lab };
   // the UAE books print unit symbols in Latin letters
-  const LU = s => s.replace(/(?<![\u0621-\u0652])(كجم|سم|م(?=[²³]))(?![\u0621-\u0652])/g, u => ({ 'كجم': 'kg', 'سم': 'cm', 'م': 'm' })[u]);
+  const LU = s => s.replace(/(?<![\u0621-\u0652])(كجم|سم|م(?=[²³]))(?![\u0621-\u0652])/g, u => ({ 'كجم': 'kg', 'سم': 'cm', 'م': 'm' })[u]).replace(/محور السينات/g, 'المحور x').replace(/^الدورة$/, 'الفترة').replace('ودورتها', 'وفترتها').replace(/(^|[ و])المعيار(?= =|$|[ :،])/, '$1المقدار').replace(/معياره(?![\u0621-\u0652])/g, 'مقداره').replace(/معيارها(?![\u0621-\u0652])/g, 'مقدارها').replace('منحنى الجيب', 'منحنى sine').replace('قيمة الجيب', 'قيمة sine').replace('والجيب موجب', 'وقيمة sine موجبة').replace('المتداخلتان', 'الداخليتان في جهة واحدة');
   function act(o, tx, arn, g) {
     if (!o || !FN[o.t]) return null;
     const en = tx({ ar: 'ar', en: 'en' }) !== 'ar', box = el('div', 'la la-' + o.t), c = { box, tx, en, ae: /^ae-/.test(g || ''), T: (a, e) => en ? e : /^ae-/.test(g || '') && typeof a === 'string' ? LU(a) : a, arn: !!arn, V: (a, e) => en || !arn ? e : a }, k = KIND[o.t]; box.dir = en ? 'ltr' : 'rtl';
