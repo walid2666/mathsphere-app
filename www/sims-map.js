@@ -108,7 +108,7 @@
     "An equation is a balance": "balance:2,3,11",
     "Drawing the line from a table": "graph:2x - 1",
     "The unknown is in the exponent": "graph:2^x",
-    "The equation y = mx + c": "graph:2x + 1",
+    "The equation y = mx + b": "graph:2x + 1","The equation y = mx + c": "graph:2x + 1",
     "Which one depends on which?": "graph:6x",
     "Doubling: faster than you imagine": "graph:2^x",
     "Two unknowns: half a plane": "graph:2x + 3",
