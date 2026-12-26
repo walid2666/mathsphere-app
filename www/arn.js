@@ -112,12 +112,30 @@
       f.appendChild(document.createTextNode(s)); x.replaceWith(f);
     });
   };
+  // a short expression with a drawn fraction or root stays on one line: broken across lines it reads in the wrong order in Arabic
+  var keep = function (f) {
+    for (var c = f.firstChild, a = null; c; c = c.nextSibling) {
+      if (c.nodeType !== 3) continue;
+      if (a) {
+        var e = c.data.indexOf("\u2069"); if (e < 0) continue;
+        var z = c.splitText(e + 1), s = el("span", "arn-nw"), k = a;
+        while (k !== z) { var n = k.nextSibling; s.appendChild(k); k = n; }
+        a = null; f.insertBefore(s, z);
+        if (s.textContent.length > 34) while (s.firstChild) f.insertBefore(s.firstChild, s);
+        else s.style.whiteSpace = "nowrap";
+        if (s.textContent.length === 0) s.remove();
+        c = z;
+      }
+      var b = c.data.lastIndexOf("\u2066");
+      if (b >= 0 && c.data.indexOf("\u2069", b) < 0) { a = c = c.splitText(b); }
+    }
+  };
   window.MWArn = function (root, ltr) {
     LTR = !!ltr;
     if (!ltr) root.querySelectorAll(".ls-ln[dir=ltr]").forEach(function (e) { e.dir = "rtl"; });
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), l = [], n;
     while ((n = w.nextNode())) if (/[/√∛{]/.test(n.data) && !n.parentElement.closest("svg,.arn-fr,.arn-rt,.ls-kind")) l.push(n);
-    l.forEach(function (x) { var f = document.createDocumentFragment(); build(enc(x.data), f); dec(f); x.replaceWith(f); }); reg = []; LTR = false;
+    l.forEach(function (x) { var f = document.createDocumentFragment(); build(enc(x.data), f); dec(f); keep(f); x.replaceWith(f); }); reg = []; LTR = false;
   };
 })();
 // MWExQ turns the engine command of a worked example ("expand (x + 1)^2") into a question a student can read, in Arabic or English.
