@@ -3,11 +3,11 @@
 // MWPlain(text) gives the same marks as plain text (export files, voice).
 // MWArn (Arabic secondary lessons) draws stacked fractions and right-to-left roots, as printed in the ministry books.
 (function () {
-  var W = "[\\u0621-\\u0652\\u0370-\\u03FF\\u200f\\u00a0°′″₀-₉⁰¹²³⁴-⁹⁻ⁿ0-9\\u0660-\\u0669\\u066b.\uE000-\uEFFF]", G = "\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)", U = "(?:[√∛∜]?" + G + "|\\|[^|]*\\||[√∛∜]?" + W + ")+",
+  var W = "[\\u0621-\\u0652\\u0370-\\u03FF\\u200f\\u00a0°′″₀-₉⁰¹²³⁴-⁹⁻ⁿ0-9\\u202f\\u0660-\\u0669\\u066b.\uE000-\uEFFF]", G = "\\((?:[^()]|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\))*\\)", U = "(?:[√∛∜]?" + G + "|\\|[^|]*\\||[√∛∜]?" + W + ")+",
     FR = new RegExp("(" + U + ")\\s*\\/\\s*(" + U + ")"), RT = new RegExp("([√∛∜])(" + G + "|[0-9\\u0660-\\u0669]+(?:[.\\u066b][0-9\\u0660-\\u0669]+)?|\\u200f?[\\u0621-\\u064A\\u0370-\\u03FF][ـ\\u200f]*[²³]?)"),
     TRIG = /جتا|ظتا|قتا/g, WORD = /[\u0621-\u064A]{3,}/;
   var UL = U.split("[\\u0621").join("[A-Za-z⁺ˣᵗ□☐∞!\\u0621"), LTR = false,
-    FRL = new RegExp("(" + UL + ")\\s*\\/\\s*(" + UL + ")"), RTL = new RegExp("([√∛∜])(" + G + "|[0-9]+(?:\\.[0-9]+)?|[A-Za-z\\u0370-\\u03FF][²³]?)"), TRIGL = /sin|cos|tan|sec|csc|cot|log|lim/g, WORDL = /[A-Za-z]{3,}/, UNIT = /^\s*(?:k?m|cm|k?g|N|L|[ck]?m[²³])\s*$/;
+    FRL = new RegExp("(" + UL + ")\\s*\\/\\s*(" + UL + ")"), RTL = new RegExp("([√∛∜])(" + G + "|[0-9][0-9\\u202f]*(?:\\.[0-9]+)?|[A-Za-z\\u0370-\\u03FF][²³]?)"), TRIGL = /sin|cos|tan|sec|csc|cot|log|lim/g, WORDL = /[A-Za-z]{3,}/, UNIT = /^\s*(?:k?m|cm|k?g|N|L|[ck]?m[²³])\s*$/;
   // marks written with braces become one private character while fractions are being built, then real elements
   var TK = /(\^|_|lim|نهــا|Σ|∫)\{([^{}]*)\}(?:\{([^{}]*)\})?/g, reg = [], IN = 0;
   function enc(s) { return s.replace(TK, function (m, k, a, b) { reg.push([k, a, b]); return String.fromCharCode(0xE000 + reg.length - 1); }); }
@@ -49,7 +49,7 @@
       } else { out.appendChild(document.createTextNode(r)); break; }
     }
   }
-  var MX = /\[(\s*\[[^\[\]]*\](?:\s*[,،]\s*\[[^\[\]]*\])*\s*)\]|\|(\s*\[[^\[\]]*\](?:\s*[,،]\s*\[[^\[\]]*\])+\s*)\|/;
+  var MX = /\[(\s*\[[^\[\]]*\](?:\s*[,،]\s*\[[^\[\]]*\])*\s*)\]|\|(\s*\[[^\[\]]*\](?:\s*[,،]\s*\[[^\[\]]*\])+\s*)\||\{(\s*\[[^\[\]]*\](?:\s*[,،]\s*\[[^\[\]]*\])+\s*)\}/;
   // raised, lowered and limit marks that are not part of a fraction
   // exam papers write powers as e^(3x), 10^6, 2^x: give them the braces that MWEx and MWArn draw as raised text
   window.MWPow = function (root) {
@@ -103,14 +103,15 @@
     var tx = root.textContent, w, l = [], n;
     // a bar over digits or a letter (recurring decimals, the mean): drawn as a line, because the combining mark comes from another font
     marks(root, true);
-    if (!/[\[|]\s*\[/.test(tx)) return;
+    if (!/[\[|{]\s*\[/.test(tx)) return;
     w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     while ((n = w.nextNode())) if (MX.test(n.data) && !n.parentElement.closest("svg,.arn-mx")) l.push(n);
     l.forEach(function (x) {
       var f = document.createDocumentFragment(), s = x.data, m;
       while ((m = MX.exec(s))) {
         f.appendChild(document.createTextNode(s.slice(0, m.index)));
-        var g = el("span", "arn-mx" + (m[1] ? window.MWLsCC === "qa" ? " sq" : "" : " det")), rows = (m[1] || m[2]).match(/\[[^\[\]]*\]/g).map(function (r) { return r.slice(1, -1).split(/\s*[,،]\s*/); });
+        var g = el("span", "arn-mx" + (m[1] ? window.MWLsCC === "qa" ? " sq" : "" : m[2] ? " det" : " cs")), rows = (m[1] || m[2] || m[3]).match(/\[[^\[\]]*\]/g).map(function (r) { return r.slice(1, -1).split(/\s*[,،]\s*/); });
+        if (m[3]) g.style.setProperty("--n", rows.length); // a rule given in cases: {[x + 1 , x ≤ 2],[6 − x , x > 2]}
         g.style.gridTemplateColumns = "repeat(" + rows[0].length + ",auto)";
         if (window.Adv && !window.Adv._arn) g.dir = "ltr"; // Latin-notation lessons keep the columns in order inside Arabic text
         rows.forEach(function (r) { r.forEach(function (c) { var d = el("span"); d.textContent = c.trim(); g.appendChild(d); }); });
