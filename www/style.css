@@ -2103,3 +2103,8 @@ body[data-theme=light] .mw-cur:is(.mw-tools,.mw-games,.mw-cur-all) .mw-cur-ic{ba
 body[data-theme=light] .mw-world.stu{--mw-acc:#8ab8f5}
 body[data-theme=light] .mw-more>summary,body[data-theme=light] .mw-who-l{color:#7a4f00!important}
 .dc-see{margin-top:10px}
+/* notice on the home screen: the user's curriculum is switched off for now */
+.mw-hold{border:1px solid #d9b46a;border-radius:18px;background:var(--mw-card2);color:var(--mw-ink);padding:14px 16px;margin-bottom:14px}
+.mw-hold p{margin:6px 0 0;font-size:14px;line-height:1.7}
+.mw-hold-b{display:flex;gap:10px;margin-top:12px}
+.mw-hold-b .mw-btn{flex:1;width:auto;min-height:48px;height:auto;margin:0;padding:8px 10px;font-size:14px;text-align:center}
