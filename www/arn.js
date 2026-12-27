@@ -21,7 +21,7 @@
         if (!(i % 2)) { if (t) f.appendChild(document.createTextNode(t)); return; }
         var q = reg[t.charCodeAt(0) - 0xE000], k = q[0], e;
         if (k === "^" || k === "_") { e = part(q[1], k === "^" ? "sup" : "sub", "arn-ex"); if (LTR || /[A-Za-zλθω]/.test(q[1])) e.dir = "ltr"; }
-        else if (k === "Σ" || k === "∫") { e = el("span", "arn-lm" + (k === "∫" ? " in" : "")); e.appendChild(part(q[1], "small")); e.appendChild(part(k, "b")); e.appendChild(part(q[2] || "", "small")); }
+        else if (k === "Σ" || k === "∫") { e = el("span", "arn-lm" + (k === "∫" ? " in" : "")); e.appendChild(part(q[1], "small")); e.appendChild(part(k, "b")); e.appendChild(part(q[2] || "", "small")); [0, 2].forEach(function (j) { if (!/[\u0600-\u06FF]/.test(q[j ? 2 : 1] || "")) e.childNodes[j].dir = "ltr"; }); }
         else { e = el("span", "arn-lm"); e.appendChild(part(k, "span")); e.appendChild(part(q[1], "small")); if (/[A-Za-z]/.test(q[1])) e.lastChild.dir = "ltr"; }
         f.appendChild(e);
       });
