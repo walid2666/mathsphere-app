@@ -143,7 +143,7 @@
     if (!ltr) root.querySelectorAll(".ls-ln[dir=ltr]").forEach(function (e) { e.dir = "rtl"; });
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), l = [], n;
     while ((n = w.nextNode())) if (/[/√∛∜{]/.test(n.data) && !n.parentElement.closest("svg,.arn-fr,.arn-rt,.ls-kind")) l.push(n);
-    l.forEach(function (x) { var f = document.createDocumentFragment(); build(enc(x.data), f); dec(f); keep(f); x.replaceWith(f); }); reg = []; LTR = false; marks(root);
+    l.forEach(function (x) { var f = document.createDocumentFragment(); build(enc(ltr ? x.data.replace(/\u00a0(?=(?:(?:d[xytuv]|sin|cos|tan|sec|csc|cot|ln|log)(?![A-Za-z])|(?:km|cm|mm|m|kg|g|L|mL)[²³]?\/))/g, " ") : x.data), f); dec(f); keep(f); x.replaceWith(f); }); reg = []; LTR = false; marks(root);
   };
 })();
 // MWExQ turns the engine command of a worked example ("expand (x + 1)^2") into a question a student can read, in Arabic or English.
