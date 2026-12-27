@@ -21,7 +21,7 @@
         if (!(i % 2)) { if (t) f.appendChild(document.createTextNode(t)); return; }
         var q = reg[t.charCodeAt(0) - 0xE000], k = q[0], e;
         if (k === "^" || k === "_") { e = part(q[1], k === "^" ? "sup" : "sub", "arn-ex"); if (LTR || /[A-Za-zλθω]/.test(q[1])) e.dir = "ltr"; }
-        else if (k === "Σ" || k === "∫") { e = el("span", "arn-lm" + (k === "∫" ? " in" : "")); e.appendChild(part(q[1], "small")); e.appendChild(part(k, "b")); e.appendChild(part(q[2] || "", "small")); }
+        else if (k === "Σ" || k === "∫") { e = el("span", "arn-lm" + (k === "∫" ? " in" : "")); e.appendChild(part(q[1], "small")); e.appendChild(part(k, "b")); e.appendChild(part(q[2] || "", "small")); [0, 2].forEach(function (j) { if (!/[\u0600-\u06FF]/.test(q[j ? 2 : 1] || "")) e.childNodes[j].dir = "ltr"; }); }
         else { e = el("span", "arn-lm"); e.appendChild(part(k, "span")); e.appendChild(part(q[1], "small")); if (/[A-Za-z]/.test(q[1])) e.lastChild.dir = "ltr"; }
         f.appendChild(e);
       });
@@ -143,7 +143,7 @@
     if (!ltr) root.querySelectorAll(".ls-ln[dir=ltr]").forEach(function (e) { e.dir = "rtl"; });
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), l = [], n;
     while ((n = w.nextNode())) if (/[/√∛∜{]/.test(n.data) && !n.parentElement.closest("svg,.arn-fr,.arn-rt,.ls-kind")) l.push(n);
-    l.forEach(function (x) { var f = document.createDocumentFragment(); build(enc(x.data), f); dec(f); keep(f); x.replaceWith(f); }); reg = []; LTR = false; marks(root);
+    l.forEach(function (x) { var f = document.createDocumentFragment(); build(enc(ltr ? x.data.replace(/\u00a0(?=(?:(?:d[xytuv]|sin|cos|tan|sec|csc|cot|ln|log)(?![A-Za-z])|(?:km|cm|mm|m|kg|g|L|mL)[²³]?\/))/g, " ") : x.data), f); dec(f); keep(f); x.replaceWith(f); }); reg = []; LTR = false; marks(root);
   };
 })();
 // MWExQ turns the engine command of a worked example ("expand (x + 1)^2") into a question a student can read, in Arabic or English.
