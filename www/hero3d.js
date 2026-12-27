@@ -94,6 +94,6 @@
     };
     const stop = () => { alive = false; removeEventListener('pointermove', move); parts.forEach(m => m.geometry.dispose()); [gold, chrome, glass].forEach(m => m.dispose()); group.traverse(o => o.material && o.material.dispose && o.material.dispose()); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} cv.remove(); };
     requestAnimationFrame(loop);
-    return { stop, canvas: cv };
+    return { stop, canvas: cv, hold: () => { alive = false; }, draw: () => renderer.render(scene, cam) }; // hold + draw: the splash exit takes a picture of it
   };
 })();
