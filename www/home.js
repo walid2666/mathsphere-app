@@ -344,7 +344,10 @@
   let splash3d = null; if (!season0) { try { splash3d = window.MWHero && MWHero(splash.querySelector('.mw-splash-3d'), 'splash'); } catch (e) {} }
   if (season0) { splash.classList.add('season'); const st = el('div', 'ms-stage'); st.append(el('i', 'ms-thread'), MWSeason.ornament(140)); splash.querySelector('.mw-splash-3d').appendChild(st); splash.querySelector('.mw-splash-in').insertBefore(el('div', 'ms-hello', MWSeason.text(season0.hello)), splash.querySelector('.mw-bar')); }
   else if (!splash3d) splash.classList.add('flat');
-  setTimeout(() => splash.classList.add('out'), 2300); setTimeout(() => { if (splash3d) splash3d.stop(); splash.remove(); }, 3000);
+  // it leaves with one of six effects (splash-exit.js), or with the plain fade when they can't run
+  { const gone = () => { if (splash3d) splash3d.stop(); splash.remove(); }, fade = () => { splash.classList.add('out'); setTimeout(gone, 700); };
+    if (window.SplashExit) setTimeout(() => SplashExit.prepare(), 1300);
+    setTimeout(() => { if (window.SplashExit) SplashExit.run(splash, splash3d).then(ok => ok ? gone() : fade(), fade); else fade(); }, 2300); }
 
   // tapping a filled text field (school, name, city...) selects all of it, so typing replaces it at once (Walid)
   document.addEventListener('focusin', e => {
