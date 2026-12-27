@@ -415,7 +415,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .fm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .fm-opt{white-space:pre-line;height:84px;border-radius:16px;background:var(--a-card);border:1px solid var(--a-line);color:var(--a-ink);font:800 22px system-ui}
 .fm-big{font:900 54px system-ui;text-align:center;color:var(--a-acc);margin:10px 0}
-.fm-pill{position:fixed;bottom:84px;left:12px;z-index:70;background:#ff9a3c;color:#2a1300;font:800 14px system-ui;padding:6px 14px;border-radius:18px;border:0;box-shadow:0 2px 10px #0006}
+.fm-pill{position:fixed;bottom:84px;left:12px;z-index:55;background:#ff9a3c;color:#2a1300;font:800 14px system-ui;padding:6px 14px;border-radius:18px;border:0;box-shadow:0 2px 10px #0006}
 .fm-pill.hidden{display:none}
 .hw-score{display:flex;align-items:center;gap:12px;background:var(--a-card);border-radius:14px;padding:12px 14px;margin-bottom:10px}
 .hw-score b{font:900 30px system-ui;color:var(--a-acc)}
@@ -934,8 +934,8 @@ body[data-theme=light] .mw-stat{background:radial-gradient(120% 120% at 100% 0%,
 .egx-mine{margin-top:8px;padding:8px;border-radius:10px;background:rgba(0,0,0,.2);white-space:pre-wrap;font-size:14px}
 .egx-steps{margin-top:8px;display:flex;flex-direction:column;gap:6px}.egx-sh{opacity:.7}
 .egx-step{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.03)}
-.egx-step input{width:20px;height:20px;margin-top:2px;accent-color:#d9b46a}.egx-sb{flex:1}.egx-sm{font-size:12px;color:#d9b46a;white-space:nowrap}
-.egx-math{font:500 15px "Cambria Math",Georgia,serif;margin:2px 0}
+.egx-step input{width:20px;height:20px;margin-top:2px;accent-color:#d9b46a}.egx-sb{flex:1;min-width:0;overflow-wrap:anywhere}.egx-sm{font-size:12px;color:#d9b46a;white-space:nowrap}
+.egx-math{font:500 15px "Cambria Math",Georgia,serif;margin:2px 0;overflow-x:auto}
 .egx-srow{display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px dashed var(--a-line)}
 .egx-rev{margin-top:8px}.egx-acts{margin-top:12px}
 .egx-prow{display:flex;justify-content:space-between}
@@ -1486,7 +1486,7 @@ body .sv-sheet.tutor .tu-row{background:var(--mw-bg2)}
 .tl-out{margin:10px 0;display:flex;flex-direction:column;gap:6px}
 .tl-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:var(--mw-card);border:1px solid var(--mw-line)}
 .tl-line span{color:var(--mw-mut);font-size:14px}
-.tl-line b{font-size:16px;text-align:end;overflow-wrap:anywhere}
+.tl-line b{font-size:16px;text-align:end;overflow-wrap:break-word;max-width:75%}
 .tl-line.main{border-color:var(--mw-acc)}
 .tl-line.main b{color:var(--mw-acc);font-size:20px}
 .tl-err{color:#f08a8a;text-align:center;margin:10px}
@@ -1600,7 +1600,7 @@ body .sv-sheet.tutor .tu-row{background:var(--mw-bg2)}
 .mw-qb:active{transform:scale(.96)}
 .mw-new{align-self:flex-start;display:inline-block;font-style:normal;font:900 11.5px system-ui;letter-spacing:.2px;padding:3px 10px;border-radius:999px;background:linear-gradient(135deg,#ff2d55,#ff6a00)!important;color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:0 2px 8px rgba(255,45,85,.55);animation:mwNew 1.8s ease-in-out infinite;white-space:nowrap}
 @keyframes mwNew{0%,100%{box-shadow:0 2px 8px rgba(255,45,85,.55),0 0 0 0 rgba(255,45,85,.6)}50%{box-shadow:0 2px 8px rgba(255,45,85,.55),0 0 0 6px rgba(255,45,85,0)}}
-.mw-qb,.mw-tile{position:relative}
+.mw-qb,.mw-tile,.tl-tile{position:relative}
 .mw-qb .mw-new,.mw-tile .mw-new,.tl-tile .mw-new{position:absolute;top:-7px;inset-inline-end:-4px;font-size:10.5px;padding:2px 8px;z-index:2}
 .tl-3d{height:min(58vh,520px);margin:4px 0 10px;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .tl-3dres{text-align:center;font:800 34px system-ui,sans-serif;color:var(--mw-acc);min-height:44px;direction:ltr}
@@ -2093,3 +2093,13 @@ body[data-theme=light] .mw-yb.on b{text-shadow:none}
 body[data-theme=light] .mw-world.stu{--mw-ink:#f3efe6;--mw-mut:#a3a8b3}
 .mw-pick{flex:none}
 .mw-pick>*{flex-shrink:0}
+
+/* light theme: cards with a light background get dark text; the panel that stays dark keeps light text */
+body[data-theme=light] .mw-cur:is(.mw-tools,.mw-games,.mw-cur-all){background:#fff!important;border-color:#b9cbe4!important;box-shadow:0 6px 18px rgba(27,36,51,.12)!important}
+body[data-theme=light] .mw-cur:is(.mw-tools,.mw-games,.mw-cur-all) .mw-cur-t b{color:#1b2433!important}
+body[data-theme=light] .mw-cur:is(.mw-tools,.mw-games,.mw-cur-all) .mw-cur-t small{color:#5b6575!important}
+body[data-theme=light] .mw-cur:is(.mw-tools,.mw-games,.mw-cur-all) .mw-cur-go{color:#1c62bd!important}
+body[data-theme=light] .mw-cur:is(.mw-tools,.mw-games,.mw-cur-all) .mw-cur-ic{background:#e8f0fb!important;border-color:#1c62bd!important;color:#1c62bd!important}
+body[data-theme=light] .mw-world.stu{--mw-acc:#8ab8f5}
+body[data-theme=light] .mw-more>summary,body[data-theme=light] .mw-who-l{color:#7a4f00!important}
+.dc-see{margin-top:10px}
