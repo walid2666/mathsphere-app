@@ -103,15 +103,18 @@
 
   // ---------- country, year and school (v1.8)
   // curricula still being written show "قيد التنفيذ", finished ones a green "متاح" light; add a sys to the list below when its country is complete
-  window.MWK_CUR_DONE = window.MWK_CUR_DONE || ['gov', 'ib', 'sa', 'kw', 'ae', 'qa'];
+  // curricula switched off for the time being: hidden everywhere, their files and the users' data stay (Walid 2026-12-27: IB until the IB
+  // gives its written permission). To switch IB back on, empty this list and publish; holdPaused below then gives its users their year back.
+  window.MWK_PAUSED = window.MWK_PAUSED || ['ib'];
+  window.MWK_CUR_DONE = (window.MWK_CUR_DONE || ['gov', 'ib', 'sa', 'kw', 'ae', 'qa']).filter(s => !window.MWK_PAUSED.includes(s));
   // release build: curricula still being written are hidden (mwk.dev = true in localStorage shows them for testing)
-  window.MWK_SHOWN = sys => (window.MWK_CUR_DONE || ['gov']).includes(sys) || (() => { try { return localStorage.getItem('mwk.dev') === 'true'; } catch (e) { return false; } })();
+  window.MWK_SHOWN = sys => !window.MWK_PAUSED.includes(sys) && ((window.MWK_CUR_DONE || ['gov']).includes(sys) || (() => { try { return localStorage.getItem('mwk.dev') === 'true'; } catch (e) { return false; } })());
   window.MWDevTag = l => ({ ar: 'قيد التطوير', en: 'Coming soon', fr: 'Bientôt', es: 'Próximamente', pt: 'Em breve' })[l] || 'In progress';
   window.MWLiveTag = l => ({ ar: 'متاح', en: 'Available', fr: 'Disponible', es: 'Disponible', pt: 'Disponível' })[l] || 'Available';
   // finished curricula: green blinking light + "Available"; others: "In progress"
   window.MWCurTag = (sys, l) => { const e = document.createElement('em'); if ((window.MWK_CUR_DONE || ['gov']).includes(sys)) { e.className = 'cur-live'; const d = document.createElement('i'); d.className = 'cur-dot'; e.append(d, document.createTextNode(window.MWLiveTag(l))); } else { e.className = 'cur-dev'; e.textContent = window.MWDevTag(l); } return e; };
   const devEl = (sys, l) => window.MWCurTag(sys, l);
-  const COUNTRIES = [['eg', 'gov', '🇪🇬', 'مصر', 'Egypt', 'Égypte', 'Egipto'], ['sa', 'sa', '🇸🇦', 'السعودية', 'Saudi Arabia', 'Arabie saoudite', 'Arabia Saudí', 'Arábia Saudita'], ['kw', 'kw', '🇰🇼', 'الكويت', 'Kuwait', 'Koweït', 'Kuwait', 'Kuwait'], ['ae', 'ae', '🇦🇪', 'الإمارات', 'United Arab Emirates', 'Émirats arabes unis', 'Emiratos Árabes Unidos', 'Emirados Árabes Unidos'], ['qa', 'qa', '🇶🇦', 'قطر', 'Qatar', 'Qatar', 'Catar', 'Catar'], ['gb', 'igcse', '🇬🇧', 'بريطانيا', 'United Kingdom', 'Royaume-Uni', 'Reino Unido'], ['us', 'us', '🇺🇸', 'الولايات المتحدة', 'United States', 'États-Unis', 'Estados Unidos'], ['fr', 'fr', '🇫🇷', 'فرنسا', 'France', 'France', 'Francia'], ['es', 'es', '🇪🇸', 'إسبانيا', 'Spain', 'Espagne', 'España', 'Espanha'], ['pt', 'pt', '🇵🇹', 'البرتغال', 'Portugal', 'Portugal', 'Portugal', 'Portugal'], ['intl', 'ib', '🌐', 'دولي (IB)', 'International (IB)', 'International (IB)', 'Internacional (IB)', 'Internacional (IB)']];
+  const COUNTRIES = [['eg', 'gov', '🇪🇬', 'مصر', 'Egypt', 'Égypte', 'Egipto'], ['sa', 'sa', '🇸🇦', 'السعودية', 'Saudi Arabia', 'Arabie saoudite', 'Arabia Saudí', 'Arábia Saudita'], ['kw', 'kw', '🇰🇼', 'الكويت', 'Kuwait', 'Koweït', 'Kuwait', 'Kuwait'], ['ae', 'ae', '🇦🇪', 'الإمارات', 'United Arab Emirates', 'Émirats arabes unis', 'Emiratos Árabes Unidos', 'Emirados Árabes Unidos'], ['qa', 'qa', '🇶🇦', 'قطر', 'Qatar', 'Qatar', 'Catar', 'Catar'], ['gb', 'igcse', '🇬🇧', 'بريطانيا', 'United Kingdom', 'Royaume-Uni', 'Reino Unido'], ['us', 'us', '🇺🇸', 'الولايات المتحدة', 'United States', 'États-Unis', 'Estados Unidos'], ['fr', 'fr', '🇫🇷', 'فرنسا', 'France', 'France', 'Francia'], ['es', 'es', '🇪🇸', 'إسبانيا', 'Spain', 'Espagne', 'España', 'Espanha'], ['pt', 'pt', '🇵🇹', 'البرتغال', 'Portugal', 'Portugal', 'Portugal', 'Portugal'], ['intl', 'ib', '🌐', 'دولي (IB)', 'International (IB)', 'International (IB)', 'Internacional (IB)', 'Internacional (IB)']].filter(c => !window.MWK_PAUSED.includes(c[1]));
   // each country offers Arabic and its own school language, both written the way that country writes them
   // English comes as two choices, British and American; the country's own variant is listed first
   const CLANG = { qa: [['ar', 'العربية'], ['en', 'English (UK)'], ['en-us', 'English (US)']], sa: [['ar', 'العربية'], ['en', 'English (UK)'], ['en-us', 'English (US)']], kw: [['ar', 'العربية'], ['en', 'English (UK)'], ['en-us', 'English (US)']], ae: [['ar', 'العربية'], ['en', 'English (UK)'], ['en-us', 'English (US)']], eg: [['ar', 'العربية'], ['en', 'English (UK)'], ['en-us', 'English (US)']], gb: [['ar', 'Arabic'], ['en', 'English (UK)'], ['en-us', 'English (US)']], us: [['ar', 'Arabic'], ['en-us', 'English (US)'], ['en', 'English (UK)']], intl: [['ar', 'Arabic'], ['en', 'English (UK)'], ['en-us', 'English (US)']], fr: [['ar', 'Arabe'], ['fr', 'Français']], es: [['ar', 'Árabe'], ['es', 'Español']], pt: [['ar', 'Árabe'], ['pt', 'Português']] };
@@ -189,6 +192,44 @@
     if (ch('grade') || (ch('sys') && !fam) || ch('ck') || ch('eg')) { if (!('eg' in o)) delete a.eg; if (!('ck' in o)) delete a.ck; if (!('ckn' in o)) delete a.ckn; delete a.egp; if (typeof advStash === 'object') Object.keys(advStash).forEach(k => delete advStash[k]); if (window.Adv) { Adv.cKey = null; Adv.cOpen = null; Adv.egKey = null; Adv.cExamSel = null; Adv.egExamSel = null; } }
     Object.keys(a).forEach(k => { if (a[k] === null) delete a[k]; }); /* a new year: the curriculum and exams follow it at once (no old year's track or page kept) */ if (a.sys) a.school = Object.assign({ year: acYear() }, a.school || {}, { type: a.sys, name: p.schoolName || (a.school && a.school.name) || '' }); localStorage.setItem('mwk.adv.' + p.id, JSON.stringify(a)); };
   const phoneCC = () => { let l = ''; try { l = (window.AndroidApp && AndroidApp.locale && AndroidApp.locale()) || ''; } catch (e) {} l = l || (navigator.languages && navigator.languages[0]) || navigator.language || ''; const m = /[-_]([A-Za-z]{2})\b/.exec(l); const r = m ? m[1].toLowerCase() : ''; return { eg: 'eg', sa: 'sa', kw: 'kw', ae: 'ae', qa: 'qa', gb: 'gb', uk: 'gb', us: 'us', fr: 'fr', es: 'es', pt: 'pt' }[r] || ''; };
+  // a profile whose curriculum is switched off keeps its year in mwk.hold.<id> and moves to its country's own curriculum (or chooses one);
+  // when the curriculum is back, the year returns by itself; a user who has another curriculum by then is asked on the home screen
+  const HOLD = p => 'hold.' + p.id;
+  const dropHold = p => { try { localStorage.removeItem('mwk.' + HOLD(p)); } catch (e) {} };
+  const unhold = (p, h) => { store.set('adv.' + p.id, h.adv); if (h.cc) { p.cc = h.cc; p.country = h.country; } dropHold(p); };
+  (function holdPaused() {
+    let ch = false;
+    (App.profiles || []).forEach(p => {
+      const a = advOf(p), off = window.MWK_PAUSED.includes(a.sys) || (!a.sys && p.cc === 'intl' && window.MWK_PAUSED.includes('ib')), h = store.get(HOLD(p), null);
+      if (off) {
+        const c = COUNTRIES.find(x => x[0] === p.cc), sys = c ? c[1] : null, n = Object.assign({}, a);
+        store.set(HOLD(p), { adv: a, cc: p.cc || null, country: p.country || '', sys });
+        ['sys', 'grade', 'ck', 'ckn', 'eg', 'egp', 'yset'].forEach(k => delete n[k]);
+        if (sys) { n.sys = sys; n.grade = window.Adv && Adv.CURR ? Adv.CURR.ageToGrade(p.age) : 0; } else if (p.cc) { delete p.cc; delete p.country; ch = true; }
+        if (n.school) { n.school = Object.assign({}, n.school); if (sys) n.school.type = sys; else delete n.school.type; }
+        store.set('adv.' + p.id, n);
+      } else if (h && h.adv && !window.MWK_PAUSED.includes(h.adv.sys || 'ib')) {
+        if ((a.sys || null) === h.sys) { unhold(p, h); ch = true; } // another curriculum chosen meanwhile: holdNote asks
+      }
+    });
+    if (ch) saveProfiles();
+  })();
+  // told once on the home screen, until closed or another curriculum is opened
+  const holdNote = (p, body) => {
+    const h = store.get(HOLD(p), null); if (!h) return;
+    if (!window.MWK_PAUSED.includes(h.adv.sys || 'ib')) {
+      const n = el('div', 'mw-hold'); n.setAttribute('role', 'status');
+      n.append(el('b', '', T('عاد منهج IB', 'The IB curriculum is back', 'Le programme IB est de retour', 'El programa IB ha vuelto', 'O programa IB voltou')), el('p', '', T('هل تريد العودة إلى سنتك الدراسية السابقة فيه؟', 'Would you like to go back to your IB school year?', 'Veux-tu revenir à ton année IB ?', '¿Quieres volver a tu curso del IB?', 'Queres voltar ao teu ano do IB?')));
+      const r = el('div', 'mw-hold-b'); r.append(btn('mw-btn', T('العودة إلى IB', 'Go back to IB', 'Revenir à l’IB', 'Volver al IB', 'Voltar ao IB'), () => { unhold(p, h); saveProfiles(); App.showHome(); }), btn('mw-btn ghost', T('البقاء هنا', 'Stay here', 'Rester ici', 'Quedarme aquí', 'Ficar aqui'), () => { dropHold(p); n.remove(); }));
+      n.appendChild(r); body.appendChild(n); return;
+    }
+    if (h.seen) return;
+    const seen = () => { h.seen = 1; store.set(HOLD(p), h); }, n = el('div', 'mw-hold'); n.setAttribute('role', 'status');
+    n.append(el('b', '', T('منهج IB متوقف مؤقتًا', 'The IB curriculum is paused', 'Le programme IB est suspendu', 'El programa IB está en pausa', 'O programa IB está em pausa')),
+      el('p', '', T('سنعيده عند اكتمال الإذن اللازم. سنتك الدراسية ودروسك المحفوظة باقية على هذا الجهاز. يمكنك الآن اختيار منهج آخر.', 'It will return once the necessary permission is in place. Your school year and saved lessons are kept on this device. You can choose another curriculum for now.', 'Il reviendra dès que l’autorisation nécessaire sera obtenue. Ton année et tes leçons enregistrées restent sur cet appareil. Tu peux choisir un autre programme en attendant.', 'Volverá cuando tengamos el permiso necesario. Tu curso y tus lecciones guardadas se conservan en este dispositivo. Mientras tanto, puedes elegir otro currículo.', 'Voltará quando tivermos a autorização necessária. O teu ano e as tuas lições guardadas ficam neste dispositivo. Entretanto, podes escolher outro currículo.')));
+    const r = el('div', 'mw-hold-b'); r.append(btn('mw-btn', T('اختيار منهج آخر', 'Choose another curriculum', 'Choisir un autre programme', 'Elegir otro currículo', 'Escolher outro currículo'), () => { seen(); App.showProfile(); }), btn('mw-btn ghost', T('حسنًا', 'OK', 'OK', 'De acuerdo', 'OK'), () => { seen(); n.remove(); }));
+    n.appendChild(r); body.appendChild(n);
+  };
   const ccOf = p => p.cc || (COUNTRIES.find(c => c[1] === advOf(p).sys) || [])[0] || null;
   const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
   const schoolsLoading = {}, schoolIndex = {};
@@ -386,7 +427,7 @@
     // students: a dark panel with a live gold solid
     const sp = el('section', 'mw-world stu');
     const art = el('div', 'mw-world-art'); sp.appendChild(art); if (ssn) { sp.classList.add('ms-snowy'); sp.appendChild(MWSeason.pine()); }
-    const sh = el('div', 'mw-world-h'); sh.append(el('small', '', T('من رياض الأطفال إلى الثانوي · IB', 'Kindergarten to secondary · IB', 'De la maternelle au lycée · IB', 'De infantil a Bachillerato · IB', 'Do pré-escolar ao secundário · IB')), el('h2', '', T('الدارسون', 'Learners', 'Apprenants', 'Alumnos', 'Alunos')), el('p', '', T('كل واحد يفتح على سنته الدراسية مباشرةً', 'Everyone opens straight on their own school year', 'Chacun arrive directement sur son année scolaire', 'Cada uno entra directamente en su curso', 'Cada um entra diretamente no seu ano escolar'))); if (window.MWNew) sh.querySelector('h2').append(' ', MWNew.badge('week7'));
+    const sh = el('div', 'mw-world-h'); sh.append(el('small', '', T('من رياض الأطفال إلى الثانوي', 'Kindergarten to secondary', 'De la maternelle au lycée', 'De infantil a Bachillerato', 'Do pré-escolar ao secundário') + (window.MWK_SHOWN('ib') ? ' · IB' : '')), el('h2', '', T('الدارسون', 'Learners', 'Apprenants', 'Alumnos', 'Alunos')), el('p', '', T('كل واحد يفتح على سنته الدراسية مباشرةً', 'Everyone opens straight on their own school year', 'Chacun arrive directement sur son année scolaire', 'Cada uno entra directamente en su curso', 'Cada um entra diretamente no seu ano escolar'))); if (window.MWNew) sh.querySelector('h2').append(' ', MWNew.badge('week7'));
     sp.appendChild(sh);
     const list = el('div', 'mw-prows');
     App.profiles.forEach(p => {
@@ -499,7 +540,7 @@
     const sw = btn('mw-ic', '', () => this.showProfiles()); sw.appendChild(icon('swap')); const ge = btn('mw-ic mw-gear', '', () => this.showSettings()); ge.appendChild(icon('gear')); head.append(who); if (window.MWSearch) head.appendChild(MWSearch.button()); head.append(sw, ge);
     home.appendChild(head);
     const ssn = window.MWSeason && MWSeason.current(); if (ssn && ssn.garland) home.insertBefore(MWSeason.garland(), head); if (ssn && ssn.garland && MWSeason.trees) home.appendChild(MWSeason.trees());
-    const body = el('main', 'mw-body'); home.appendChild(body);
+    const body = el('main', 'mw-body'); home.appendChild(body); holdNote(p, body);
     if (window.MWSearch) { // 🔍 one search for the whole app (Walid 2026-12-16): a big field at the top of Home
       const sb = btn('mw-gsbar', '', () => MWSearch.open('')); const si = MWSearch.button(); si.className = 'mw-gsbar-ic'; si.onclick = null; si.tabIndex = -1;
       sb.append(si, el('span', 'mw-gsbar-t', isStudent(p) ? T('ابحث عن درس، أو قانون، أو أداة، أو لعبة…', 'Search a lesson, a rule, a tool, a game…', 'Cherche une leçon, un outil, un jeu…', 'Busca una lección, una herramienta, un juego…', 'Pesquisa uma lição, ferramenta, jogo…') : T('ابحث عن أداة أو لعبة…', 'Search a tool or a game…', 'Cherche un outil ou un jeu…', 'Busca una herramienta o un juego…', 'Pesquisa uma ferramenta ou jogo…')), MWNew.badge('gsearch'));
