@@ -1804,6 +1804,22 @@ html[lang=en] #screen-solver.sv2 textarea.sv-input:placeholder-shown,html[lang=f
 .sv2 .sv-key.op{color:var(--mw-acc,#d9b46a);background:color-mix(in srgb,var(--mw-acc,#d9b46a) 9%,rgba(255,255,255,.04))}
 .sv2 .sv-key.num{background:rgba(255,255,255,.08)}
 .sv2 .sv-key.del{background:rgba(255,90,90,.14);color:#ff9d9d}
+.sv2-tabs{display:none;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 14px 0;padding:4px;border-radius:16px;background:rgba(255,255,255,.06);flex-shrink:0;direction:ltr}
+.sv2.sv-empty .sv2-tabs,.sv2.kb-open .sv2-tabs{display:grid}
+.sv2-tab{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;height:40px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;touch-action:manipulation;min-width:0}
+.sv2-tab b{font-size:15.5px;color:var(--mw-acc,#d9b46a);white-space:nowrap}
+.sv2-tab.on{background:var(--mw-acc,#d9b46a);color:var(--mw-acc-ink,#1a1206)}
+.sv2-tab.on b{color:inherit}
+.sv2-tab .mw-new{position:absolute;top:-9px;right:-2px;margin:0}
+.sv2-kp .nl{grid-column:span 2;font-size:15px}
+.sv2 .sv-pad .sy,.sv2 .sv-pad.sym>:not(.sy){display:none}.sv2 .sv-pad.sym .sy{display:grid}
+body[data-theme=light] .sv2-tabs{background:#e8edf4}
+@media (max-width:360px){.sv2-tab{gap:4px;font-size:13px}.sv2-tab b{font-size:13.5px}}
+@media (max-height:700px){.sv2-tabs{margin-top:5px;padding:3px}.sv2-tab{height:34px}}
+/* the phone keyboard is open on a small screen: the box and the solve button stay in sight */
+@media (max-height:600px){.sv2.sv-empty .sv-opts{display:none!important}}
+@media (max-height:520px){.sv2.kb-sys .sv-opts{display:none!important}}
+@media (max-height:400px){.sv2.kb-sys .sv2-tools{display:none}}
 .sv2-act{display:grid;grid-template-columns:1fr 1.25fr;gap:9px;padding:10px 14px 8px;flex-shrink:0}
 .sv2-act button{height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;min-width:0}
 .sv2-act button span{white-space:normal;min-width:0;line-height:1.15;text-align:center;overflow:hidden}

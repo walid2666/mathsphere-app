@@ -16,7 +16,10 @@
   };
   const FN = ['sin', 'cos', 'tan', 'log', 'π', '∫', 'd/dx', 'lim', 'xʸ', '⌫'];
   const KP = ['7', '8', '9', '÷', 'x', '4', '5', '6', '×', 'x²', '1', '2', '3', '−', '√', '0', '.', '=', '+', '( )'];
-  const INS = { log: 'log(', lim: 'lim x→', 'xʸ': '^', '( )': '()' };
+  // web 449: the signs a pupil could not reach from the numbers page
+  const S1 = ['sin⁻¹', 'cos⁻¹', 'tan⁻¹', 'ln', 'e', '°', '∞', '∛', '|x|', '⌫'];
+  const S2 = ['x', 'y', 'z', 'θ', 'n', '<', '>', '≤', '≥', '≠', '[ ]', '%', '!', ':', '/', 'a', 'b', ',', '↵'];
+  const INS = { log: 'log(', lim: 'lim x→', 'xʸ': '^', '( )': '()', 'sin⁻¹': 'sin⁻¹(', 'cos⁻¹': 'cos⁻¹(', 'tan⁻¹': 'tan⁻¹(', ln: 'ln(', '∛': '∛(', '|x|': '||', '[ ]': '[]', '↵': '\n', ',': ', ' };
   const mk = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 
   const key0 = S.key;
@@ -24,7 +27,7 @@
     if (!(k in INS)) return key0.call(this, k);
     const t = this.input, v = t.value, a = t.selectionStart ?? v.length, b = t.selectionEnd ?? v.length, s = INS[k];
     t.value = v.slice(0, a) + s + v.slice(b);
-    const c = a + (k === '( )' ? 1 : s.length); t.setSelectionRange(c, c);
+    const c = a + (/^(\( \)|\|x\||\[ \])$/.test(k) ? 1 : s.length); t.setSelectionRange(c, c);
     window.Sound && Sound.op && Sound.op();
   };
 
@@ -36,10 +39,18 @@
     // display card: tools row + the problem box
     const disp = mk('div', 'sv2-disp'), tools = mk('div', 'sv2-tools');
     this.photoBtn.className = 'sv2-mini is-photo'; this.boardBtn.className = 'sv2-mini';
-    this.kbTog = mk('button', 'sv2-mini'); this.kbTog.type = 'button';
-    this.kbTog.onclick = e => { e.stopPropagation(); me.setKb(me.kbMode === 'sys' ? 'calc' : 'sys', true); };
-    tools.append(this.photoBtn, this.boardBtn, this.kbTog);
-    this.input.addEventListener('focus', () => { if (me.kbMode !== 'sys') { me.pad.classList.remove('collapsed'); setTimeout(() => document.body.classList.remove('mw-typing'), 120); } });
+    tools.append(this.photoBtn, this.boardBtn);
+    // web 449: three pages of one keyboard, always in sight: numbers · letters (the phone's own keyboard) · signs
+    this.kbTabs = mk('div', 'sv2-tabs');
+    ['num', 'abc', 'sym'].forEach(k => { const b = mk('button', 'sv2-tab'); b.type = 'button'; b.dataset.k = k; b.onclick = e => { e.stopPropagation(); me.kbPage(k); }; this.kbTabs.appendChild(b); });
+    // a tap on the empty box means «I want to type»: the phone keyboard opens at once
+    this.input.addEventListener('click', () => { if (me.kbMode !== 'sys' && !me.input.value) me.kbPage('abc'); });
+    this.input.addEventListener('blur', () => setTimeout(() => { if (me.kbMode === 'sys' && document.activeElement !== me.input) me.setKb('calc', false); }, 260));
+    { // the phone keyboard was closed with Back: the numbers come back instead of an empty screen
+      const vv = window.visualViewport, H = () => vv ? vv.height : innerHeight; let up = false, w = innerWidth, top = H();
+      (vv || window).addEventListener('resize', () => { const h = H(); if (innerWidth !== w) { w = innerWidth; top = h; up = false; return; } top = Math.max(top, h); if (h < top - 120) up = true; else if (up && h > top - 80) { up = false; if (me.kbMode === 'sys') { me.input.blur(); me.setKb('calc', false); } } });
+    }
+    this.input.addEventListener('focus', () => { if (me.kbMode !== 'sys') { me.pad.classList.remove('collapsed'); setTimeout(() => { if (me.kbMode !== 'sys') document.body.classList.remove('mw-typing'); }, 120); } });
     this.input.addEventListener('input', () => me.fitIn());
     disp.append(tools, this.input);
     inRow.replaceWith(disp);
@@ -48,24 +59,34 @@
     const fk = mk('div', 'sv2-fk'), kp = mk('div', 'sv2-kp');
     FN.forEach(k => { const b = mk('button', 'sv-key fn' + (k === '⌫' ? ' del' : '')); b.type = 'button'; b.textContent = k; b.onclick = () => { me.key(k); me.fitIn(); }; fk.appendChild(b); });
     KP.forEach(k => { const b = mk('button', 'sv-key' + (/^[0-9.]$/.test(k) ? ' num' : ' op')); b.type = 'button'; b.textContent = k; b.onclick = () => { me.key(k); me.fitIn(); }; kp.appendChild(b); });
-    this.pad.append(fk, kp);
+    const s1 = mk('div', 'sv2-fk sy'), s2 = mk('div', 'sv2-kp sy');
+    [[S1, s1], [S2, s2]].forEach(([A, box]) => A.forEach(k => { const b = mk('button', 'sv-key ' + (k === '⌫' ? 'fn del' : box === s1 ? 'fn' : k === '↵' ? 'op nl' : 'op')); b.type = 'button'; b.dataset.s = k; b.textContent = k; b.onclick = () => { me.key(k); me.fitIn(); if (k === '↵') me.input.scrollTop = 1e6; }; box.appendChild(b); }));
+    this.pad.append(fk, kp, s1, s2);
     // actions: help me understand + solve
     const act = mk('div', 'sv2-act');
     this.hintBtn.classList.add('sv2-help'); this.goBtn.classList.add('sv2-go');
     act.append(this.hintBtn, this.goBtn);
     const opts = host.querySelector('.sv-opts');
-    host.insertBefore(this.pad, opts.nextSibling);
+    host.insertBefore(this.kbTabs, opts.nextSibling);
+    host.insertBefore(this.pad, this.kbTabs.nextSibling);
     host.insertBefore(act, this.pad.nextSibling);
     host.insertBefore(this.kbBtn, act.nextSibling);
     const kbs = this.setKb;
     this.setKb = function (m, f) { kbs.call(this, m, f); me.paintTools(); if (m !== 'sys' && host.classList.contains('sv-empty')) me.pad.classList.remove('collapsed'); };
-    let m0 = null; try { m0 = JSON.parse(localStorage.getItem('mwk.kbMode2')); } catch (e) {}
-    this.setKb(m0 === 'sys' ? 'sys' : 'calc', false);
+    this.setKb('calc', false);
+    const seen = () => { host.classList.toggle('kb-open', me.kbMode === 'sys' || !me.pad.classList.contains('collapsed')); host.classList.toggle('kb-sys', me.kbMode === 'sys'); };
+    new MutationObserver(seen).observe(this.pad, { attributes: true, attributeFilter: ['class'] }); seen();
     this.pad.classList.remove('collapsed');
     this.applyLang();
     new MutationObserver(() => me.fitIn()).observe(host, { attributes: true, attributeFilter: ['class'] }); // empty page ↔ solution
   };
-  const kbsave = (m) => { try { localStorage.setItem('mwk.kbMode2', JSON.stringify(m)); } catch (e) {} };
+  S.kbPage = function (k) {
+    if (this._kbn && window.MWNew && k !== 'num') { MWNew.seen('solvekb'); this._kbn.remove(); this._kbn = null; }
+    this.pad.classList.toggle('sym', k === 'sym');
+    if (k === 'abc') { this.setKb('sys', true); setTimeout(() => { if (this.kbMode === 'sys' && document.activeElement === this.input) document.body.classList.add('mw-typing'); }, 160); return; }
+    if (this.kbMode === 'sys') this.setKb('calc', true);
+    this.pad.classList.remove('collapsed'); this.paintTools();
+  };
   // web 446: a line of maths wider than the paper is made a little smaller, then goes on to a second line (it was cut at the edge)
   S.fit = function (page) {
     const go = () => page.querySelectorAll('.hl').forEach(h => {
@@ -89,29 +110,33 @@
     if (v && this.host && !this.host.classList.contains('sv-empty')) { const m = Math.max(150, Math.round(innerHeight * .34)); t.style.maxHeight = m + 'px'; t.style.flex = '0 0 auto'; t.style.height = 'auto'; t.style.height = Math.min(m, t.scrollHeight + 2) + 'px'; }
   };
   S.paintTools = function () {
-    if (!this.kbTog) return;
-    const sys = this.kbMode === 'sys';
+    if (!this.kbTabs) return;
     // new-feature badge on the title (Walid's standing rule); home.js (MWNew) loads after this file
     if (!this._nbDone && window.MWNew) { this._nbDone = 1; const b = MWNew.badge('solvetxt2'); if (b.nodeType === 1) this._nb = b; }
     if (this._nb && this._nb.parentNode !== this.titleEl) this.titleEl.appendChild(this._nb);
-    kbsave(this.kbMode);
     this.photoBtn.innerHTML = svg(IC.cam) + '<span>' + L(['صوّر', 'Photo', 'Photo', 'Foto', 'Foto']) + '</span>';
     this.boardBtn.innerHTML = svg(IC.board) + '<span>' + L(['السبورة', 'Whiteboard', 'Tableau', 'Pizarra', 'Quadro']) + '</span>';
-    this.kbTog.innerHTML = sys ? svg(IC.sym) + '<span>' + L(['لوحة الرموز', 'Maths keys', 'Touches maths', 'Teclas', 'Teclas']) + '</span>'
-      : svg(IC.kbd) + '<span>' + L(['لوحة الهاتف', 'Phone keyboard', 'Clavier', 'Teclado', 'Teclado']) + '</span>';
+    const now = this.kbMode === 'sys' ? 'abc' : this.pad.classList.contains('sym') ? 'sym' : 'num';
+    const TB = { num: ['123', L(['أرقام', 'Numbers', 'Chiffres', 'Números', 'Números'])], abc: [this.lang === 'ar' ? 'أ ب ج' : 'ABC', L(['حروف', 'Letters', 'Lettres', 'Letras', 'Letras'])], sym: ['θ ≤ y', L(['رموز', 'Signs', 'Signes', 'Signos', 'Sinais'])] };
+    this.kbTabs.querySelectorAll('.sv2-tab').forEach(b => { const k = b.dataset.k; b.innerHTML = '<b>' + TB[k][0] + '</b><span>' + TB[k][1] + '</span>'; b.classList.toggle('on', k === now); b.setAttribute('aria-pressed', k === now); });
+    if (!this._kbd && window.MWNew) { this._kbd = 1; const b = MWNew.badge('solvekb'); if (b.nodeType === 1) this._kbn = b; }
+    if (this._kbn) this.kbTabs.children[1].appendChild(this._kbn);
+    const nl = this.pad.querySelector('.nl'); if (nl) nl.textContent = '↵ ' + L(['سطر جديد', 'New line', 'Ligne', 'Línea', 'Linha']);
     this.goBtn.innerHTML = svg(IC.spark) + '<span>' + L(['حلّ بالخطوات', 'Solve', 'Résoudre', 'Resolver', 'Resolver']) + '</span>';
     this.hintBtn.innerHTML = svg(IC.bulb) + '<span>' + this.T().hintMode + '</span>';
     this.hintBtn.classList.toggle('on', !!this.hintMode);
     this.input.placeholder = L(['اكتب المسألة هنا…', 'Type the problem…', 'Écris le problème…', 'Escribe el problema…', 'Escreve o problema…']);
   };
+  const sk0 = S.syncKb;
+  S.syncKb = function () { sk0.call(this); if (this.pad.classList.contains('collapsed')) this.kbBtn.textContent = '⌨  ' + L(['لوحة الكتابة', 'Keyboard', 'Clavier', 'Teclado', 'Teclado']) + '  ▲'; };
   const al0 = S.applyLang;
   S.applyLang = function () { al0.call(this); this.paintTools && this.paintTools(); };
   const po0 = S.paintOpts;
-  S.paintOpts = function () { po0.call(this); if (this.kbTog) { this.hintBtn.innerHTML = svg(IC.bulb) + '<span>' + this.T().hintMode + '</span>'; } };
+  S.paintOpts = function () { po0.call(this); if (this.kbTabs) { this.hintBtn.innerHTML = svg(IC.bulb) + '<span>' + this.T().hintMode + '</span>'; } };
   const ex0 = S.showExamples;
   S.showExamples = function () { ex0.call(this); if (this.pad && this.kbMode !== 'sys') this.pad.classList.remove('collapsed'); };
   const run0 = S.run;
   S.run = function () { if (this._nb && window.MWNew) { MWNew.seen('solvetxt2'); this._nb.remove(); this._nb = null; } const r = run0.apply(this, arguments); setTimeout(() => this.fitIn(), 0); return r; };
   const open0 = S.open;
-  S.open = function () { const r = open0.apply(this, arguments); this.fitIn(); return r; };
+  S.open = function () { if (this.kbTabs) { this.pad.classList.remove('sym'); this.setKb('calc', false); } const r = open0.apply(this, arguments); this.fitIn(); return r; };
 })();
