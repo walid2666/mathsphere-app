@@ -35,7 +35,7 @@
     host.classList.add('sv2');
     // display card: tools row + the problem box
     const disp = mk('div', 'sv2-disp'), tools = mk('div', 'sv2-tools');
-    this.photoBtn.className = 'sv2-mini'; this.boardBtn.className = 'sv2-mini';
+    this.photoBtn.className = 'sv2-mini is-photo'; this.boardBtn.className = 'sv2-mini';
     this.kbTog = mk('button', 'sv2-mini'); this.kbTog.type = 'button';
     this.kbTog.onclick = e => { e.stopPropagation(); me.setKb(me.kbMode === 'sys' ? 'calc' : 'sys', true); };
     tools.append(this.photoBtn, this.boardBtn, this.kbTog);
