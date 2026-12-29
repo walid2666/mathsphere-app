@@ -313,21 +313,21 @@
 
     // ---------------- parent gate (changing age / settings)
     openGate(onOk) {
-      const x = 3 + ((Math.random() * 6) | 0), y = 4 + ((Math.random() * 5) | 0), ans = x * y;
+      // the answer is typed, not picked: guessing does not work, and two-digit products are beyond a young child
+      const x = 12 + ((Math.random() * 8) | 0), y = 6 + ((Math.random() * 4) | 0), ans = x * y;
       $('gate-q').textContent = `${x} × ${y} = ?`;
-      const opts = new Set([ans]);
-      while (opts.size < 3) opts.add(ans + [-x, x, -y, y, 1, -1][(Math.random() * 6) | 0]);
       const box = $('gate-answers'); box.innerHTML = '';
-      [...opts].sort(() => Math.random() - .5).forEach(v => {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = v;
-        b.onclick = () => {
-          this.closeGate();
-          if (v === ans) { if (onOk) onOk(); }
-          else this.toast(this.L.gateWrong);
-        };
-        box.appendChild(b);
-      });
-      $('gate').classList.remove('hidden');
+      const i = document.createElement('input'), b = document.createElement('button');
+      i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = 5; i.autocomplete = 'off'; i.className = 'gate-in'; i.setAttribute('aria-label', $('gate-q').textContent);
+      b.type = 'button'; b.textContent = '✓'; b.setAttribute('aria-label', 'OK');
+      const go = () => {
+        const v = i.value.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).trim(); if (!v) return i.focus();
+        this.closeGate();
+        if (+v === ans) { if (onOk) onOk(); } else this.toast(this.L.gateWrong);
+      };
+      b.onclick = go; i.onkeydown = e => { if (e.key === 'Enter') go(); };
+      box.append(i, b);
+      $('gate').classList.remove('hidden'); try { i.focus(); } catch (e) {}
     },
     closeGate() { $('gate').classList.add('hidden'); },
 

@@ -2108,3 +2108,28 @@ body[data-theme=light] .mw-more>summary,body[data-theme=light] .mw-who-l{color:#
 .mw-hold p{margin:6px 0 0;font-size:14px;line-height:1.7}
 .mw-hold-b{display:flex;gap:10px;margin-top:12px}
 .mw-hold-b .mw-btn{flex:1;width:auto;min-height:48px;height:auto;margin:0;padding:8px 10px;font-size:14px;text-align:center}
+/* ---------- web 438: audit fixes ---------- */
+.mw-nophoto .mw-snap,.mw-nophoto .sv-photo:not(.sv-boardbtn),.mw-nophoto .sv2-mini.is-photo,.mw-nophoto .adv-solve-h{display:none!important}
+.gate-answers{grid-template-columns:1fr 74px}
+.gate-in{height:54px;min-width:0;border-radius:14px;border:1.5px solid var(--key);background:transparent;color:var(--ink);font:700 22px system-ui;text-align:center;-webkit-user-select:text;user-select:text}
+.egx-unoff{margin:2px 0 10px}
+.egx-resume{border:1.5px solid var(--mw-acc,#d9b46a);border-radius:16px;padding:12px 14px;margin:0 0 14px;background:color-mix(in srgb,var(--mw-acc,#d9b46a) 10%,transparent)}
+.egx-resume p{margin:6px 0 10px}.egx-resume-b{display:flex;gap:10px;flex-wrap:wrap}.egx-resume-b button{flex:1 1 130px;min-height:48px}
+.ar-safe{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:16px;overflow:auto}
+.ar-safe-c{max-width:420px;width:100%;background:#14181f;color:#f3f5f8;border:1px solid #d9b46a;border-radius:20px;padding:20px}
+.ar-safe-c>b{font-size:20px;color:#f0cf85}.ar-safe-c ul{margin:12px 0 16px;padding-inline-start:20px;font-size:16px;line-height:1.7}
+.ar-safe-b{display:flex;gap:10px;flex-wrap:wrap}.ar-safe-b button{flex:1 1 130px;min-height:50px;border-radius:14px;font:700 16px system-ui}
+.ar-safe-b .pbtn{background:#d9b46a;color:#1a1408;border:0}.ar-safe-b .sbtn{background:transparent;color:#f3f5f8;border:1px solid #6b7688}
+.toast.up{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
+.bk-row{display:flex;flex-direction:column;gap:8px}.bk-ask{border:1.5px solid var(--mw-acc,#d9b46a);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}.bk-ask p,.bk-msg{margin:0}
+/* touch area of the small buttons grows to about 48 px without moving anything */
+.adv-focus,.adv-fire,.adv-top .icon-btn,.mw-head .mw-ic,.gs-btn,.mw-gsbar-ic,.adv-back,.sv-histbtn,.sv2-mini,.sv2 .icon-btn,.chip.sm,.egx-next,.egx-night{position:relative}
+.adv-focus::before,.adv-fire::before,.adv-top .icon-btn::before,.mw-head .mw-ic::before,.gs-btn::before,.mw-gsbar-ic::before,.adv-back::before,.sv-histbtn::before,.sv2-mini::before,.sv2 .icon-btn::before,.gd-q::before,.egx-next::before,.egx-night::before{content:"";position:absolute;inset:-7px -4px}
+.adv-back::before{inset:-13px -8px}.adv-focus::before{inset:-8px -3px}.chip.sm::before{content:"";position:absolute;inset:-7px -2px}
+/* 320 px screen with the largest text: the top bar wraps instead of pushing «?» out */
+.adv-top{flex-wrap:wrap}.adv-top .adv-who{min-width:0}
+/* light theme contrast */
+body[data-theme=light] .sv-hmeta small{color:#5b6576}body[data-theme=light] .sv-kb,body[data-theme=light] #screen-solver.sv2:not(.sv-empty) .sv-kb{color:#134a94}body[data-theme=light] .tl-explain{background:#1c56a8;color:#fff}
+.egx-model i.egx-bar{padding:0;margin:5px 0 0;height:5px;border:0;top:auto;z-index:auto}
+.p-in::placeholder{font-size:.82em}
+body[data-theme=light] .tl-explain{background:#123f80}
