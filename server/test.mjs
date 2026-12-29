@@ -1,0 +1,55 @@
+// Runs the Worker locally against a fake Claude: no account, no key, no cost.  WRANGLER=<path to wrangler's bin> node test.mjs
+import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict';
+const HERE = import.meta.dirname, seen = []; let mode = 'ok';
+const fake = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c).on('end', () => {
+  const m = JSON.parse(b); seen.push({ ...m, key: q.headers['x-api-key'] });
+  const send = (s, o) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
+  if (mode === '429') return send(429, { error: { type: 'rate_limit_error' } });
+  if (mode === '401') return send(401, { error: { type: 'authentication_error' } });
+  const p = m.output_config.format.schema.properties, last = m.messages[0].content.at(-1).text; let out;
+  if (mode === 'junk' && m.model.includes('haiku')) out = 'not json';
+  else if (p.items && p.items.items.properties.student) out = { items: [{ label: '1', problem: '2+2', student: '5', correct: false, right: '4', note: 'n', lines: [], first_wrong: 0, why: '', topic: 'lin' }] };
+  else if (p.items) out = { items: JSON.parse(last) };
+  else if (p.problems.items.properties.fig) out = { problems: [{ label: '1', text: '2+2', fig: false }] };
+  else out = { problems: JSON.parse(last).map(x => ({ id: x.id, problem: x.problem, type: 'solve', given: '', required: '', construction: '', steps: [{ t: '', m: m.model }], answer: 'A' + x.id })) };
+  setTimeout(() => send(200, { stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 1000 }, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: typeof out === 'string' ? out : JSON.stringify(out) }] }), 30);
+}); }).listen(9911, '127.0.0.1');
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/proxy/i.test(k)));
+async function start(vars) {
+  const dir = mkdtempSync(join(tmpdir(), 'bank-'));
+  const w = spawn(process.execPath, [process.env.WRANGLER || 'node_modules/wrangler/bin/wrangler.js', 'dev', '--local', '--port', '9912', '--ip', '127.0.0.1', '--persist-to', dir, ...Object.entries({ CLAUDE_URL: 'http://127.0.0.1:9911', ANTHROPIC_API_KEY: 'k', TRIAL_CODE: 'secret', ...vars }).flatMap(([k, v]) => ['--var', k + ':' + v])], { cwd: HERE, env: { ...env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
+  let log = ''; w.stdout.on('data', d => log += d); w.stderr.on('data', d => log += d);
+  for (let i = 0; ; i++) { try { if ((await fetch('http://127.0.0.1:9912/health')).ok) break; } catch {} if (i > 80) throw new Error('no start\n' + log); await new Promise(f => setTimeout(f, 250)); }
+  return async () => { w.kill('SIGINT'); await new Promise(f => w.on('exit', f)); rmSync(dir, { recursive: true, force: true }); return log; };
+}
+const call = async (body, h = {}, raw) => { const r = await fetch('http://127.0.0.1:9912/v1/ai', { method: 'POST', headers: { 'content-type': 'application/json', 'x-device': 'device-0001', ...h }, body: raw ?? JSON.stringify(body) }); return { s: r.status, cors: r.headers.get('access-control-allow-origin'), ...(await r.json()) }; };
+const img = [{ media_type: 'image/jpeg', data: 'A'.repeat(4000) }], T = { 'x-trial': 'secret' }, solve = (...p) => ({ task: 'solve', lang: 'ar', data: { items: p.map((x, i) => typeof x === 'string' ? { label: 'q' + i, problem: x } : x) } });
+let n = 0; const t = async (name, f) => { seen.length = 0; mode = 'ok'; await f(); n++; console.log('ok  ' + name); };
+const usage = async () => (await fetch('http://127.0.0.1:9912/v1/usage', { headers: T })).json();
+
+let stop = await start({});
+await t('closed: no code, wrong code', async () => { for (const h of [{}, { 'x-trial': 'x' }]) { const r = await call(solve('2+2'), h); assert.equal(r.s, 503); assert.equal(r.error, 'paused'); assert.equal(r.cors, '*'); } assert.equal(seen.length, 0); });
+await t('usage hidden without the code', async () => assert.equal((await fetch('http://127.0.0.1:9912/v1/usage')).status, 404));
+await t('preflight', async () => { const r = await fetch('http://127.0.0.1:9912/v1/ai', { method: 'OPTIONS' }); assert.equal(r.status, 204); assert.match(r.headers.get('access-control-allow-headers'), /x-device/); });
+await t('read', async () => { const r = await call({ task: 'read', lang: 'ar', images: img }, T); assert.equal(r.problems[0].text, '2+2'); assert.equal(seen[0].model, 'claude-haiku-5-5'); assert.equal(seen[0].messages[0].content[0].type, 'image'); assert.equal(seen[0].key, 'k'); });
+await t('easy to Haiku, hard to Sonnet, order and labels kept', async () => { const r = await call(solve('2+2', 'برهن أن المثلث متساوي الساقين', '3x=9'), T); assert.deepEqual(r.problems.map(p => p.label), ['q0', 'q1', 'q2']); assert.deepEqual(r.problems.map(p => p.steps[0].m.split('-')[1]), ['haiku', 'sonnet', 'haiku']); assert.deepEqual(r.problems.map(p => p.answer), ['A0', 'A1', 'A2']); });
+await t('photo goes along only for a problem with a drawing', async () => { await call({ ...solve('2+2', { label: 'b', problem: 'x', fig: true }), images: img }, T); assert.deepEqual(seen.map(m => [m.model.split('-')[1], m.messages[0].content.length]).sort(), [['haiku', 1], ['sonnet', 2]]); });
+await t('20 problems are split', async () => { const r = await call(solve(...Array(20).fill('2+2')), T); assert.equal(r.problems.length, 20); assert.equal(seen.length, 3); });
+await t('unusable Haiku answer goes to Sonnet once', async () => { mode = 'junk'; const r = await call(solve('2+2'), T); assert.equal(r.s, 200); assert.deepEqual(r._models, ['claude-haiku-5-5', 'claude-sonnet-5-6']); });
+await t('translate, homework', async () => { const x = { problem: 'p', given: '', required: '', construction: '', answer: 'a', steps: [{ t: 't', m: 'm' }] }; assert.equal((await call({ task: 'translate', lang: 'en', data: { items: [x, x] } }, T)).items.length, 2); assert.equal((await call({ task: 'homework', lang: 'ar', images: img, data: { topics: ['lin'] } }, T)).items[0].right, '4'); });
+await t('busy, bad key', async () => { mode = '429'; let r = await call(solve('2+2'), T); assert.deepEqual([r.s, r.error], [429, 'busy']); mode = '401'; r = await call(solve('2+2'), T); assert.deepEqual([r.s, r.error], [503, 'paused']); });
+await t('rubbish is refused before Claude', async () => { for (const [b, raw] of [[{ task: 'chat', data: { items: ['x'] } }], [{ prompt: 'write a poem' }], [solve()], [solve('')], [{ task: 'read', images: [] }], [{ task: 'read', images: [{ media_type: 'text/html', data: 'A'.repeat(200) }] }], [null, '{'], [null, 'null'], [solve(...Array(41).fill('1'))], [{ ...solve('1'), lang: 'constructor', images: 'x', task: '__proto__' }]]) { const r = await call(b, T, raw); assert.equal(r.s, 400, JSON.stringify(b)); } assert.equal((await call(solve('1'), { ...T, 'x-device': '' })).s, 400); assert.equal((await call({ task: 'read', images: [{ media_type: 'image/jpeg', data: 'A'.repeat(2_100_000) }] }, T)).s, 413); assert.equal(seen.length, 0); });
+await t('money is counted from real usage and nothing stays held', async () => { const a = await usage(); await call(solve('2+2'), T); await new Promise(f => setTimeout(f, 200)); const b = await usage(); assert.ok(Math.abs(b.spend[0].usd - a.spend[0].usd - 0.0006) < 1e-9); assert.equal(b.held, 0); });
+await stop();
+
+stop = await start({ OPEN: '1', PHOTOS_DAY: '2', ITEMS_DAY: '6', HARD_DAY: '1', IP_DAY: '12' });
+await t('open: photos a day', async () => { const p = () => call({ task: 'read', images: img }); assert.equal((await p()).s, 200); const r = await p(); assert.equal(r.s, 200); assert.equal(r._cost, undefined); assert.deepEqual((({ s, error }) => [s, error])(await p()), [429, 'daily_limit']); });
+await t('open: hard problems over the limit go to Haiku', async () => { const r = await call(solve('prove that a=a', 'prove that b=b')); assert.deepEqual(r.problems.map(p => p.steps[0].m.split('-')[1]), ['sonnet', 'haiku']); });
+await t('open: problems a day, another phone is free', async () => { assert.equal((await call(solve('1', '2', '3', '4', '5'))).error, 'daily_limit'); assert.equal((await call(solve('1'), { 'x-device': 'device-0002' })).s, 200); });
+await t('open: one address with ever new device numbers is stopped', async () => { let last; for (let i = 0; i < 14; i++) last = await call(solve('1'), { 'x-device': 'faked-dev-' + i }); assert.equal(last.error, 'daily_limit'); });
+await stop();
+
+stop = await start({ OPEN: '1', DAY_USD: '0.05', IP_DAY: '9999' });
+await t('30 requests at once cannot pass the money limit', async () => { const r = await Promise.all(Array.from({ length: 30 }, (_, i) => call(solve('1'), { 'x-device': 'many-dev-' + i }))); const ok = r.filter(x => x.s === 200).length; assert.ok(ok >= 1 && ok < 30, 'served ' + ok); assert.ok(r.every(x => x.s === 200 || x.error === 'paused')); await new Promise(f => setTimeout(f, 300)); const u = await usage(); assert.ok(u.spend[0].usd <= 0.05); assert.equal(u.held, 0); });
+await t('Sonnet does not fit in this budget', async () => assert.equal((await call(solve('prove that a=a'))).error, 'paused'));
+const log = await stop(); assert.doesNotMatch(log, /prove that|device-0/); console.log('ok  nothing private in the log'); console.log(n + 1 + ' passed'); fake.close(); process.exit(0);
