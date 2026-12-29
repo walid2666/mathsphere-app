@@ -106,13 +106,20 @@
     // a line that starts with Arabic words goes right to left, a line of maths stays left to right
     t.style.unicodeBidi = words ? 'plaintext' : ''; t.style.textAlign = words ? 'start' : '';
     // after solving, the box is as tall as the problem: no line is cut in half (up to a third of the screen, then it scrolls)
-    t.style.height = ''; t.style.maxHeight = ''; t.style.flex = '';
-    if (v && this.host && !this.host.classList.contains('sv-empty')) { const m = Math.max(150, Math.round(innerHeight * .34)); t.style.maxHeight = m + 'px'; t.style.flex = '0 0 auto'; t.style.height = 'auto'; t.style.height = Math.min(m, t.scrollHeight + 2) + 'px'; }
+    t.style.height = ''; t.style.paddingBottom = ''; t.style.maxHeight = ''; t.style.flex = '';
+    if (v && this.host && !this.host.classList.contains('sv-empty')) { const m = Math.max(150, Math.round(innerHeight * .34)); t.style.maxHeight = m + 'px'; t.style.flex = '0 0 auto'; t.style.height = 'auto'; const need = t.scrollHeight + 2, c = getComputedStyle(t), lh = parseFloat(c.lineHeight) || parseFloat(c.fontSize) * 1.35, top = parseFloat(c.paddingTop) || 0; if (need <= m) t.style.height = need + 'px'; else { t.style.paddingBottom = '0px'; t.style.height = Math.round(top + Math.floor((m - top - 2) / lh) * lh + 2) + 'px'; } }
+  };
+  // the pen writes line by line, but a long solution (or its drawing) never takes more than about 24 seconds to appear
+  const ink0 = S.ink;
+  if (ink0) S.ink = function (L) {
+    const r = ink0.apply(this, arguments); const E = [...(L || [])].filter(z => z && z.style && z.style.animationDelay), end = Math.max(0, ...E.map(z => (parseFloat(z.style.animationDelay) || 0) + (parseFloat(z.style.animationDuration) || 0)));
+    if (end > 24) { const k = 24 / end; E.forEach(z => { z.style.animationDelay = (parseFloat(z.style.animationDelay) * k).toFixed(2) + 's'; z.style.animationDuration = Math.max(.25, parseFloat(z.style.animationDuration) * k).toFixed(2) + 's'; }); }
+    return r;
   };
   S.paintTools = function () {
     if (!this.kbTabs) return;
     // new-feature badge on the title (Walid's standing rule); home.js (MWNew) loads after this file
-    if (!this._nbDone && window.MWNew) { this._nbDone = 1; const b = MWNew.badge('solvetxt2'); if (b.nodeType === 1) this._nb = b; }
+    if (!this._nbDone && window.MWNew) { this._nbDone = 1; const b = MWNew.badge('solveparts'); if (b.nodeType === 1) this._nb = b; }
     if (this._nb && this._nb.parentNode !== this.titleEl) this.titleEl.appendChild(this._nb);
     this.photoBtn.innerHTML = svg(IC.cam) + '<span>' + L(['صوّر', 'Photo', 'Photo', 'Foto', 'Foto']) + '</span>';
     this.boardBtn.innerHTML = svg(IC.board) + '<span>' + L(['السبورة', 'Whiteboard', 'Tableau', 'Pizarra', 'Quadro']) + '</span>';
@@ -136,7 +143,7 @@
   const ex0 = S.showExamples;
   S.showExamples = function () { ex0.call(this); if (this.pad && this.kbMode !== 'sys') this.pad.classList.remove('collapsed'); };
   const run0 = S.run;
-  S.run = function () { if (this._nb && window.MWNew) { MWNew.seen('solvetxt2'); this._nb.remove(); this._nb = null; } const r = run0.apply(this, arguments); setTimeout(() => this.fitIn(), 0); return r; };
+  S.run = function () { if (this._nb && window.MWNew) { MWNew.seen('solveparts'); this._nb.remove(); this._nb = null; } const r = run0.apply(this, arguments); setTimeout(() => this.fitIn(), 0); return r; };
   const open0 = S.open;
   S.open = function () { if (this.kbTabs) { this.pad.classList.remove('sym'); this.setKb('calc', false); } const r = open0.apply(this, arguments); this.fitIn(); return r; };
 })();

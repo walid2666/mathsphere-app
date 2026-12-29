@@ -629,6 +629,7 @@
     if (q && q.kind === 'error' && !window.MWK_API) q.error = words(can(t)) ? F.off(t, l) : MISS();
     return q;
   };
+  F.kit = base.kit; F.tools = { range, back, can, strip };
   F.vet = (e, r) => base.check ? base.check(r && r.kind === 'multi' ? '' : (F.src || (() => e))(e), r) : null;
   F.lead = e => { const t = bases(strip(e)); return base.lead ? base.lead(t) : t; };
   // solved here: the text does not have to go online
