@@ -1,7 +1,7 @@
 // Lesson figures: MWFig({w,h,el:[...],cap}) -> <figure> with an SVG drawn from plain numbers and text (no HTML).
 (function () {
   var NS = "http://www.w3.org/2000/svg";
-  var OK = /^(ax|gr|ln|ln2|ln3|ds|fl|fl2|fl3|dt|dt2|op|lb|lb2|sm|tk|cv|cv2)$/;
+  var OK = /^(ax|gr|ln|ln2|ln3|ds|fl|fl2|fl3|dt|dt2|op|lb|lb2|sm|tk|cv|cv2|k[a-z]|x[a-z])$/;
   function n(t, a, c) {
     var e = document.createElementNS(NS, t);
     for (var k in a) e.setAttribute(k, a[k]);
