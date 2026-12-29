@@ -63,14 +63,36 @@
     this.setKb(m0 === 'sys' ? 'sys' : 'calc', false);
     this.pad.classList.remove('collapsed');
     this.applyLang();
+    new MutationObserver(() => me.fitIn()).observe(host, { attributes: true, attributeFilter: ['class'] }); // empty page ↔ solution
   };
   const kbsave = (m) => { try { localStorage.setItem('mwk.kbMode2', JSON.stringify(m)); } catch (e) {} };
-  S.fitIn = function () { const t = this.input; if (!t) return; const n = t.value.length; t.style.fontSize = n > 40 ? '22px' : n > 24 ? '28px' : ''; };
+  // web 446: a line of maths wider than the paper is made a little smaller, then goes on to a second line (it was cut at the edge)
+  S.fit = function (page) {
+    const go = () => page.querySelectorAll('.hl').forEach(h => {
+      const p = h.parentElement, cs = getComputedStyle(p), room = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), run = [...h.querySelectorAll('.hw-run')]; if (!(room > 0)) return;
+      h.classList.remove('lw'); h.style.fontSize = '';
+      const over = () => h.scrollWidth > room + 6 || h.offsetWidth > room + 6 || h.scrollWidth > h.clientWidth + 6;
+      if (!over()) return;
+      const f = parseFloat(getComputedStyle(h).fontSize); let n = f; while (over() && n > 19) { n -= 1.5; h.style.fontSize = n + 'px'; }
+      if (over()) { h.style.fontSize = Math.min(f, 21) + 'px'; if (run.length) { h.classList.add('lw'); const cut = () => run.forEach(r => { if (!r.textContent.includes(',') || r.querySelector('.np')) return; let g = null; [...r.childNodes].forEach(t => { if (!g) { if (t.nodeType === 3) return; g = document.createElement('span'); g.className = 'np'; r.insertBefore(g, t); } g.appendChild(t); if (/,\s*$/.test(t.textContent)) g = null; }); }); cut(); if (over()) run.forEach(r => r.querySelectorAll('.np').forEach(g => { g.style.whiteSpace = 'normal'; })); } }
+    });
+    go(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(go);
+  };
+  S.fitIn = function () {
+    const t = this.input; if (!t) return;
+    const v = t.value, long = Math.max(...v.split('\n').map(s => s.length)), n = Math.max(long, v.length / 2), words = /[\u0621-\u064A]{3,}/.test(v);
+    t.style.fontSize = n > 40 || words && v.length > 30 ? '20px' : n > 24 || /\n/.test(v) || words ? '24px' : '';
+    // a line that starts with Arabic words goes right to left, a line of maths stays left to right
+    t.style.unicodeBidi = words ? 'plaintext' : ''; t.style.textAlign = words ? 'start' : '';
+    // after solving, the box is as tall as the problem: no line is cut in half (up to a third of the screen, then it scrolls)
+    t.style.height = ''; t.style.maxHeight = ''; t.style.flex = '';
+    if (v && this.host && !this.host.classList.contains('sv-empty')) { const m = Math.max(150, Math.round(innerHeight * .34)); t.style.maxHeight = m + 'px'; t.style.flex = '0 0 auto'; t.style.height = 'auto'; t.style.height = Math.min(m, t.scrollHeight + 2) + 'px'; }
+  };
   S.paintTools = function () {
     if (!this.kbTog) return;
     const sys = this.kbMode === 'sys';
     // new-feature badge on the title (Walid's standing rule); home.js (MWNew) loads after this file
-    if (!this._nbDone && window.MWNew) { this._nbDone = 1; const b = MWNew.badge('solve2'); if (b.nodeType === 1) this._nb = b; }
+    if (!this._nbDone && window.MWNew) { this._nbDone = 1; const b = MWNew.badge('solvetxt'); if (b.nodeType === 1) this._nb = b; }
     if (this._nb && this._nb.parentNode !== this.titleEl) this.titleEl.appendChild(this._nb);
     kbsave(this.kbMode);
     this.photoBtn.innerHTML = svg(IC.cam) + '<span>' + L(['صوّر', 'Photo', 'Photo', 'Foto', 'Foto']) + '</span>';
@@ -89,5 +111,7 @@
   const ex0 = S.showExamples;
   S.showExamples = function () { ex0.call(this); if (this.pad && this.kbMode !== 'sys') this.pad.classList.remove('collapsed'); };
   const run0 = S.run;
-  S.run = function () { if (this._nb && window.MWNew) { MWNew.seen('solve2'); this._nb.remove(); this._nb = null; } return run0.apply(this, arguments); };
+  S.run = function () { if (this._nb && window.MWNew) { MWNew.seen('solvetxt'); this._nb.remove(); this._nb = null; } const r = run0.apply(this, arguments); setTimeout(() => this.fitIn(), 0); return r; };
+  const open0 = S.open;
+  S.open = function () { const r = open0.apply(this, arguments); this.fitIn(); return r; };
 })();

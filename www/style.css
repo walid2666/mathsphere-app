@@ -1266,6 +1266,12 @@ body[data-theme=light] .ms-src-card:not(.main){color:#f3eee4}
 .paper .qm{margin-inline-start:10px}
 .sv-tt{unicode-bidi:isolate}
 .paper .hw-run{white-space:nowrap}
+.paper .hl.lw .hw-run{white-space:normal}
+.paper .hl.lw .np{white-space:nowrap}
+.paper .hl.lw .qm{font-size:inherit}
+.paper .hl.lw.head .qm{display:block;margin:0}
+.paper .hl.lw{text-wrap:balance}
+.paper .hl.lw.ans{border-radius:22px;padding:4px 12px;line-height:var(--line)}
 /* solution language switch (same solution in Arabic or English) */
 .sv-lsw{display:flex;align-items:center;gap:6px;flex-shrink:0;margin:0 0 8px;padding:6px 8px;border:1px solid rgba(217,180,106,.45);border-radius:14px;background:rgba(7,9,13,.55)}
 .sv-lsw-l{font-size:.86em;color:#d9b46a;margin-inline-end:auto;font-weight:600}
