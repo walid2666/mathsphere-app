@@ -2153,3 +2153,14 @@ body[data-theme=light] .tl-explain{background:#123f80}
 .ls-fig rect.ax,.ls-fig rect.gr,.ls-fig rect.ln,.ls-fig rect.ln2,.ls-fig rect.ln3,.ls-fig rect.ds,.ls-fig rect.tk,.ls-fig rect.cv,.ls-fig rect.cv2,.ls-fig polygon.ax,.ls-fig polygon.gr,.ls-fig polygon.ln,.ls-fig polygon.ln2,.ls-fig polygon.ln3,.ls-fig polygon.ds,.ls-fig polygon.tk,.ls-fig polygon.cv,.ls-fig polygon.cv2{fill:none}
 /* web 442: real things (emoji) inside lesson figures */
 .ls-fig text.xe{font-size:24px}.ls-fig text.xh{font-size:18px}.ls-fig text.xm{font-size:15px}
+/* web 448: rate the solution from 1 to 10 (svrate.js) */
+.sv-rate{flex-shrink:0;margin:14px 0 0;padding:12px;border-radius:18px;background:var(--mw-card,rgba(255,255,255,.06));border:1px solid var(--mw-line,rgba(255,255,255,.14));color:#f3efe6}
+.sv-rate-h{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;font-size:16px}
+.sv-rate-h .mw-new{align-self:center}
+.sv-rate-n{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:10px 0 8px}
+.sv-rate-n button{min-width:0;height:46px;border-radius:13px;border:1.5px solid color-mix(in srgb,var(--mw-acc,#d9b46a) 45%,transparent);background:transparent;color:inherit;font:800 18px system-ui;cursor:pointer}
+.sv-rate-n button.on{background:var(--mw-acc,#d9b46a);border-color:var(--mw-acc,#d9b46a);color:var(--mw-acc-ink,#1a1206)}
+.sv-rate-m{margin:0;text-align:center;font-size:14px;line-height:1.6;opacity:.9}
+@media (min-width:600px){.sv-rate-n{grid-template-columns:repeat(10,1fr)}}
+body[data-theme=light] .sv-rate{background:#fff;border-color:#dfe5ee;color:#1b2433}
+.sv-rate-s{white-space:nowrap}
