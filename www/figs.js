@@ -19,6 +19,7 @@
       var o = e.slice(), k = e[0];
       if (k === "l") { o[1] = W - e[1]; o[3] = W - e[3]; }
       else if (k === "c") o[1] = W - e[1];
+      else if (k === "p" || k === "y") o[1] = e[1].map(function (v, i) { return i % 2 ? v : W - v; });
       else if (k === "r") o[1] = W - e[1] - e[3];
       else if (k === "t") { o[1] = W - e[1]; o[5] = e[5] === "s" ? "e" : e[5] === "e" ? "s" : e[5]; }
       return o;
