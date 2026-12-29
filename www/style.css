@@ -2180,3 +2180,4 @@ body[data-theme=light] .tl-explain{background:#123f80}
 @media (min-width:600px){.sv-rate-n{grid-template-columns:repeat(10,1fr)}}
 body[data-theme=light] .sv-rate{background:#fff;border-color:#dfe5ee;color:#1b2433}
 .sv-rate-s{white-space:nowrap}
+.sv-rate-p{margin:2px 0 0;text-align:center;font-size:12.5px;line-height:1.6;opacity:.75}

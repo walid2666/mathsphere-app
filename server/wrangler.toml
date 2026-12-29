@@ -1,0 +1,27 @@
+name = "mathsphere-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Limits. Secrets are NOT here: ANTHROPIC_API_KEY and TRIAL_CODE are entered in Cloudflare.
+[vars]
+OPEN = "0"          # "0" = only callers that know TRIAL_CODE; "1" = every app
+PHOTOS_DAY = "5"
+ITEMS_DAY = "40"
+HARD_DAY = "10"
+IP_DAY = "300"
+DAY_USD = "5"
+MONTH_USD = "150"
+RATES_DAY = "5000"  # ratings taken in a day, all phones together
+# RATE_HASH: first 24 hex digits of the SHA-256 of the code that opens /ratings (set on the deployed Worker)
+
+[[durable_objects.bindings]]
+name = "BANK"
+class_name = "Bank"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Bank"]
+
+[observability]
+enabled = false     # nothing about a request is kept
