@@ -58,13 +58,14 @@
     const r = sum(); if (i < tk.length) throw 0; return r;
   }
   const walk = (n, f) => { f(n); ['a', 'b'].forEach(k => n[k] && typeof n[k] === 'object' && walk(n[k], f)); };
-  // numeric value; u = 1 for radians, R for degrees
+  // numeric value; u = 1 for radians, R for degrees; a zero denominator, or tan and the like at a missing angle, gives NaN even when rounding leaves a tiny number there
+  const TINY = 1e-7;
   function ev(n, x, u) {
     if (n.n != null) return n.n;
     if (n.v) return x;
-    if (n.f) { const a = ev(n.a, x, u) * u, s = Math.sin(a), c = Math.cos(a), z = v => Math.abs(v) < 1e-13 ? 0 : v; switch (n.f) { case 'sin': return s; case 'cos': return c; case 'tan': return s / z(c); case 'cot': return c / z(s); case 'sec': return 1 / z(c); default: return 1 / z(s); } }
-    if (n.o === 'r') return Math.sqrt(ev(n.a, x, u));
-    const a = ev(n.a, x, u), b = ev(n.b, x, u);
+    if (n.f) { const a = ev(n.a, x, u) * u, s = Math.sin(a), c = Math.cos(a), z = v => Math.abs(v) < TINY ? NaN : v; switch (n.f) { case 'sin': return s; case 'cos': return c; case 'tan': return s / z(c); case 'cot': return c / z(s); case 'sec': return 1 / z(c); default: return 1 / z(s); } }
+    if (n.o === 'r') { const a = ev(n.a, x, u); return Math.sqrt(a < 0 && a > -1e-12 ? 0 : a); }
+    const a = ev(n.a, x, u), b = ev(n.b, x, u); if (n.o === '/' && Math.abs(b) < TINY || n.o === '^' && b < 0 && Math.abs(a) < TINY) return NaN;
     return n.o === '+' ? a + b : n.o === '-' ? a - b : n.o === '*' ? a * b : n.o === '/' ? a / b : Math.pow(a, b);
   }
 
@@ -297,6 +298,7 @@
 
   const RNG = r => `${r.lo.s ? '[' : ']'}${ang(r.lo.v, r.u)} , ${ang(r.hi.v, r.u)}${r.hi.s ? ']' : '['}`;
   // an equation between trigonometric expressions of one letter. rg: {lo:{v,s}, hi:{v,s}} in the unit of the problem
+  const hasV = n => { let r = false; walk(n, m => { if (m.v) r = true; }); return r; };
   function trigEq(s, rg, forceRad) {
     const m = s.split('='); if (m.length !== 2) return null;
     const l = parse(m[0]), r = parse(m[1]), F = { o: '-', a: l, b: r }, vs = new Set(); let pi = !!forceRad, out = false;
@@ -312,10 +314,12 @@
     try { fams = same(one1(l), one1(r)) || factors() || general(); } catch (e) { steps.length = S0; fams = null; }
     if (fams === 'all') { let ok = true, c = 0; for (let i = 0; i < 40; i++) { const y = g(full * (i + .37) / 41); if (isFinite(y)) { c++; if (Math.abs(y) > 1e-8) ok = false; } } if (!ok || !c) return null; all = true; }
     if (all) { steps.push(st(T('الطرفان متساويان لكل قيم الزاوية المعرّفة: متطابقة', 'Both sides are equal for every allowed angle: an identity', 'Les deux membres sont égaux pour tout angle permis : une identité', 'Los dos miembros son iguales para todo ángulo permitido: una identidad', 'Os dois membros são iguais para todo o ângulo permitido: uma identidade'), '')); return { kind: 'equation', steps, answer: T('متطابقة صحيحة لكل القيم المعرّفة', 'True for every allowed value', 'Vraie pour toute valeur permise', 'Cierta para todo valor permitido', 'Verdadeira para todo o valor permitido') }; }
+    // where the equation has no meaning: zeros of the denominators, cos under tan and sec, sin under cot and csc
+    const BAD = []; walk(F, n => { if (n.o === '/' && hasV(n.b)) BAD.push([n.b, `${show(n.b, v, u, 1)}`]); if (n.f && /tan|sec|cot|csc/.test(n.f) && lin(n.a).k) { const f = /tan|sec/.test(n.f) ? 'cos' : 'sin'; BAD.push([{ f, a: n.a }, `${f}(${argT(lin(n.a), v, u)})`]); } });
     const lo = rg ? rg.lo.v : 0, hi = rg ? rg.hi.v : full, inR = x => (rg && rg.lo.s || !rg ? x >= lo - 1e-7 : x > lo + 1e-7) && (rg && rg.hi.s ? x <= hi + 1e-7 : x < hi - 1e-7);
     if (!(hi > lo) || hi - lo > 20 * full) return null;
     const list = scan(g, lo, hi).filter(inR);
-    let cut = false;
+    let cut = false; const F0 = (fams || []).map(w => ({ a: w.a, p: w.p }));
     if (fams) { // every family must satisfy the equation, and together they must give every root found by the scan
       const val = x => { const y = Math.abs(g(x)); return isFinite(y) && y < 1e-6 * (1 + Math.abs(ev(l, x, u))); };
       fams = fams.filter(w => { let ok = 0, n = 0; for (let j = 0; j < 12; j++) { n++; if (val(w.a + w.p * j)) ok++; } if (ok && ok < n) cut = true; return ok; });
@@ -323,14 +327,18 @@
       const near1 = (x, A) => A.some(y => Math.abs(x - y) < 1e-3 * full / 360);
       if (!list.every(x => near1(x, L)) || !L.every(x => near1(x, list))) { fams = null; steps.length = S0; } else { L.sort((a, b) => a - b); list.length = 0; list.push(...L); }
     }
-    if (!fams) { if (list.length > 40) return null; if (list.length) steps.push(st(T('لا يوجد لها تحليل بسيط: نحلها عدديًا ونتحقق بالتعويض', 'No simple factorisation: solved numerically and checked by substitution', 'Pas de factorisation simple : résolution numérique, vérifiée', 'Sin factorización simple: resolución numérica, comprobada', 'Sem fatorização simples: resolução numérica, verificada'), '')); }
+    if (!fams) { if (list.length > 40) return null; if (list.length) steps.push(st(T('نبحث عدديًا عن كل الحلول في الفترة ونختبر كل قيمة في المعادلة الأصلية', 'We look for every solution in the interval numerically and test each value in the original equation', 'Recherche numérique de toutes les solutions, chacune testée dans l’équation de départ', 'Buscamos numéricamente todas las soluciones y probamos cada una en la ecuación original', 'Procuramos numericamente todas as soluções e testamos cada uma na equação original'), '')); }
     else fams = merge(fams);
-    if (!list.length && !(fams && fams.length)) { const no = T('لا يوجد حل', 'No solution', 'Pas de solution', 'No hay solución', 'Sem solução'); steps.push(st('∴', no)); return { kind: 'equation', steps, answer: no }; }
+    const holes = []; if (BAD.length) { const e = full * 2e-5; [...new Map(BAD.map(z => [z[1], z])).values()].forEach(([n, t]) => scan(x => ev(n, x, u), lo, hi).filter(inR).forEach(x => { const a = g(x - e), b = g(x + e), y = isFinite(a) ? a : b; if (isFinite(g(x)) || holes.some(h => Math.abs(h.x - x) < full * 1e-6) || holes.length > 40) return; if (fams && F0.some(w => { const q = (x - w.a) / w.p; return Math.abs(q - Math.round(q)) * w.p < full * 1e-6; }) || isFinite(y) && (Math.abs(a) < .02 && Math.abs(b) < .02 || !isFinite(a) && Math.abs(b) < .02 || !isFinite(b) && Math.abs(a) < .02)) holes.push({ x, t }); })); holes.sort((a, b) => a.x - b.x); }
+    const reject = () => { if (holes.length && holes.length <= 24) { const by = new Map(); holes.forEach(h => by.set(h.t, (by.get(h.t) || []).concat(ang(h.x, u)))); steps.push(st(T('قيم مرفوضة: المعادلة الأصلية غير معرّفة عندها (المقام = 0)', 'Rejected values: the original equation is not defined there (zero denominator)', 'Valeurs rejetées : l’équation de départ n’y est pas définie (dénominateur nul)', 'Valores rechazados: la ecuación original no está definida ahí (denominador cero)', 'Valores rejeitados: a equação original não está definida aí (denominador zero)'), [...by].map(([t, L]) => `${v} = ${L.join(' , ')}  ⟸  ${t} = 0`).join('\n'))); } };
+    if (!list.length && !(fams && fams.length)) { reject(); const no = T('لا يوجد حل', 'No solution', 'Pas de solution', 'No hay solución', 'Sem solução'); steps.push(st('∴', no)); return { kind: 'equation', steps, answer: no }; }
     const gen = fams && fams.length && !cut ? fams.map(w => `${v} = ${fam(w, u)}`).join(' ,  ') : '';
     if (gen) steps.push(st(T('الحل العام (n عدد صحيح)', 'General solution (n is an integer)', 'Solution générale (n entier)', 'Solución general (n entero)', 'Solução geral (n inteiro)'), gen));
     const rt = RNG({ ...(rg || { lo: { v: 0, s: 1 }, hi: { v: full, s: 0 } }), u }), lt = list.map(x => ang(x, u)).join(' , ');
     if (list.length <= 40) steps.push(st(T('الحلول في الفترة ', 'Solutions in ', 'Solutions dans ', 'Soluciones en ', 'Soluções em ') + rt, list.length ? `${v} = ${lt}` : '∅'));
-    const x0 = list[0]; if (x0 != null) steps.push(st(T('التحقق بالتعويض', 'Check by substitution', 'Vérification', 'Comprobación', 'Verificação'), `${v} = ${ang(x0, u)} :  ${mi(+ev(l, x0, u).toFixed(3) || 0)} = ${mi(+ev(r, x0, u).toFixed(3) || 0)}  ✓`));
+    reject();
+    if (list.length) steps.push(st(T('التحقق بالتعويض في المعادلة الأصلية', 'Check in the original equation', 'Vérification dans l’équation de départ', 'Comprobación en la ecuación original', 'Verificação na equação original'), (list.length > 12 ? list.slice(0, 12) : list).map(x0 => `${v} = ${ang(x0, u)} :  ${mi(+ev(l, x0, u).toFixed(3) || 0)} = ${mi(+ev(r, x0, u).toFixed(3) || 0)}  ✓`).join('\n')));
+    if (list.some(x => !(Math.abs(g(x)) < 1e-5 * (1 + Math.abs(ev(l, x, u)))))) return null; // never an answer that fails in the original equation
     const none = T('لا يوجد حل في الفترة المعطاة', 'No solution in the given interval', 'Pas de solution dans l’intervalle', 'Sin solución en el intervalo', 'Sem solução no intervalo');
     return { kind: 'equation', steps, answer: rg ? (list.length ? `${v} = ${lt}` : none) : gen && (list.length > 4 || !list.length) ? gen + '  (n ∈ ℤ)' : `${v} = ${lt}` };
 
