@@ -2132,3 +2132,4 @@ body[data-theme=light] .mw-more>summary,body[data-theme=light] .mw-who-l{color:#
 body[data-theme=light] .sv-hmeta small{color:#5b6576}body[data-theme=light] .sv-kb,body[data-theme=light] #screen-solver.sv2:not(.sv-empty) .sv-kb{color:#134a94}body[data-theme=light] .tl-explain{background:#1c56a8;color:#fff}
 .egx-model i.egx-bar{padding:0;margin:5px 0 0;height:5px;border:0;top:auto;z-index:auto}
 .p-in::placeholder{font-size:.82em}
+body[data-theme=light] .tl-explain{background:#123f80}
