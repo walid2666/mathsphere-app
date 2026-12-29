@@ -2145,3 +2145,5 @@ body[data-theme=light] .tl-explain{background:#123f80}
 .ls-fig text.xl,.ls-fig text.xw{fill:#fff}.ls-fig text.xd,.ls-fig text.xs{fill:#1b1b1b}.ls-fig .xl,.ls-fig .xd{font-size:14px;font-weight:700}.ls-fig .xw,.ls-fig .xs{font-size:11px}
 /* web 441: line shapes in lesson figures are outlines, never black */
 .ls-fig rect.ax,.ls-fig rect.gr,.ls-fig rect.ln,.ls-fig rect.ln2,.ls-fig rect.ln3,.ls-fig rect.ds,.ls-fig rect.tk,.ls-fig rect.cv,.ls-fig rect.cv2,.ls-fig polygon.ax,.ls-fig polygon.gr,.ls-fig polygon.ln,.ls-fig polygon.ln2,.ls-fig polygon.ln3,.ls-fig polygon.ds,.ls-fig polygon.tk,.ls-fig polygon.cv,.ls-fig polygon.cv2{fill:none}
+/* web 442: real things (emoji) inside lesson figures */
+.ls-fig text.xe{font-size:24px}.ls-fig text.xh{font-size:18px}.ls-fig text.xm{font-size:15px}
