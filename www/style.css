@@ -2143,3 +2143,5 @@ body[data-theme=light] .tl-explain{background:#123f80}
 /* web 440: real colours in lesson figures (when the text names a colour) */
 .ls-fig .kr{fill:#d8463c;stroke:#ff8a80}.ls-fig .kb{fill:#2f74d0;stroke:#8ab8ff}.ls-fig .ky{fill:#f2c230;stroke:#ffe08a}.ls-fig .kg{fill:#3a9b4f;stroke:#8fe0a0}.ls-fig .ko{fill:#ee8a2c;stroke:#ffc48a}.ls-fig .kw{fill:#f4f2ec;stroke:#9aa3ad}.ls-fig .kk{fill:#17181a;stroke:#9aa3ad}.ls-fig .kn{fill:#8a5a33;stroke:#d0a27a}.ls-fig .ks{fill:#b9c0c8;stroke:#eef1f4}.ls-fig .kc{fill:#2d9aa0;stroke:#9be3e6}
 .ls-fig text.xl,.ls-fig text.xw{fill:#fff}.ls-fig text.xd,.ls-fig text.xs{fill:#1b1b1b}.ls-fig .xl,.ls-fig .xd{font-size:14px;font-weight:700}.ls-fig .xw,.ls-fig .xs{font-size:11px}
+/* web 441: line shapes in lesson figures are outlines, never black */
+.ls-fig rect.ax,.ls-fig rect.gr,.ls-fig rect.ln,.ls-fig rect.ln2,.ls-fig rect.ln3,.ls-fig rect.ds,.ls-fig rect.tk,.ls-fig rect.cv,.ls-fig rect.cv2,.ls-fig polygon.ax,.ls-fig polygon.gr,.ls-fig polygon.ln,.ls-fig polygon.ln2,.ls-fig polygon.ln3,.ls-fig polygon.ds,.ls-fig polygon.tk,.ls-fig polygon.cv,.ls-fig polygon.cv2{fill:none}
