@@ -92,7 +92,7 @@
     if (!this.kbTog) return;
     const sys = this.kbMode === 'sys';
     // new-feature badge on the title (Walid's standing rule); home.js (MWNew) loads after this file
-    if (!this._nbDone && window.MWNew) { this._nbDone = 1; const b = MWNew.badge('solvetxt'); if (b.nodeType === 1) this._nb = b; }
+    if (!this._nbDone && window.MWNew) { this._nbDone = 1; const b = MWNew.badge('solvetxt2'); if (b.nodeType === 1) this._nb = b; }
     if (this._nb && this._nb.parentNode !== this.titleEl) this.titleEl.appendChild(this._nb);
     kbsave(this.kbMode);
     this.photoBtn.innerHTML = svg(IC.cam) + '<span>' + L(['صوّر', 'Photo', 'Photo', 'Foto', 'Foto']) + '</span>';
@@ -111,7 +111,7 @@
   const ex0 = S.showExamples;
   S.showExamples = function () { ex0.call(this); if (this.pad && this.kbMode !== 'sys') this.pad.classList.remove('collapsed'); };
   const run0 = S.run;
-  S.run = function () { if (this._nb && window.MWNew) { MWNew.seen('solvetxt'); this._nb.remove(); this._nb = null; } const r = run0.apply(this, arguments); setTimeout(() => this.fitIn(), 0); return r; };
+  S.run = function () { if (this._nb && window.MWNew) { MWNew.seen('solvetxt2'); this._nb.remove(); this._nb = null; } const r = run0.apply(this, arguments); setTimeout(() => this.fitIn(), 0); return r; };
   const open0 = S.open;
   S.open = function () { const r = open0.apply(this, arguments); this.fitIn(); return r; };
 })();
