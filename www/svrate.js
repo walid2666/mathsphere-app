@@ -1,12 +1,37 @@
 // «قيّم هذا الحل» (Walid 2026-12-29): ten numbers under every solution, one tap saves the rating, another tap changes it.
-// The rating is kept on this phone only, on the problem's own entry in the history (entry.rate), so it is deleted with it.
+// The rating is kept on the problem's own entry in the history (entry.rate), so it is deleted with it.
+// Walid 2026-12-29: ratings also reach him, without names. Sent: the number, the problem's text and a random number made for this one
+// rating (so that changing it replaces it). Nothing from the profile, no device number. Without internet it waits in the history (entry.ru).
 (function () {
   const S = window.Solver; if (!S) return;
   const LG = ['ar', 'en', 'fr', 'es', 'pt'], T = (...a) => a[Math.max(0, LG.indexOf(S.lang))] || a[1];
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
   const rateOf = at => { const h = at && S.hist().find(x => x.at === at); return h && h.rate || 0; };
+  const URL = 'https://mathsphere-api.walid26-tab.workers.dev/v1/rate';
+  const textOf = e => { const r = e.r || {}; return String(e.q || (r.multi ? r.multi.map(p => p.problem).filter(Boolean).join('\n') : r.problem) || '').slice(0, 500); };
+  let timer = 0, busy = false;
+  const later = ms => { clearTimeout(timer); timer = setTimeout(send, ms); };
+  async function send() {
+    if (busy || !window.App || !App.profile || navigator.onLine === false) return;
+    busy = true; const key = S.hkey(), read = () => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch (_) { return []; } };
+    try {
+      for (const e of read().filter(x => x.ru).slice(0, 20)) {
+        const stop = new AbortController(), t = setTimeout(() => stop.abort(), 10000); let r;
+        // text/plain: no extra permission request before it
+        try { r = await fetch(URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ id: e.ru, n: e.rate, q: textOf(e) }), signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); } finally { clearTimeout(t); }
+        if (!r.ok && r.status !== 400) break; // busy or closed: next time
+        const h = read(), x = h.find(y => y.at === e.at); // it may have been changed or deleted meanwhile
+        if (x && x.rate === e.rate && x.ru === e.ru) { x.rid = x.ru; delete x.ru; localStorage.setItem(key, JSON.stringify(h)); }
+      }
+    } catch (_) {} finally { busy = false; }
+  }
+  const rid = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+  window.addEventListener('online', () => later(3000));
+  const open0 = S.open; S.open = function () { later(4000); return open0.apply(this, arguments); };
+
   function save(at, n) {
     const h = S.hist(), e = at && h.find(x => x.at === at); if (!e) return false;
+    if (e.rate !== n) e.ru = e.ru || e.rid || rid();
     e.rate = n; try { localStorage.setItem(S.hkey(), JSON.stringify(h)); return true; } catch (_) { return false; }
   }
 
@@ -35,11 +60,12 @@
         e.stopPropagation();
         if (!save(sol._at, n)) { msg.textContent = T('تعذّر حفظ التقييم على هذا الهاتف.', 'The rating could not be saved on this phone.', 'La note n’a pas pu être enregistrée sur ce téléphone.', 'No se pudo guardar la puntuación en este teléfono.', 'Não foi possível guardar a avaliação neste telemóvel.'); return; }
         if (window.MWNew) { MWNew.seen('solrate'); const g = head.querySelector('.mw-new'); if (g) g.remove(); }
-        window.Sound && Sound.op && Sound.op(); paint(n, true);
+        window.Sound && Sound.op && Sound.op(); paint(n, true); later(3000); // a quick change of mind is sent once
       };
       row.appendChild(b);
     }
-    box.append(head, row, msg); paint(rateOf(sol._at));
+    const note = el('p', 'sv-rate-p', T('يصلنا الرقم ونص المسألة فقط، بلا اسم.', 'We receive only the number and the problem’s text, no name.', 'Nous recevons seulement la note et le texte du problème, sans nom.', 'Solo recibimos el número y el texto del problema, sin nombre.', 'Recebemos apenas o número e o texto do problema, sem nome.'));
+    box.append(head, row, msg, note); paint(rateOf(sol._at));
     this.mainOut.insertBefore(box, this.mainOut.querySelector('.sv-actions.bottom'));
   };
 
