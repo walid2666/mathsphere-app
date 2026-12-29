@@ -2133,3 +2133,10 @@ body[data-theme=light] .sv-hmeta small{color:#5b6576}body[data-theme=light] .sv-
 .egx-model i.egx-bar{padding:0;margin:5px 0 0;height:5px;border:0;top:auto;z-index:auto}
 .p-in::placeholder{font-size:.82em}
 body[data-theme=light] .tl-explain{background:#123f80}
+
+/* a unit that sits in another branch: shown in its place in the book, tap to go to it */
+.eg-else{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:calc(100% - 20px);margin:0 10px 10px;padding:9px 12px;border:1px dashed var(--a-line);border-radius:14px;background:none;text-align:start;color:inherit}
+.eg-else .eg-un{font-size:13px;font-weight:600;color:var(--a-mut)}
+.eg-else small{font-size:12px;color:var(--a-acc2)}
+.eg-unit{scroll-margin-top:170px}
+.eg-none{margin:0 14px 12px}

@@ -38,7 +38,7 @@
     svtools: () => inn('solver', '.sv2-tools'), svpad: () => inn('solver', '.sv-pad:not(.collapsed)'), svhand: () => inn('solver', '.sv-opts .sv-seg'), svhint: () => inn('solver', '.sv-hintbtn'), svgo: () => inn('solver', '.sv-go'), svhist: () => inn('solver', '.sv-histbtn'),
     svlang: () => inn('solver', '.sv-lsw'), svexport: () => inn('solver', '.sv-act.main'), svvoice: () => [...document.querySelectorAll('#screen-solver .sv-act')].find(b => b.textContent.includes('🔊')),
     bdtools: () => q('.bd-tools'), bdgo: () => q('.bd-go'),
-    csbox: () => inn('adv', '.cs-box'), modes: () => inn('adv', '.cur-modes'), year: () => inn('adv', '.yr-card .eg-branch') || inn('adv', '.yr-card'), advtop: () => inn('adv', '.adv-focus'),
+    csbox: () => inn('adv', '.cs-box'), modes: () => inn('adv', '.cur-modes'), year: () => inn('adv', '.yr-card .eg-branch') || inn('adv', '.yr-card .eg-unit') || inn('adv', '.yr-card'), advtop: () => inn('adv', '.adv-focus'),
     lssim: () => inn('adv', '.ls-sim'), lsprac: () => inn('adv', '.ls-prac > *'), lstop: () => inn('adv', '.ls-top'),
     egxlist: () => inn('adv', '.egx-paper .egx-sum') || inn('adv', '.egx-list'), egxnight: () => inn('adv', '.egx-night'), mock: () => inn('adv', '.p-card .pbtn.big'),
     pftop: () => inn('profile', '.mw-prof-top + .mw-btn'), pfquick: () => inn('profile', '.mw-quick'), pfschool: () => { const h = q('#mw-school-sec'); return shown(h) ? h : null; },
