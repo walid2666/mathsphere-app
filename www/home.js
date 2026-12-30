@@ -710,7 +710,7 @@
         const ctx = Object.create(window.Adv);
         ctx.simOk = k => !!(window.MWSims && MWSims.has(k));
         ctx.openSim = k => window.MWSims && MWSims.open(k, { lang: window.Adv.lang4() });
-        ctx.steps = q => { close(); App.solverReturn = 'home'; App.openSolver(q); };
+        ctx.steps = q => { close(); App.solverReturn = 'home'; if (window.MWDay) MWDay.free(q); App.openSolver(q); };
         window.Adv.richLesson.call(ctx, L, sys, box);
         body.scrollTop = 0; return;
       }
@@ -740,7 +740,7 @@
           const ctx = Object.create(A);
           ctx.simOk = k => !!(window.MWSims && MWSims.has(k));
           ctx.openSim = k => window.MWSims && MWSims.open(k, { lang: A.lang4() });
-          ctx.steps = q => { close(); App.solverReturn = 'home'; App.openSolver(q); };
+          ctx.steps = q => { close(); App.solverReturn = 'home'; if (window.MWDay) MWDay.free(q); App.openSolver(q); };
           A._lsLang = first; try { A.richLesson.call(ctx, L, 'gov', box); } finally { A._lsLang = null; }
           body.scrollTop = 0; return;
         }
