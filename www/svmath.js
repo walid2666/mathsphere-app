@@ -133,7 +133,7 @@
       if (n.k === 's') { box.appendChild(document.createTextNode(' ')); return; }
       if (n.k === 't') e = /^[\u0621-\u064A\u064B-\u0652\u0640]+$/.test(n.t) ? document.createTextNode(n.t) : el(n.t === '°' ? 'mx-a dg' : 'mx-a', n.t);
       else if (n.k === 'f') { e = el('mx-f'); const a = el(''), b = el(''); put(n.n, a, r); put(n.d, b, r); e.append(a, b); }
-      else if (n.k === 'r') { e = el('mx-r' + (tall(n.x) ? ' tl' : '')); const a = el(''); put(n.x, a, r); if (r && n.c !== '√') e.append(el('mx-x', n.c === '∛' ? '٣' : '٤')); e.append(el('mx-i', r ? '√' : n.c), a); }
+      else if (n.k === 'r') { e = el('mx-r' + (tall(n.x) ? ' tl' : '')); const a = el(''); put(n.x, a, r); if (n.c !== '√') e.append(el('mx-x', n.c === '∛' ? (r ? '٣' : '3') : r ? '٤' : '4')); const q = el('mx-i'); q.innerHTML = '<svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M.6 11.2 2.6 10 5.4 17 9.6.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>'; e.append(q, a); e.setAttribute('role', 'img'); e.setAttribute('aria-label', '√ ' + a.textContent); }
       else if (n.k === 'u') { e = el('mx-u' + (n.u && n.l ? ' two' : n.u ? ' up' : ' lo')); if (n.u) { const a = el('a'); put(n.u, a, r); e.append(a); } if (n.l) { const b = el('b'); put(n.l, b, r); e.append(b); } }
       else if (n.k === 'o') { e = el('mx-o' + (n.bar ? ' ovl' : '')); put(n.x, e, r); if (n.seg && /[A-Z]/.test(n.x[0].t)) e.dir = 'ltr'; }
       else if (n.k === 'l') { e = el('mx-l' + (n.t === '∑' ? ' sum' : '')); const a = el('', n.t), b = el('b'); put(n.x, b, r); if (n.up) { const u = el('b'); put(n.up, u, r); e.append(u); } e.append(a, b); }
