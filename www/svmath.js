@@ -50,7 +50,9 @@
   let ind = false; // ٣٢١ digits, also in the small raised and lowered numbers
   const FNB = /^(جا|جتا|ظا|قا|قتا|ظتا|لو|sin|cos|tan|sec|csc|cot|log|ln)(_[^\s_^/]+|\^[^\s_^/(]+|[²³])? (?=\S)/;
   function parse(src) {
-    let s = commas(String(src)).replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (c, i, z) => (new RegExp('[' + DG + ']').test(z[i - 1] || '') ? ' ' : '') + VF[c]).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u00a0/g, ' ')
+    const aq = /[٠-٩]/.test(src) || !/[0-9A-Za-z]/.test(src) && /(^|[^\u0621-\u0652])[\u0621-\u064A](?![\u0621-\u0652])/.test(src); // ½ beside ك ع² is ١/٢
+    let s = commas(String(src)).replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (c, i, z) => (new RegExp('[' + DG + ']').test(z[i - 1] || '') ? ' ' : '') + (aq ? VF[c].replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : VF[c]))
+      .replace(/(^|[^\u0621-\u064A])([دء])\s([سصعن])\s?\/\s?\2\s([سصعن])(?![\u0621-\u064A])/g, '$1$2$3/$2$4') // د ص/د س is one fraction.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u00a0/g, ' ')
       .replace(/(^|[^\u0621-\u064A])([دقرو])\s?\/\/\s?(?=\()/g, '$1$2″').replace(/(^|[^\u0621-\u064A])د\s?\/\s?(?=\([^()]{1,3}\))/g, '$1د′').replace(/(^|[^\u0621-\u064A])د\/\//g, '$1د″')
       .replace(/(^|[^\u0621-\u064A\u0640\u064B-\u0652_^])([ثحعكجف])(?=[0-9٠-٩]{1,2}(?![0-9٠-٩]))/g, '$1$2_') // ث١ is ث with a small lowered ١
       .replace(/\s+(?=°)/g, '').replace(/-/g, '−').replace(/'/g, '′').replace(/′′/g, '″');
@@ -86,7 +88,7 @@
       else if ((m = RN.exec(r))) { n = [{ k: 't', t: m[0], n: 1 }]; i += m[0].length; }
       else if ((m = RL.exec(r) || RT.exec(r))) { n = letters(m[0]); i += m[0].length; }
       else if (SUP.indexOf(c) >= 0 || SUB.indexOf(c) >= 0 || c === '^' || c === '_') n = [];
-      else { i++; n = [{ k: 't', t: c, p: 1 }]; }
+      else { const e = /^[\ud800-\udbff][\udc00-\udfff]/.test(r) ? r.slice(0, 2) : c; i += e.length; n = [{ k: 't', t: e, p: 1 }]; } // an emoji is two units, never half of one
       let up = '', lo = '', u = null, l = null;
       for (;;) {
         const h = s[i]; if (!h) break;
