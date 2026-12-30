@@ -263,7 +263,7 @@
         if (k.c === 'w') { if (k.t === '\n') break; j++; continue; }
         if (k.c === 'o' && k.m && k.j != null) { j = k.j + 1; last = j; continue; }
         if (k.m) { j++; last = j; continue; }
-        if (/^[:]$/.test(k.t) && K[j - 1] && K[j + 1] && j > i) { const p = K.nb(j, -1), q = K.nb(j, 1); if (p.m && q.m && (p.c === 'n' && q.c === 'n' || K[j - 1].c === 'w' && K[j + 1].c === 'w' && K[j + 1].t !== '\n')) { j++; continue; } }
+        if (/^[:]$/.test(k.t) && K[j - 1] && K[j + 1] && j > i) { const p = K.nb(j, -1), q = K.nb(j, 1); if (ar && K[j - 1].c !== 'w' && K[j + 1].c === 'w' && hasA.test(s)) break; /* «العدد 7: 3 علامات»: a label and its value, not a ratio */ if (p.m && q.m && (p.c === 'n' && q.c === 'n' || K[j - 1].c === 'w' && K[j + 1].c === 'w' && K[j + 1].t !== '\n')) { j++; continue; } }
         if (!ar && 0) { }
         if (k.t === ',' && !arn && j > i && K[j + 1] && K.nb(j, 1).m && K.nb(j, -1).m && ar && K.nb(j, 1).a - k.a < 4) { j++; continue; } // a list in Latin notation keeps its own direction
         break;
