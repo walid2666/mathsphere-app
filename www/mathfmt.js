@@ -216,6 +216,7 @@
         else if (P.t === '/' && DU.test(w) && K[i - 2] && /^(م|كم|سم|جم|كجم|لتر|نيوتن)$/.test(K[i - 2].t)) k.m = 2;
         else if (w === 'و' && ar && PV.has(k.a)) k.m = 1;
         else if (w === 'و' && ar && !arn) k.m = 0;
+        else if (ar && !arn && /^[بلكف]ـ+$/.test(w) && q.c !== 'u' && !isop(P) && P.t !== '(' && (/[nloe]/.test(Q.c) && !/^[=<>≤≥≈≠]$/.test(Q.t) || /^[−√|±∠△∛∞∫∑Σ+]$/.test(Q.t))) k.m = 0; // «لـ sin 30°», «بـ x»: a word before the formula, not a letter of it
         else if (one) k.m = /^[وفبلك]$/.test(w) && q.c !== 'u' && !/[_^(]/.test(q.t) ? (w === 'و' && K[i - 1] && K[i + 1] && !(/^[=(+−×\/]$/.test(P.t) || /^[=)×\/]$/.test(Q.t)) ? 0 : isop(P) || isop(Q) || p.c === 'n' || p.t === '(' || p.t === '\u00a0' && P.m && w !== 'و' || q.t === '\u00a0' && w !== 'و' ? 1 : 0) : 1;
         else k.m = 0;
       } else if (k.c === 'e') k.m = isop(P) && P.t !== '•' || isop(Q) || p.c === 'e' && p.m ? 1 : 0;
