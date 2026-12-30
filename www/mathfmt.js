@@ -31,6 +31,20 @@
   const T = t => ({ k: 't', t }), S = g => g ? { k: 's', g: 1 } : { k: 's' };
 
   const RXC = {}, RX = (t, f) => { const k = (f || '') + t; return RXC[k] || (RXC[k] = new RegExp(t, f)); }; // built once each
+  // ب د/د جـ is one segment over another, never ب × (د/د) × جـ: the letters of a segment, an angle or a triangle on both sides of the bar.
+  // f gets the whole numerator, what was between, the whole denominator and gives back the text for this fraction
+  const SL = '[\u0621-\u064A]ـ?[\u0304\u0305]?', SGF = new RegExp('(^|[^\u0621-\u0652])((?:[△∠Δ][ \u00a0]?)?)(' + SL + '(?:[ \u00a0]' + SL + '){0,2}[²³]?|[0-9٠-٩]+(?:[.٫,][0-9٠-٩]+)?)( ?\\/ ?)(?!\\/)((?:[△∠Δ][ \u00a0]?)?)(' + SL + '(?:[ \u00a0]' + SL + '){0,2}[²³]?(?![\u0621-\u0652²³(′″\\/])|(?=[0-9٠-٩]))', 'g');
+  const SGO = /(?:[△∠Δ] ?(?:[A-Z]{1,3}|[\u0621-\u064A]ـ?|\([^()]{1,14}\))|\|[^|=+]{1,9}\|)/.source, SGP = new RegExp('(' + SGO + ')( ?\\/ ?)(' + SGO + ')(?![A-Za-z\u0621-\u064A])', 'g'); // ∠أ/∠ب, △ABC/△DEF, |أ ب|/|جـ د|
+  const SGW = new RegExp('(?<![\u0621-\u0652])' + SL + '(?:\u00a0' + SL + '){1,2}(?=[²³]? ?\\/)|\\/ ?(?:[△∠Δ][ \u00a0]?)?' + SL + '(?:\u00a0' + SL + '){1,2}(?![\u0621-\u0652])', 'g');
+  const segs = (t, f) => { t = String(t); if (t.indexOf('/') < 0) return t; t = t.replace(SGP, (m, n, b, d) => f(n, b, d, 1)); if (!/[\u0621-\u064A]ـ?[\u0305²³]?(?:[ \u00a0]| ?\/ ?[△∠Δ]?[ \u00a0]?[\u0621-\u064A]ـ?\u0305?[ \u00a0])/.test(t)) return t;
+    return t.replace(SGF, (m, b, pn, n, sl, pd, d, at) => {
+      let N = n.split(/[ \u00a0]/), D = d.split(/[ \u00a0]/), hd = '', tl = ''; const num = /^[0-9٠-٩]/.test(n), w = x => /^و\u0305?$/.test(x), cutN = k => { hd = N.slice(0, N.length - k).join(' ') + ' '; N = N.slice(-k); }, cutD = k => { tl = ' ' + D.slice(k).join(' '); D = D.slice(0, k); };
+      if (!d) { if (num || N.length < 2) return m; if (N.length > 2 && w(N[0])) cutN(N.length - 1); else if (w(N[0]) && !pn && !/(^|[=+−×÷(])\s*$/.test(t.slice(0, at) + b)) return m; }
+      else if (N.length > 1 && D.length > 1) { if (N.length > 2 && D.length > 2 && !pn && !pd && w(N[0]) && w(D[2])) { cutN(2); cutD(2); } if (N.length > D.length && !pn) cutN(D.length); if (D.length > N.length && !pd) cutD(N.length); }
+      else if (N.length > 1) { /* ع م/ث is a speed */ if (!pn && /^م$/.test(N[N.length - 1]) && /^[ثسد][²]?$/.test(D[0])) return m; if (w(N[0]) && N.length > 2) cutN(N.length - 1); else if (w(N[0]) && !/(^|[=+−×÷(])\s*$/.test(t.slice(0, at) + b)) return m; }
+      else if (D.length > 1) { if (w(D[1]) || !D.slice(0, 2).every(x => /^[أابجدهمن]/.test(x)) || !/[أبجه]/.test(D[0] + D[1]) || !num && !/^[أابجدهمنسصعقحلر]/.test(n)) return m; if (D.length > 2 && !pd) cutD(2); }
+      else return m;
+      return b + (hd && f ? hd : hd) + f(pn + N.join(' '), sl, pd + D.join(' ')) + tl; }); };
   // ---------- reader: one expression → nodes (see svmath.js for the kinds)
   function read(src, o) { // o.r: right to left, o.ind: ٣٢١ digits
     const s = src, r = o.r; let i = 0;
@@ -173,6 +187,7 @@
   const EN2 = /^(d[xytuvrsnθ]|xyz|xy|ab|bc|ac|ax|bx|cx|ay|uv|yz|xz|nx|mx|rt|pq|gh|qr|ut|fg|gf|ad|cd|kx|bi|ai|yi|xi|di|ci)$/;
   const OPX = /^[½⅓⅔¼¾⅕-⅞=≈≠<>≤≥≅≡∼→←↔⇒⇐⇔⟹⟸⟶⟵⟷⟺∈∉⊂⊄⊆∴∵∥⊥∣+−×÷±∓·∪∩∘∧∨⋅\/^_√∛∜∫Σ∑∏∞∠∆△∅∀∂|‖°′″‴%٪□☐▢○*'’\-]$/;
   function tokens(s, ar, arn) {
+    const PV = new Set(); if (s.indexOf('/') > 0 && /و/.test(s)) s.replace(SGW, (m, at) => { for (let q = 0; q < m.length; q++) if (m[q] === 'و') PV.add(at + q); return m; }); // و as a point: هـ و/و د
     const K = []; let m; TOK.lastIndex = 0;
     while ((m = TOK.exec(s))) K.push({ a: m.index, b: TOK.lastIndex, t: m[0], c: m[1] ? 'w' : m[2] ? 'n' : m[3] ? 'e' : m[4] ? 'u' : m[5] ? 'l' : m[6] ? 'r' : m[7] ? 'd' : OPEN.indexOf(m[8]) >= 0 ? 'o' : CLOSE.indexOf(m[8]) >= 0 ? 'c' : OPX.test(m[8]) ? 'x' : 'p' });
     const nb = (i, d) => { let j = i + d; while (K[j] && K[j].c === 'w') j += d; return K[j] || { c: '', t: '' }; };
@@ -198,6 +213,7 @@
         else if (/^ء(س|ص|ع|ن|م|ح|ل|ف|ر|ق|ز|نق|ى|ك|هـ|ت|ط)$/.test(w) || w === 'نق' || k.t !== w && /[\u20d7\u0305\u0304\u0302]/.test(k.t)) k.m = 1;
         else if (P.c === 'n' && UNIT.test(w) && !(one && w === 'و')) k.m = one && !/^[مثسلد]$/.test(w) ? 1 : 2;
         else if (P.t === '/' && DU.test(w) && K[i - 2] && /^(م|كم|سم|جم|كجم|لتر|نيوتن)$/.test(K[i - 2].t)) k.m = 2;
+        else if (w === 'و' && ar && PV.has(k.a)) k.m = 1;
         else if (w === 'و' && ar && !arn) k.m = 0;
         else if (one) k.m = /^[وفبلك]$/.test(w) && q.c !== 'u' && !/[_^(]/.test(q.t) ? (w === 'و' && K[i - 1] && K[i + 1] && !(/^[=(+−×\/]$/.test(P.t) || /^[=)×\/]$/.test(Q.t)) ? 0 : isop(P) || isop(Q) || p.c === 'n' || p.t === '(' || p.t === '\u00a0' && P.m && w !== 'و' || q.t === '\u00a0' && w !== 'و' ? 1 : 0) : 1;
         else k.m = 0;
@@ -232,6 +248,7 @@
   const hasA = /[\u0621-\u064A]/;
   // text → [{ s: prose }, { m: mathematics, r: right to left }]
   function split(s, o) {
+    if (o.ar) s = segs(s, (n, b, d) => n.replace(/ /g, '\u00a0') + b + d.replace(/ /g, '\u00a0')); // no-break spaces keep a segment in one piece
     const ar = o.ar, arn = o.arn, K = tokens(s, ar, arn), out = []; let i = 0, pr = '';
     const NAME = /(?:رمز|علام[ةات]+|[إا]شار[ةات]+|رموز|معنى|تعني|نكتب|نضع|أو|و|بين|من|إلى)\s*(?:[≤≥<>∈∉⊂⊄⊆∼≅≈]\s*(?:و|أو|،)?\s*)*[«(]?$/;
     const prose = t => { if (ar && !arn && /^[≤≥<>∈∉⊂⊄⊆∼≅≈]$/.test(t) && (!/\S/.test(pr.slice(-1)) || /[«(]/.test(pr.slice(-1))) && (NAME.test(pr) || /[«(]$/.test(pr))) { end(); out.push({ m: t, r: false }); return; } pr += t; }, end = () => { if (pr) out.push({ s: pr }); pr = ''; };
@@ -279,6 +296,14 @@
     const P = l => { const f = document.createDocumentFragment(); window.MWMx.put(l, f, r, ind); return f; };
     const cut = (l, re) => { const o = [[]]; l.forEach((n, i) => { if (n.k === 't' && re.test(n.t) && l[i - 1] && l[i - 1].k === 's' && o[o.length - 1].some(q => q.k !== 's')) o.push([]); o[o.length - 1].push(n); }); return o; };
     const trim = l => { while (l.length && l[l.length - 1].k === 's') l = l.slice(0, -1); return l; };
+    // a sentence with maths in it (a whole problem): it wraps like any text, all in one size; only the formulas inside it stay together
+    const G = [[]]; nodes.forEach(n => { if (n.k === 's') { if (G[G.length - 1].length) G.push([]); } else G[G.length - 1].push(n); }); if (!G[G.length - 1].length) G.pop();
+    const pw = g => g.every(n => n.k === 't') && g.some(n => (/^[\u0621-\u0652]{3,}$/.test(n.t) || /^[A-Za-zÀ-ÿ]?[a-zà-ÿ]{2,}$/.test(n.t)) && !n.fn && !UNIT.test(n.t) && !/^(?:جتا|ظتا|قتا|لو|نهـ?ا|sin|cos|tan|sec|csc|cot|log|ln|lim|max|min)$/.test(n.t));
+    if (width(nodes) >= 26 && G.filter(pw).length > 2) {
+      box.classList.add('li', 'pr'); let M = [], first = true, word = false; const sp = nb => { if (!first) box.appendChild(document.createTextNode(nb ? '\u00a0' : ' ')); first = false; };
+      const put = () => { if (!M.length) return; const l = []; M.forEach((g, i) => { if (i) l.push({ k: 's' }); l.push(...g); }); M = []; const w = width(l), b = el('mx-in' + (w <= 24 ? ' mx-1' : '')); b.dir = r ? 'rtl' : 'ltr'; sp(word && w <= 4); box.appendChild(b); if (w <= 24) b.appendChild(P(l)); else lay(l, b, r, ind); word = false; };
+      G.forEach(g => { if (pw(g)) { put(); sp(); box.appendChild(P(g)); word = true; return; } M.push(g); if (/^[,،;؛]$/.test((g[g.length - 1] || {}).t || '')) put(); }); put(); return;
+    }
     // a list (a = 3 ، b = 4 ، c = 5): a line breaks between its items, not inside one
     const it = [[]]; nodes.forEach((n, i) => { if (n.k === 't' && /^[⟹⟸⟶⟵⇒⇐⇔⟺∴∵]$/.test(n.t) && it[it.length - 1].some(q => q.k === 't' && REL.test(q.t))) it.push([]); it[it.length - 1].push(n); if (n.k === 't' && /^[,،;؛]$/.test(n.t) && nodes[i + 1] && nodes[i + 1].k === 's') it.push([]); });
     if (it.length > 1 && it.some(g => g.some(n => n.k === 't' && REL.test(n.t)))) { box.classList.add('li'); it.forEach((g, i) => { while (g.length && g[0].k === 's') g = g.slice(1); if (!g.length) return; if (i) box.appendChild(document.createTextNode(' ')); const b = el('mx-in mx-it'); b.dir = r ? 'rtl' : 'ltr'; box.appendChild(b); lay(g, b, r, ind); }); return; }
@@ -401,5 +426,5 @@
   const CARDS = '.p-q,.p-ask,.f-back,.f-front,.formula', tidy = n => { if (n.closest('.ls,.egx-q,.egx-ns') || n.querySelector('.mx')) return; const ar = !!(X && (X.lang4 ? X.lang4() === 'ar' : X.ar)), arn = hasA.test(n.textContent) && /[٠-٩]/.test(n.textContent) && !/[A-Za-z0-9]/.test(n.textContent); try { run(n, { ar, arn, ind: arn }); } catch (z) { if (MWTx.err) MWTx.err.push(['card', z.stack]); } };
   const app = document.getElementById('app') || document.body;
   if (app) new MutationObserver(L => { for (const m of L) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches(CARDS)) tidy(n); else if (n.firstElementChild) n.querySelectorAll(CARDS).forEach(tidy); } }).observe(app, { childList: true, subtree: true });
-  window.MWTx = { run, lay, chain, flush, read, split, plain, math, num, ad, tokens, set: o => { ctx = Object.assign({}, o); }, get ctx() { return ctx; } };
+  window.MWTx = { segs, run, lay, chain, flush, read, split, plain, math, num, ad, tokens, set: o => { ctx = Object.assign({}, o); }, get ctx() { return ctx; } };
 })();

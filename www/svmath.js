@@ -49,10 +49,11 @@
   const commas = t => t.replace(CM, (m, a, n, b, i, z) => { const k = n.split(/[,،]/).length - 1, list = !TH.test(n) && (k > 1 || a && b && !/^[0٠],/.test(n) && (/،/.test(n) || /^[0-9]/.test(n) && !/[√∛∜^_×÷+−*/-]\s*$/.test(z.slice(0, i)) && !/^\s*[²³^×÷*/]/.test(z.slice(i + m.length + b.length)))); return (a || '') + (list ? n.replace(/[,،]/g, '$& ') : num(n)); });
   let ind = false; // ٣٢١ digits, also in the small raised and lowered numbers
   const FNB = /^(جا|جتا|ظا|قا|قتا|ظتا|لو|sin|cos|tan|sec|csc|cot|log|ln)(_[^\s_^/]+|\^[^\s_^/(]+|[²³])? (?=\S)/;
+  const sgf = t => window.MWTx && MWTx.segs ? MWTx.segs(t, (n, b, d) => (/[ \u00a0△∠Δ|]/.test(n) ? '(' + n + ')' : n) + '/' + (/[ \u00a0△∠Δ|]/.test(d) ? '(' + d + ')' : d)) : t; // a segment stays whole above or below the bar
   function parse(src) {
     const aq = /[٠-٩]/.test(src) || !/[0-9A-Za-z]/.test(src) && /(^|[^\u0621-\u0652])[\u0621-\u064A](?![\u0621-\u0652])/.test(src); // ½ beside ك ع² is ١/٢
-    let s = commas(String(src)).replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (c, i, z) => (new RegExp('[' + DG + ']').test(z[i - 1] || '') ? ' ' : '') + (aq ? VF[c].replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : VF[c]))
-      .replace(/(^|[^\u0621-\u064A])([دء])\s([سصعن])\s?\/\s?\2\s([سصعن])(?![\u0621-\u064A])/g, '$1$2$3/$2$4') // د ص/د س is one fraction.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u00a0/g, ' ')
+    let s = commas(sgf(String(src))).replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (c, i, z) => (new RegExp('[' + DG + ']').test(z[i - 1] || '') ? ' ' : '') + (aq ? VF[c].replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : VF[c]))
+      .replace(/(^|[^\u0621-\u064A])([دء])\s([سصعن])\s?\/\s?\2\s([سصعن])(?![\u0621-\u064A])/g, '$1$2$3/$2$4') /* د ص/د س is one fraction */.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u00a0/g, ' ')
       .replace(/(^|[^\u0621-\u064A])([دقرو])\s?\/\/\s?(?=\()/g, '$1$2″').replace(/(^|[^\u0621-\u064A])د\s?\/\s?(?=\([^()]{1,3}\))/g, '$1د′').replace(/(^|[^\u0621-\u064A])د\/\//g, '$1د″')
       .replace(/(^|[^\u0621-\u064A\u0640\u064B-\u0652_^])([ثحعكجف])(?=[0-9٠-٩]{1,2}(?![0-9٠-٩]))/g, '$1$2_') // ث١ is ث with a small lowered ١
       .replace(/\s+(?=°)/g, '').replace(/-/g, '−').replace(/'/g, '′').replace(/′′/g, '″');
@@ -158,7 +159,7 @@
   const sm = (t, m) => /^[−-]?[0-9]+$/.test(t) ? t.replace(/./g, h => m[/[0-9]/.test(h) ? h : 10]) : null;
   // text for copying and sharing: no layout there, so each formula carries its own direction: x maths is isolated from left to right, and ٣/٤ keeps its numerator first in right-to-left reading
   function copy(t, mx, k) {
-    t = String(t == null ? '' : t); if (k === 'ans') t = rows(t).join('\n'); if (mx && mx.eng) t = pre(t, 1); if (!window.MWTx || !/[\u0621-\u064A٠-٩]/.test(t) && !(S && S.sl() === 'ar')) return k === 'ans' && /\n/.test(t) ? '\n' + t : t;
+    t = String(t == null ? '' : t); if (k === 'ans') t = rows(t).join('\n'); if (mx && mx.eng) t = pre(t, 1); if (window.MWTx && MWTx.segs) t = MWTx.segs(t, (n, b, d) => n + ' / ' + d); if (!window.MWTx || !/[\u0621-\u064A٠-٩]/.test(t) && !(S && S.sl() === 'ar')) return k === 'ans' && /\n/.test(t) ? '\n' + t : t;
     t = t.split('\n').map(q => { try { return MWTx.split(q, { ar: true, arn: !!(mx && mx.r) || !!(mx && mx.ind) }).map(p => p.s != null ? p.s : p.r ? p.m.replace(/([0-9٠-٩)])([/:])(?=[(0-9٠-٩])/g, '$1\u200F$2\u200F') : /^[0-9.]+$/.test(p.m) ? p.m : '\u2066' + p.m + '\u2069').join(''); } catch (e) { return q; } }).join('\n');
     return k === 'ans' && /\n/.test(t) ? '\n' + t : t;
   }
@@ -254,10 +255,10 @@
           const whole = M.seq(p.l.filter((n, i, a) => n.k !== 's' || i && i < a.length - 1), M.fs, false);
           if (whole.w <= max) { W.push({ b: whole, sp: W.sp !== false || p.l[0].k === 's' }); W.sp = undefined; return; }
         }
-        g.forEach((x, i) => { W.push({ b: M.seq(x, M.fs, p.r), sp: i > 0 || W.sp !== false, L: !!p.in, q: /^[=≈]/.test((x.find(n => n.k !== 's') || {}).t || '') }); }); W.sp = undefined;
+        g.forEach((x, i) => { W.push({ b: M.seq(x, M.fs, p.r), sp: i > 0 || W.sp !== false, L: !!p.in, cm: /^[,،;؛:]$/.test((x[x.length - 1] || {}).t || ''), q: /^[=≈]/.test((x.find(n => n.k !== 's') || {}).t || '') }); }); W.sp = undefined;
       });
       const O0 = out.length; let row = [], w = 0; const end = () => { if (row.length) out.push(line(row, w, R, gap)); row = []; w = 0; };
-      W.forEach(u => { const add = (row.length && u.sp ? gap : 0) + u.b.w; if (row.length && u.sp && w + add > max) { end(); w = u.b.w; } else w += add; row.push(u); }); end();
+      W.forEach(u => { const add = (row.length && u.sp ? gap : 0) + u.b.w; if (row.length && u.sp && w + add > max) { let k = 0; row.forEach((q, i) => { if (q.cm) k = i + 1; }); const wd = l => l.reduce((t, q, i) => t + (i && q.sp ? gap : 0) + q.b.w, 0), T = u.q && k && k < row.length ? row.slice(k) : []; if (T.length && wd(T) < max * .3) { row = row.slice(0, k); w = wd(row); end(); row = T; w = wd(T) + gap + u.b.w; } else { end(); w = u.b.w; } } /* «د هـ» goes down with its «= ٢ سم» */ else w += add; row.push(u); }); end();
       // no single short thing (60°) and no bare result (= 13 N) alone on the last line: what stands before it comes along
       if (out.length > O0 + 1) { const Z = out[out.length - 1], Y = out[out.length - 2]; const lone = Z.U[0].q && Z.U.length < 4 && Z.w < max * .3 && Y.U.length > 1 && Y.U[Y.U.length - 1].q && Y.U[Y.U.length - 1].b.w + gap + Z.w < max; if (lone || Z.U.length === 1 && Z.w < max * .12 && Y.U.length > 3) { const u = Y.U[Y.U.length - 1], y = Y.U.slice(0, -1), wd = l => l.reduce((t, q, i) => t + (i && q.sp ? gap : 0) + q.b.w, 0); Z.U[0].sp = true; const z = [u, ...Z.U]; out.splice(-2, 2, line(y, wd(y), R, gap), line(z, wd(z), R, gap)); } }
     });
