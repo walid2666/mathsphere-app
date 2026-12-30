@@ -9,7 +9,13 @@
   const VF = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
   const FN = /^(جا|جتا|ظا|قا|قتا|ظتا|لو|نه[ـ]*ا|sin|cos|tan|sec|csc|cot|log|ln|lim|exp)$/;
   const UN = /^(م|كم|سم|مم|جم|كجم|نيوتن|جول|m|km|cm|mm|kg|g|N|J)$/, UD = /^(ث|ثانية|ساعة|دقيقة|س|لتر|سم|م|s|h|min|L|m|cm)$/;
-  const ad = s => String(s).replace(/(\d)\.(?=\d)/g, '$1٫').replace(/(\d),(?=\d{3}(?!\d))/g, '$1٬').replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]).replace(/%/g, '٪');
+  // the marks inside a number written in ٠-٩: ٫ for the decimal point, ٬ between thousands. Digits are never moved. "١,٢٥٠" alone could be either, so its mark stays as written
+  const num = t => String(t).replace(/([([{⟨]\s*[−-]?)?([٠-٩]+(?:[.,][٠-٩]+)+)/g, (m, a, n) => {
+    const p = n.split(/[.,]/), dot = n.lastIndexOf('.'), com = (n.match(/,/g) || []).length, dots = (n.match(/\./g) || []).length, th = p[0].length < 4 && p[0][0] !== '٠' && n.split('.')[0].split(',').slice(1).every(g => g.length === 3);
+    if (dots > 1 || dots && com && (n.lastIndexOf(',') > dot || !th) || com > 1 && !th) return m; // a list, or not a number we know
+    if (com === 1 && !dots && th) return m;
+    return (a || '') + (com > 1 || com && dots ? n.replace(/,/g, '٬') : n.replace(/,/g, '٫')).replace(/\./g, '٫'); });
+  const ad = s => num(String(s).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]).replace(/%/g, '٪'));
   const nobr = s => String(s || '').replace(/(^|[\s(])(?:[أابجده]|جـ|هـ|[a-eA-E])\s?\)/g, '$1 ').replace(/https?:\S+/g, '');
 
   // is this problem written in Arabic symbols?
@@ -23,11 +29,14 @@
   }
   const indOf = e => { const p = nobr(e.problem || e.q); return /[٠-٩]/.test(p) || !/[0-9]/.test(p) && /[٠-٩]/.test((e.steps || []).map(x => x.m || '').join('')); };
   // ---------- reader: text → nodes. k: t text · s space · f fraction · r root · u raised/lowered · g brackets · o arrow or bar over · l limit
-  const RT = new RegExp('^[' + AR + ']+[' + AR + HK + MK + ']*'), RL = new RegExp('^[A-Za-z\u0370-\u03ff][' + MK + ']*(?:[A-Za-z][' + MK + ']*)*'), RN = new RegExp('^[' + DG + ']+(?:[.٫][' + DG + ']+|[,٬][' + DG + ']{3}(?![' + DG + ']))*');
+  const RT = new RegExp('^[' + AR + ']+[' + AR + HK + MK + ']*'), RL = new RegExp('^[A-Za-z\u0370-\u03ff][' + MK + ']*(?:[A-Za-z][' + MK + ']*)*'), RN = new RegExp('^[' + DG + ']+(?:[.٫,٬،][' + DG + ']+)*');
+  // ٩,٨ and ٩٫٨ and ١٬٢٥٠ are ONE number and are never turned round; (2,5) and {1,2,3} are lists: a space after the comma keeps their items apart
+  const TH = new RegExp('^[' + DG + ']{1,3}(?:[,٬][' + DG + ']{3})+(?:[.٫][' + DG + ']+)?$'), CM = new RegExp('([([{⟨]\\s*[−-]?)?([' + DG + ']+(?:[,،][' + DG + ']+)+)(?=(\\s*[)\\]}⟩])?)', 'g');
+  const commas = t => t.replace(CM, (m, a, n, b, i, z) => { const k = n.split(/[,،]/).length - 1, list = !TH.test(n) && (k > 1 || a && b && !/^[0٠],/.test(n) && (/،/.test(n) || /^[0-9]/.test(n) && !/[√∛∜^_×÷+−*/-]\s*$/.test(z.slice(0, i)) && !/^\s*[²³^×÷*/]/.test(z.slice(i + m.length + b.length)))); return (a || '') + (list ? n.replace(/[,،]/g, '$& ') : num(n)); });
   let ind = false; // ٣٢١ digits, also in the small raised and lowered numbers
   const FNB = /^(جا|جتا|ظا|قا|قتا|ظتا|لو|sin|cos|tan|sec|csc|cot|log|ln)(_[^\s_^/]+|\^[^\s_^/(]+|[²³])? (?=\S)/;
   function parse(src) {
-    let s = String(src).replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (c, i, z) => (new RegExp('[' + DG + ']').test(z[i - 1] || '') ? ' ' : '') + VF[c]).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u00a0/g, ' ')
+    let s = commas(String(src)).replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (c, i, z) => (new RegExp('[' + DG + ']').test(z[i - 1] || '') ? ' ' : '') + VF[c]).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u00a0/g, ' ')
       .replace(/(^|[^\u0621-\u064A])([دقرو])\s?\/\/\s?(?=\()/g, '$1$2″').replace(/(^|[^\u0621-\u064A])د\s?\/\s?(?=\([^()]{1,3}\))/g, '$1د′').replace(/(^|[^\u0621-\u064A])د\/\//g, '$1د″')
       .replace(/(^|[^\u0621-\u064A\u0640\u064B-\u0652_^])([ثحعكجف])(?=[0-9٠-٩]{1,2}(?![0-9٠-٩]))/g, '$1$2_') // ث١ is ث with a small lowered ١
       .replace(/\s+(?=°)/g, '').replace(/-/g, '−').replace(/'/g, '′').replace(/′′/g, '″');
@@ -229,7 +238,7 @@
   // a page just read: the reader sometimes writes 48 for a printed ٤٨, but it also says which digits the page has
   function page(L, dg) {
     L = (Array.isArray(L) ? L : []).filter(a => a && a.text); const all = L.map(a => a.text).join(' '), on = dg || dg == null && /[٠-٩]/.test(all);
-    L.forEach(a => { const s = String(a.text); if (/[\u0621-\u064A]/.test(s) && !/[A-Za-z]/.test(nobr(s))) { a.text = prime(s); if (on) { a.text = ad(a.text); a.label = ad(a.label || ''); } } });
+    L.forEach(a => { const s = String(a.text); if (/[\u0621-\u064A]/.test(s) && !/[A-Za-z]/.test(nobr(s))) { a.text = prime(s); if (on) { a.text = ad(a.text); a.label = ad(a.label || ''); } else a.text = num(a.text); } });
   }
   // an Arabic sheet is answered in Arabic and an English one in English; the language buttons above the answer still translate it
   function lang(L, own) {
@@ -243,11 +252,13 @@
     if (!h || !h.steps || !rtlOf(h)) return; const ind = indOf(h);
     const own = !/[A-Za-zθ]/.test(nobr(h.problem));
     const par = /(^|\s)\/\/(?=\s)/.test(h.problem) && !/∥/.test(h.problem);
-    const f = t => { t = prime(String(t || '')); if (par) t = t.replace(/\s*∥\s*/g, ' // '); if (own) t = t.replace(/(^|[^A-Za-z\\])([xyznrθ])(?![A-Za-z′])/g, (m, a, l) => a + LT[l]); if (own && !/π/.test(h.problem)) t = t.replace(/π/g, 'ط'); t = t.replace(/ أ،(?= [س-ي] =)/g, ' أو'); t = t.replace(/(^|[^A-Za-z])(sin|cos|tan|sec|csc|cot|ln|log|lim)(?![A-Za-z])/g, (m, a, w) => a + LF[w]); return ind ? ad(t) : t; };
+    const f = t => { t = prime(String(t || '')); if (par) t = t.replace(/\s*∥\s*/g, ' // '); if (own) t = t.replace(/(^|[^A-Za-z\\])([xyznrθ])(?![A-Za-z′])/g, (m, a, l) => a + LT[l]); if (own && !/π/.test(h.problem)) t = t.replace(/π/g, 'ط'); t = t.replace(/ أ،(?= [س-ي] =)/g, ' أو'); t = t.replace(/(^|[^A-Za-z])(sin|cos|tan|sec|csc|cot|ln|log|lim)(?![A-Za-z])/g, (m, a, w) => a + LF[w]); return ind ? ad(t) : num(t); };
+    h.problem = num(h.problem);
     ['answer', 'given', 'required', 'construction'].forEach(k => { if (h[k]) h[k] = f(h[k]); }); h.steps.forEach(x => { x.t = f(x.t); x.m = f(x.m); });
   }
-  const of = e => e && e.photo && Array.isArray(e.steps) && !(e.check === 'engine' || e.check === 'fixed') ? { ind: indOf(e), r: rtlOf(e) && /[\u0621-\u064A]/.test(e.steps.map(x => x.m + x.t).join('')) } : null;
-  window.MWMx = { dom, lines, draw, fix, page, lang, plain, of, parse, rtl, rows };
+  function marks(e) { if (!e || e._num) return; e._num = 1; ['problem', 'q', 'answer', 'given', 'required', 'construction'].forEach(k => { if (typeof e[k] === 'string') e[k] = num(e[k]); }); (e.steps || []).forEach(x => { if (x.t) x.t = num(x.t); if (x.m) x.m = num(x.m); });  }
+  const of = e => e && e.photo && (marks(e), 1) && Array.isArray(e.steps) && !(e.check === 'engine' || e.check === 'fixed') ? { ind: indOf(e), r: rtlOf(e) && /[\u0621-\u064A]/.test(e.steps.map(x => x.m + x.t).join('')) } : null;
+  window.MWMx = { num, dom, lines, draw, fix, page, lang, plain, of, parse, rtl, rows };
   const S = window.Solver;
   if (S) ['_render', 'renderHints'].forEach(k => { const f = S[k]; if (f) S[k] = function (e) { const old = cur; cur = of(e); hold = k === 'renderHints' ? cur : null; try { return f.apply(this, arguments); } finally { cur = old; } }; });
 })();
