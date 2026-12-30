@@ -2274,3 +2274,8 @@ body[data-theme=light] .sv-rate-w textarea,body[data-theme=light] .sv-rate-w .sv
 .ls-steps li::before{display:inline-flex;align-items:center;justify-content:center;line-height:1}body[data-theme=light] .ls-steps li::before{color:#fff}.ls-kind+.mw-new{margin-inline-start:6px}
 .mx-o.hat::before{left:50%;right:auto;top:-.12em;width:.24em;height:.24em;margin-left:-.13em;border-top:1.5px solid currentColor;border-left:1.5px solid currentColor;transform:rotate(45deg) skew(-8deg,-8deg)}
 .ls-fig text.sm{paint-order:stroke;stroke:var(--a-card,#171c24);stroke-width:3.5px;stroke-linejoin:round}
+
+/* web 472: study widgets, exam day, Quick Settings row */
+.mw-wdg-n{margin-top:18px;padding-top:14px;border-top:1px solid #8883}.mw-wdg-t{flex:1;min-width:0}.mw-wdg-t b,.mw-wdg-t small{display:block}.mw-wdg-t b{font-size:15px}.mw-wdg-t small{color:var(--mw-mut);margin-top:3px;line-height:1.6}
+.xd-ov .xd-n{font-weight:700;font-size:19px;margin:4px 2px 14px}.xd-ov .xd-f{display:flex;flex-direction:column;gap:6px;margin:0 0 6px}.xd-ov .xd-f span{font-size:13px;color:var(--mw-mut)}.xd-ov .xd-e{color:#ff9d8f;margin:4px 2px;min-height:1.4em;font-size:14px}.xd-ov .mw-btn{text-align:center}
+.xd-ov .sv-sheet-box::before{display:none!important}.xd-ov .p-in{border:1px solid var(--mw-line);border-radius:12px;padding:0 12px;min-height:46px}body:not([data-theme=light]) .xd-ov .p-in{color-scheme:dark}
