@@ -99,7 +99,7 @@
     if (Array.isArray(e.multi)) c.multi = e.multi.map(x => conv(Object.assign({}, x, { _ar: N })));
     ['problem', 'given', 'required', 'construction'].forEach(k => { if (typeof e[k] === 'string') c[k] = f(e[k]); });
     if (e.answer != null) c.answer = f(String(e.answer)).replace(/(\S) {3}(?=\S)/g, '$1 ،  ').replace(/،\s*،/g, '،');
-    if (Array.isArray(e.steps)) c.steps = e.steps.map(x => Object.assign({}, x, x.t ? { t: f(x.t) } : null, x.m ? { m: f(x.m).replace(/([^\s،:⟵⟸⇐]) {3,}(?=[^\s،⟵⟸⇐✓])/g, '$1 ،  ') } : null));
+    if (Array.isArray(e.steps)) c.steps = e.steps.map(x => Object.assign({}, x, x.t ? { t: f(x.t) } : null, x.m ? { m: f(x.m).replace(/ {3,}(?=\([1-9١-٩]\)\s*(?:\n|$))/g, ' … ').replace(/([^\s،:⟵⟸⇐]) {3,}(?=[^\s،⟵⟸⇐✓])/g, '$1 ،  ') } : null));
     if (e.graph && Array.isArray(e.graph.fns)) c.graph = Object.assign({}, e.graph, { fns: e.graph.fns.map(q => Object.assign({}, q, { label: f(q.label) })) });
     memo.set(e, c); return c;
   }
