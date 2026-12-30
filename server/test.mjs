@@ -18,6 +18,7 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/pro
 async function start(vars) {
   const dir = mkdtempSync(join(tmpdir(), 'bank-'));
   const w = spawn(process.execPath, [process.env.WRANGLER || 'node_modules/wrangler/bin/wrangler.js', 'dev', '--local', '--port', '9912', '--ip', '127.0.0.1', '--persist-to', dir, ...Object.entries({ CLAUDE_URL: 'http://127.0.0.1:9911', ANTHROPIC_API_KEY: 'k', TRIAL_CODE: 'secret', ...vars }).flatMap(([k, v]) => ['--var', k + ':' + v])], { cwd: HERE, env: { ...env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
+  process.once('exit', () => w.kill('SIGINT')); // a failed test leaves no server behind
   let log = ''; w.stdout.on('data', d => log += d); w.stderr.on('data', d => log += d);
   for (let i = 0; ; i++) { try { if ((await fetch('http://127.0.0.1:9912/health')).ok) break; } catch {} if (i > 80) throw new Error('no start\n' + log); await new Promise(f => setTimeout(f, 250)); }
   return async () => { w.kill('SIGINT'); await new Promise(f => w.on('exit', f)); rmSync(dir, { recursive: true, force: true }); return log; };
@@ -51,12 +52,16 @@ await t('open: problems a day, another phone is free', async () => { assert.equa
 await t('open: one address with ever new device numbers is stopped', async () => { let last; for (let i = 0; i < 14; i++) last = await call(solve('1'), { 'x-device': 'faked-dev-' + i }); assert.equal(last.error, 'daily_limit'); });
 await stop();
 
-stop = await start({ RATE_HASH: createHash('sha256').update('view-code').digest('hex').slice(0, 24), RATES_DAY: '6' });
+stop = await start({ RATE_HASH: createHash('sha256').update('view-code').digest('hex').slice(0, 24), RATES_DAY: '12' });
 const U = 'http://127.0.0.1:9912', rate = async b => (await fetch(U + '/v1/rate', { method: 'POST', body: typeof b === 'string' ? b : JSON.stringify(b) })).status, seeR = (c = 'view-code') => fetch(U + '/v1/ratings', { headers: { 'x-code': c } }), I1 = 'a'.repeat(20);
 await t('ratings: taken while the service is closed, changed with the same id, private details cut', async () => {
   assert.equal(await rate({ id: I1, n: 8, q: 'x²=4' }), 200); assert.equal(await rate({ id: I1, n: 3, q: 'other' }), 200);
   assert.equal(await rate({ id: 'b'.repeat(20), n: 10, q: 'اتصل 01012345678 a@b.co 010-1234-5678 : 10 12 15 18 20 25 1/2' }), 200);
-  const d = await (await seeR()).json(); assert.equal(d.count, 2); assert.equal(d.avg, 6.5); assert.deepEqual(d.low.map(r => [r.n, r.q]), [[3, 'x²=4']]); assert.equal(d.last[0].q, 'اتصل … … … : 10 12 15 18 20 25 1/2'); assert.deepEqual(Object.keys(d.last[0]), ['day', 'n', 'q']); assert.equal(seen.length, 0); });
+  const d = await (await seeR()).json(); assert.equal(d.count, 2); assert.equal(d.avg, 6.5); assert.deepEqual(d.low.map(r => [r.n, r.q]), [[3, 'x²=4']]); assert.equal(d.last[0].q, 'اتصل … … … : 10 12 15 18 20 25 1/2'); assert.deepEqual(Object.keys(d.last[0]), ['day', 'n', 'q', 'c', 'w']); assert.equal(seen.length, 0); });
+await t('ratings: a note is kept, private details cut, changed, cleared; a rating without one leaves it', async () => {
+  const N = 'n'.repeat(20), see = async () => (await (await seeR()).json()).said; assert.equal((await see()).length, 0);
+  await rate({ id: N, n: 4, q: '2x=6', c: 'الخطوة 2 غير واضحة، رقمي 01012345678 و a@b.co و @my_name <b>' }); assert.deepEqual((await see()).map(r => [r.n, r.q, r.c]), [[4, '2x=6', 'الخطوة 2 غير واضحة، رقمي … و … و … <b>']]);
+  await rate({ id: N, n: 5, q: '' }); assert.equal((await see())[0].c.length > 5, true); await rate({ id: N, n: 5, q: '', c: 'ط'.repeat(900) }); assert.equal((await see())[0].c.length, 300); await rate({ id: N, n: 5, q: '', c: '', w: 'منى 01012345678 <b>' }); assert.equal((await see())[0].w, 'منى  b'); await rate({ id: N, n: 5, q: '' }); assert.equal((await see())[0].w, 'منى  b'); await rate({ id: N, n: 5, q: '', w: '' }); assert.equal((await see()).length, 0); });
 await t('ratings: junk is refused, the list needs the code', async () => { for (const b of ['{', 'null', { id: I1, n: 11 }, { id: I1, n: 2.5 }, { id: 'x', n: 5 }]) assert.equal(await rate(b), 400); for (const c of ['', 'x']) assert.equal((await seeR(c)).status, 404); assert.equal((await fetch(U + '/v1/rate')).status, 405); const v = await fetch(U + '/ratings'); assert.equal(v.status, 200); assert.doesNotMatch(await v.text(), /x²=4/); });
 await t('ratings: daily limit', async () => { for (let i = 0; i < 3; i++) assert.equal(await rate({ id: 'c'.repeat(16) + i, n: 5, q: '' }), 200); assert.equal(await rate({ id: 'd'.repeat(20), n: 5, q: '' }), 429); });
 await stop();

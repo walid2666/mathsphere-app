@@ -203,17 +203,17 @@ async function run(q, env, ctx, bank, who, spent) {
   return bad();
 }
 
-/* ---------- ratings of solutions: the number and the problem's text, no name, no device number ---------- */
+/* ---------- ratings of solutions: the number, the problem's text and what the student writes about the solution and, only if typed there, a first name; no device number ---------- */
 const PRIVATE = /[^\s@]+@[^\s@]+\.[^\s@]+|https?:\/\/\S+|www\.\S+|\+?[0-9٠-٩]{9,}|\+?[0-9٠-٩]{3,5}[ -][0-9٠-٩]{3,4}[ -][0-9٠-٩]{3,4}(?![0-9٠-٩])/g; // e-mail, link, phone number
 const VIEW = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>تقييمات الحلول</title>
-<style>body{margin:0 auto;max-width:720px;padding:20px 16px 60px;font:16px/1.7 system-ui;background:#07090d;color:#f3efe6}h1{font-size:22px;margin:0 0 4px}.big{font-size:44px;font-weight:800;color:#d9b46a;line-height:1.2}.bar{display:grid;grid-template-columns:28px 1fr 48px;gap:10px;align-items:center;font-size:14px}.bar i{display:block;height:12px;border-radius:6px;background:#d9b46a;min-width:2px}button{font:700 15px system-ui;padding:10px 16px;margin:20px 0 6px 8px;border-radius:12px;border:1.5px solid #d9b46a;background:none;color:inherit}button.on{background:#d9b46a;color:#1a1206}.r{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:12px 0;border-top:1px solid #2a2e36}.r b{font-size:22px;color:#d9b46a;text-align:center}.r p{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.r small{opacity:.7}</style>
+<style>body{margin:0 auto;max-width:720px;padding:20px 16px 60px;font:16px/1.7 system-ui;background:#07090d;color:#f3efe6}h1{font-size:22px;margin:0 0 4px}.big{font-size:44px;font-weight:800;color:#d9b46a;line-height:1.2}.bar{display:grid;grid-template-columns:28px 1fr 48px;gap:10px;align-items:center;font-size:14px}.bar i{display:block;height:12px;border-radius:6px;background:#d9b46a;min-width:2px}button{font:700 15px system-ui;padding:10px 16px;margin:20px 0 6px 8px;border-radius:12px;border:1.5px solid #d9b46a;background:none;color:inherit}button.on{background:#d9b46a;color:#1a1206}.r{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:12px 0;border-top:1px solid #2a2e36}.r b{font-size:22px;color:#d9b46a;text-align:center}.r p{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.r .c{margin:6px 0;padding:8px 12px;border-radius:10px;background:#1b1f27}.r small{opacity:.7}</style>
 <h1>تقييمات الحلول</h1><p><a id="s" href="/stats" style="color:#d9b46a">إحصاءات الاستخدام</a></p><div id="o">جارٍ التحميل…</div><script>
 document.getElementById('s').href='/stats'+location.hash;const o=document.getElementById('o'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 fetch('/v1/ratings',{headers:{'x-code':location.hash.slice(1)}}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{o.textContent='';
 if(!d.count){o.append('لم تصل تقييمات بعد.');return}
 o.append(el('div','big',d.avg.toFixed(1)+' من 10'),el('p','','متوسط '+d.count+' تقييم'));
 const mx=Math.max(...d.dist);for(let n=10;n>0;n--){const b=el('div','bar'),i=el('i');i.style.width=100*d.dist[n-1]/mx+'%';b.append(el('span','',n),i,el('span','',d.dist[n-1]));o.append(b)}
-const list=el('div'),tabs=[['التقييمات الضعيفة (5 فأقل)',d.low],['الأحدث',d.last]].map(([t,a],k,all)=>{const b=el('button','',t);b.onclick=()=>{o.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));list.textContent='';if(!a.length)list.append('لا يوجد.');a.forEach(r=>{const w=el('div','r'),x=el('div'),p=el('p','',r.q||'(بلا نص)');p.dir='auto';x.append(p,el('small','',r.day));w.append(el('b','',r.n),x);list.append(w)})};return b});
+const list=el('div'),tabs=[['التقييمات الضعيفة (5 فأقل)',d.low],['ملاحظات الطلاب',d.said],['الأحدث',d.last]].map(([t,a],k,all)=>{const b=el('button','',t);b.onclick=()=>{o.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));list.textContent='';if(!a.length)list.append('لا يوجد.');a.forEach(r=>{const w=el('div','r'),x=el('div'),p=el('p','',r.q||'(بلا نص)');p.dir='auto';x.append(p);if(r.c){const c=el('p','c','✍️ '+r.c);c.dir='auto';x.append(c)}x.append(el('small','',r.day+(r.w?' · '+r.w:'')));w.append(el('b','',r.n),x);list.append(w)})};return b});
 o.append(...tabs,list);tabs[0].click()}).catch(()=>{o.textContent='تعذّر فتح التقييمات. استخدم الرابط الكامل كما وصلك.'});
 </script></html>`;
 const PAGE = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'" };
@@ -225,7 +225,7 @@ async function ratings(req, env, url, bank) {
   const r = await req.json().catch(() => null);
   if (!r || typeof r !== 'object' || !/^[\w-]{16,40}$/.test(r.id) || !Number.isInteger(r.n) || r.n < 1 || r.n > 10) return reply({ error: 'bad_request' }, 400);
   const ip = await hash((env.TRIAL_CODE || '') + bankDay() + (req.headers.get('cf-connecting-ip') || ''));
-  return await bank.rate(ip, String(r.id), r.n, str(r.q, 500).replace(PRIVATE, '…').trim(), num(env, 'RATES_DAY', 5000), limits(env).ipDay) ? reply({ ok: true }) : reply({ error: 'daily_limit' }, 429);
+  return await bank.rate(ip, String(r.id), r.n, str(r.q, 500).replace(PRIVATE, '…').trim(), r.c == null ? null : str(r.c, 300).replace(PRIVATE, '…').replace(/@[\w.]{3,}/g, '…').trim(), r.w == null ? null : str(r.w, 24).replace(PRIVATE, '').replace(/[^\p{L}\p{M} '’-]/gu, '').trim(), num(env, 'RATES_DAY', 5000), limits(env).ipDay) ? reply({ ok: true }) : reply({ error: 'daily_limit' }, 429);
 }
 
 /* ---------- usage statistics: totals only. No name, no number of a phone or person, no address is ever stored ---------- */
@@ -345,6 +345,8 @@ export class Bank extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS held(id TEXT PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL) WITHOUT ROWID');
     this.sql.exec('CREATE TABLE IF NOT EXISTS used(who TEXT PRIMARY KEY, day TEXT NOT NULL, photos INTEGER NOT NULL, items INTEGER NOT NULL, hard INTEGER NOT NULL, calls INTEGER NOT NULL) WITHOUT ROWID');
     this.sql.exec('CREATE TABLE IF NOT EXISTS rating(id TEXT PRIMARY KEY, day TEXT NOT NULL, n INTEGER NOT NULL, q TEXT NOT NULL)');
+    // c = what the student wrote, w = the first name, if given
+    for (const k of ['c', 'w']) if (!this.one("SELECT 1 AS x FROM pragma_table_info('rating') WHERE name = ?", k)) this.sql.exec('ALTER TABLE rating ADD COLUMN ' + k + " TEXT NOT NULL DEFAULT ''");
   }
   one(q, ...a) { return this.sql.exec(q, ...a).toArray()[0]; }
   // may this device do this today? counts it when yes
@@ -373,18 +375,18 @@ export class Bank extends DurableObject {
     if (usd > 0) this.sql.exec('INSERT INTO spend VALUES(?,?,1) ON CONFLICT(day) DO UPDATE SET usd = usd + excluded.usd, calls = calls + 1', h.day, usd);
   }
   // one rating; the same id again = the student changed the number. Kept for a year.
-  rate(ip, id, n, q, most, ipDay) {
+  rate(ip, id, n, q, c, w, most, ipDay) {
     const day = bankDay(), keys = ['r:all', 'r:' + ip], used = keys.map(k => { const r = this.one('SELECT day, calls FROM used WHERE who = ?', k); return r && r.day === day ? r.calls : 0; });
     if (used[0] >= most || used[1] >= ipDay) return false;
     keys.forEach((k, i) => this.sql.exec('INSERT OR REPLACE INTO used VALUES(?,?,0,0,0,?)', k, day, used[i] + 1));
-    this.sql.exec('INSERT INTO rating VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET n = excluded.n, day = excluded.day', id, day, n, q);
+    this.sql.exec('INSERT INTO rating(id, day, n, q, c, w) VALUES(?1,?2,?3,?4,COALESCE(?5,\'\'),COALESCE(?6,\'\')) ON CONFLICT(id) DO UPDATE SET n = excluded.n, day = excluded.day, c = COALESCE(?5, c), w = COALESCE(?6, w)', id, day, n, q, c, w);
     if (this.tidied !== day) { this.tidied = day; this.sql.exec('DELETE FROM rating WHERE day < ?', new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10)); this.sql.exec('DELETE FROM used WHERE day <> ?', day); }
     return true;
   }
   ratings() {
     const dist = Array(10).fill(0); this.sql.exec('SELECT n, COUNT(*) AS c FROM rating GROUP BY n').toArray().forEach(r => { dist[r.n - 1] = r.c; });
-    const count = dist.reduce((a, b) => a + b, 0), list = w => this.sql.exec('SELECT day, n, q FROM rating ' + w + ' ORDER BY rowid DESC LIMIT 200').toArray();
-    return { count, avg: count ? dist.reduce((a, c, i) => a + c * (i + 1), 0) / count : 0, dist, low: list('WHERE n <= 5'), last: list('') };
+    const count = dist.reduce((a, b) => a + b, 0), list = w => this.sql.exec('SELECT day, n, q, c, w FROM rating ' + w + ' ORDER BY rowid DESC LIMIT 200').toArray();
+    return { count, avg: count ? dist.reduce((a, c, i) => a + c * (i + 1), 0) / count : 0, dist, low: list('WHERE n <= 5'), said: list("WHERE c <> '' OR w <> ''"), last: list('') };
   }
   // usage totals: one row of JSON for each day, week and month, so a report costs very few writes
   docs() { if (!this.ready) { this.ready = true; this.sql.exec('CREATE TABLE IF NOT EXISTS doc(k TEXT PRIMARY KEY, j TEXT NOT NULL) WITHOUT ROWID'); this.sql.exec('CREATE TABLE IF NOT EXISTS got(id TEXT PRIMARY KEY, day TEXT NOT NULL) WITHOUT ROWID'); } }
