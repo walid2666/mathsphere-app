@@ -66,12 +66,25 @@ export function curriculum(q) {
   if (!c) return null;
   const n = m && +m[2], t = m && m[3] && (TRACK[c] || {})[m[3]];
   const year = m && { kg: `kindergarten ${n}`, p: `primary, grade ${n}`, prep: `preparatory ${n} (grade ${n + 6})`, m: `intermediate ${n} (grade ${n + 6})`, sec: `secondary ${n} (grade ${n + 9})`, g: `grade ${n}` }[m[1]] + (t ? `, ${t}` : '');
-  return { ...COUNTRY[c], y: m ? m[0] : '', year: year || '' };
+  return { id: c, ...COUNTRY[c], y: m ? m[0] : '', year: year || '' };
 }
-const CUR = (c, l) => c ? `
-- CURRICULUM. This student follows the ${c.name} curriculum${c.year ? ', ' + c.year : ''}. Use the definitions, theorems, method and order of steps that the ${c.book}'s maths books teach at that level. First taught there: ${c.first}. Where a problem can be solved with what the student has already learnt, do not use a later tool; where it cannot, use the simplest tool that solves it and never refuse because of the year.${l === 'ar' ? `
+// what the year's book teaches and what it does not: server/sheets/<c>-<y>.txt on main, made from the checked lessons. No sheet = the built-in lines.
+const SHEETS = new Map();
+async function sheet(c, env) {
+  if (!c || !c.y) return '';
+  const k = c.id + '-' + c.y; if (SHEETS.has(k)) return SHEETS.get(k);
+  try {
+    const r = await fetch((env.SHEETS_URL || 'https://raw.githubusercontent.com/walid2666/mathsphere-app/main/server/sheets/') + k + '.txt', { signal: AbortSignal.timeout(1500), cf: { cacheTtl: 21600, cacheEverything: true } });
+    const x = r.ok ? await r.text() : ''; if (!x.startsWith('Source:') || x.length > 9000) return '';
+    const t = x.slice(x.indexOf('\n') + 1).trim(); SHEETS.set(k, t); return t;
+  } catch { return ''; }
+}
+const CUR = (c, l, sheet) => c ? `
+- CURRICULUM. This student follows the ${c.name} curriculum${c.year ? ', ' + c.year : ''}. Use the definitions, theorems, method and order of steps that the ${c.book}'s maths books teach at that level. ${sheet ? '' : `First taught there: ${c.first}. `}Where a problem can be solved with what the student has already learnt, do not use a later tool; where it cannot, use the simplest tool that solves it and never refuse because of the year.${l === 'ar' ? `
   Words of those books, when the idea comes up: ${c.terms}. Do not swap in another country's word for them.` : ''}
-  The problem's own letters, digits and direction always win, whatever the country. When an Arabic problem is all words and needs letters of your own: with ٠-٩ in it take Arabic letters (س ص, a sequence ح_ن and its sum مج_ن) and ٠-٩; with 0-9 or no digits in it take ${c.open(c.y)}. Never put Latin letters and ٠-٩ in one solution. If you name an unknown, say what it stands for. Do not mention the country, the curriculum or the year.` : '';
+  The problem's own letters, digits and direction always win, whatever the country. When an Arabic problem is all words and needs letters of your own: with ٠-٩ in it take Arabic letters (س ص, a sequence ح_ن and its sum مج_ن) and ٠-٩; with 0-9 or no digits in it take ${c.open(c.y)}. Never put Latin letters and ٠-٩ in one solution. If you name an unknown, say what it stands for. Do not mention the country, the curriculum or the year, except to say in one reason that a step goes beyond the year's book.${sheet ? `
+  THE YEAR'S SHEET (facts about the book; the problem's own notation and a method it names still win):
+${sheet}` : ''}` : '';
 // the Arabic wording lines name the student's own country
 const of = (text, c) => c ? text.replace('Egyptian', c.name) : text;
 
@@ -95,12 +108,12 @@ SUBJECT. ${SUBJECT} "maths" = true for a maths question. For a question that cle
 ${RTL}
 MISSING PARTS. If a letter, number or sign is not on the page, is cut off or cannot be read, write □ in its place. Never guess it, never close the gap silently, never change a sign into another one. Leave the dots of a blank that the student has to fill in as they are.
 ${GUARD}`,
-  solve: (l, c) => `You are the top student in the class writing a model exam answer (ages 6 to 18, any curriculum: Egyptian, Gulf, British, American, IB, French, Spanish, Portuguese).
+  solve: (l, c, sheet) => `You are the top student in the class writing a model exam answer (ages 6 to 18, any curriculum: Egyptian, Gulf, British, American, IB, French, Spanish, Portuguese).
 You get problems as a JSON list. Solve ALL of them in the given order and copy each "id" unchanged. If a photo is attached, use it for the drawing, graph or table of a problem (which region is shaded, what is marked). The written data comes first: where a careless drawing disagrees with it, follow the words. If a solution is printed in the photo, do not copy it, work out your own. If a problem needs a drawing and no photo is attached, or the drawing is not in it, do not guess: say so in one step and in "answer" and ask for a photo with the drawing.
 Work each problem out fully and check the result (substitute it back, or check units and size) before you write.
 Write the solution exactly the way a strong student writes it on the exam paper: formal, short and logical, NOT a teacher talking.
 - No chatty narration, no encouragement, no explanations of what you are about to do.
-- Use only methods a student of that level knows.
+- When the question names a method ("بإكمال المربع", "باستخدام القانون العام", "by factorising"), use exactly that method, whatever the year. Otherwise use only methods a student of that level knows.
 - Each step: "m" is the mathematical statement; "t" is only the short formal reason or operation ${of(REASON[l], c)}, or "" when the line is self-evident.
 - Use ∵ and ∴ where a student would. Maths in plain text with symbols like × ÷ − √ ² π ∫ ∠ △ ≅ ∥ ⊥ (no LaTeX, no markdown).
 - For a PROOF ("prove that", "برهن أن", "أثبت أن", geometry): "type" is "proof", fill "given", "required" and "construction" ("" if none); each step: "m" = the statement, "t" = its reason (theorem, given, axiom). Finish with a step whose m is the required statement. Otherwise "type" is "solve" and those three are "".
@@ -112,7 +125,7 @@ Write the solution exactly the way a strong student writes it on the exam paper:
 - "answer": the final result in one short line (for a proof: the required statement).
 - If a problem lacks data or cannot be read, do not invent data: say so in "answer" and in one step.
 - ${SUBJECT} If a problem clearly belongs to another subject, do not solve it and give no fact about it: write ONE step whose "m" is "${NOT_MATHS[l]}" and the same sentence as "answer".
-- □ in a problem marks something missing from the photo. If the solution depends on it, do not solve and do not guess: write ONE step and an "answer" that say the problem is incomplete in the photo, name what is missing and ask for a clearer photo or for the missing part to be typed.${CUR(c, l)}
+- □ in a problem marks something missing from the photo. If the solution depends on it, do not solve and do not guess: write ONE step and an "answer" that say the problem is incomplete in the photo, name what is missing and ask for a clearer photo or for the missing part to be typed.${CUR(c, l, sheet)}
 ${GUARD}`,
   translate: (l, c) => `Translate worked maths solutions into ${of(LANG[l], c)}. They must read like a top student's exam answer in that language: formal, short, the usual school terms.
 You get them as a JSON list. Keep every item with its "id", every step and their order. In "m" keep the mathematics exactly (numbers, symbols, letters, ∵ ∴); translate only words inside it; but when Arabic symbols go into another language, write its usual symbols (س → x, جتا → cos, ت → i, ٣ → 3, نهـا → lim). Translate "t", "problem", "given", "required", "construction" and the words in "answer". ${c && l === 'ar' ? `Words of the student's own books, when the idea comes up: ${c.terms}. ` : ''}Do not solve again, do not add or drop anything. No markdown, no LaTeX.
@@ -227,11 +240,11 @@ async function run(q, env, ctx, bank, who, spent) {
     const list = d.items.map((p, id) => ({ id, label: str(p && p.label, 12), problem: str(p && p.problem, MAX_TEXT).trim(), fig: !!(p && p.fig) }));
     if (list.some(p => !p.problem)) bad();
     const img = image(q.images, false), hard = list.filter(isHard), got = await take(0, list.length, hard.length);
-    const up = new Set(hard.slice(0, got.hard)), jobs = [];
+    const up = new Set(hard.slice(0, got.hard)), jobs = [], system = P.solve(l, cur, await sheet(cur, env));
     for (const [model, set] of [[SONNET, list.filter(p => up.has(p))], [HAIKU, list.filter(p => !up.has(p))]])
       for (const fig of [true, false]) for (const part of chunks(set.filter(p => p.fig === fig), CHUNK)) jobs.push({ model, part, fig });
     const done = await Promise.allSettled(jobs.map(({ model, part, fig }) => call({
-      model, effort: 'medium', system: P.solve(l, cur), schema: SCHEMA.solve,
+      model, effort: 'medium', system, schema: SCHEMA.solve,
       content: [...(fig && img ? [img] : []), text(JSON.stringify(part.map(({ id, problem }) => ({ id, problem }))))]
     }, o => Array.isArray(o.problems) && part.every(p => o.problems.some(x => x.id === p.id && x.steps.length)))));
     const out = done.flatMap(r => r.status === 'fulfilled' ? r.value.problems : []);

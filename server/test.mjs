@@ -1,7 +1,7 @@
 // Runs the Worker locally against a fake Claude: no account, no key, no cost.  WRANGLER=<path to wrangler's bin> node test.mjs
-import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
+import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
 const HERE = import.meta.dirname, seen = []; let mode = 'ok';
-const fake = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c).on('end', () => {
+const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { try { return r.end(readFileSync(join(HERE, q.url))); } catch { r.writeHead(404); return r.end(); } } let b = ''; q.setEncoding('utf8').on('data', c => b += c).on('end', () => {
   const m = JSON.parse(b); seen.push({ ...m, key: q.headers['x-api-key'] });
   const send = (s, o) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
   if (mode === '429') return send(429, { error: { type: 'rate_limit_error' } });
@@ -17,7 +17,7 @@ const fake = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c)
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/proxy/i.test(k)));
 async function start(vars) {
   const dir = mkdtempSync(join(tmpdir(), 'bank-'));
-  const w = spawn(process.execPath, [process.env.WRANGLER || 'node_modules/wrangler/bin/wrangler.js', 'dev', '--local', '--port', '9912', '--ip', '127.0.0.1', '--persist-to', dir, ...Object.entries({ CLAUDE_URL: 'http://127.0.0.1:9911', ANTHROPIC_API_KEY: 'k', TRIAL_CODE: 'secret', ...vars }).flatMap(([k, v]) => ['--var', k + ':' + v])], { cwd: HERE, env: { ...env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
+  const w = spawn(process.execPath, [process.env.WRANGLER || 'node_modules/wrangler/bin/wrangler.js', 'dev', '--local', '--port', '9912', '--ip', '127.0.0.1', '--persist-to', dir, ...Object.entries({ CLAUDE_URL: 'http://127.0.0.1:9911', SHEETS_URL: 'http://127.0.0.1:9911/sheets/', ANTHROPIC_API_KEY: 'k', TRIAL_CODE: 'secret', ...vars }).flatMap(([k, v]) => ['--var', k + ':' + v])], { cwd: HERE, env: { ...env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
   process.once('exit', () => w.kill('SIGINT')); // a failed test leaves no server behind
   let log = ''; w.stdout.on('data', d => log += d); w.stderr.on('data', d => log += d);
   for (let i = 0; ; i++) { try { if ((await fetch('http://127.0.0.1:9912/health')).ok) break; } catch {} if (i > 80) throw new Error('no start\n' + log); await new Promise(f => setTimeout(f, 250)); }
@@ -40,6 +40,12 @@ await t('photo goes along only for a problem with a drawing', async () => { awai
 await t('20 problems are split', async () => { const r = await call(solve(...Array(20).fill('2+2')), T); assert.equal(r.problems.length, 20); assert.equal(seen.length, 3); });
 await t('unusable Haiku answer goes to Sonnet once', async () => { mode = 'junk'; const r = await call(solve('2+2'), T); assert.equal(r.s, 200); assert.deepEqual(r._models, ['claude-haiku-5-5', 'claude-sonnet-5-6']); });
 await t('translate, homework', async () => { const x = { problem: 'p', given: '', required: '', construction: '', answer: 'a', steps: [{ t: 't', m: 'm' }] }; assert.equal((await call({ task: 'translate', lang: 'en', data: { items: [x, x] } }, T)).items.length, 2); assert.equal((await call({ task: 'homework', lang: 'ar', images: img, data: { topics: ['lin'] } }, T)).items[0].right, '4'); });
+await t('the year sheet of every country arrives, a missing one falls back', async () => {
+  const all = readdirSync(join(HERE, 'sheets')).filter(f => f.endsWith('.txt'));
+  for (const f of all) { const [c, y] = f.slice(0, -4).split('-'), body = readFileSync(join(HERE, 'sheets', f), 'utf8'), rest = body.slice(body.indexOf('\n') + 1).trim(); await call({ ...solve('2+2'), cur: { c, y } }, T); const p = seen.at(-1).system; assert.ok(p.includes(rest), f); assert.doesNotMatch(p, /Source: |First taught there/, f); assert.match(p, /whatever the year/); }
+  assert.deepEqual([...new Set(all.map(f => f.slice(0, 2)))].sort(), ['ae', 'eg', 'kw', 'qa', 'sa']);
+  await call({ ...solve('2+2'), cur: { c: 'sa', y: 'kg1' } }, T); assert.match(seen.at(-1).system, /First taught there/); assert.doesNotMatch(seen.at(-1).system, /YEAR'S SHEET/);
+});
 await t('country and year reach the prompt, anything else does not', async () => {
   await call({ ...solve('2+2'), cur: { c: 'sa', y: 'sec3' } }, T); assert.match(seen.at(-1).system, /Saudi curriculum, secondary 3 \(grade 12\)/); assert.match(seen.at(-1).system, /المقطع الصادي/); assert.doesNotMatch(seen.at(-1).system, /Egyptian exam answers/);
   await call({ ...solve('2+2'), cur: { c: 'kw', y: 'g11s' } }, T); assert.match(seen.at(-1).system, /Kuwaiti curriculum, grade 11, science/);
