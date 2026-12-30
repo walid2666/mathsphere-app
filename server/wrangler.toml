@@ -13,7 +13,8 @@ IP_DAY = "300"
 DAY_USD = "5"
 MONTH_USD = "150"
 RATES_DAY = "5000"  # ratings taken in a day, all phones together
-# RATE_HASH: first 24 hex digits of the SHA-256 of the code that opens /ratings (set on the deployed Worker)
+USE_DAY = "20000"   # usage reports taken in a day; the free plan allows about 100,000 written rows, a report costs 3 to 5
+# RATE_HASH: first 24 hex digits of the SHA-256 of the code that opens /ratings and /stats (set on the deployed Worker)
 
 [[durable_objects.bindings]]
 name = "BANK"

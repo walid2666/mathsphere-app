@@ -154,6 +154,14 @@
     if (a.yset && a.grade != null) return byG(a.grade);
     const age = p.age || 8; return L.find(y => age >= y.lo && age < y.hi) || (age < L[0].lo ? L[0] : L[L.length - 1]);
   };
+  // the profile's school year and stage as Arabic group names, for the statistics without names (usage.js)
+  App.yearInfo = async p => {
+    const a = advOf(p), c = COUNTRIES.find(x => x[0] === ccOf(p)) || COUNTRIES[0], sys = a.sys || c[1], cc = C_OF[sys];
+    if (cc && !(window.MWK_LESSONS_C_INDEX || {})[cc]) await Adv.loadCIdx(cc);
+    const L = yearList(sys), y = L && L.length && yearOf(p, sys, L); if (!y || !y.name) return null;
+    const land = (COUNTRIES.find(x => x[1] === sys) || (isEgSys(sys) ? COUNTRIES[0] : c))[3];
+    return { year: land + ' · ' + (y.name.ar || y.name.en), stage: (y.stage && (y.stage.ar || y.stage.en)) || '' };
+  };
   const isLowYear = a => !!(a && (isEgSys(a.sys) ? a.eg === EG_STAT[0] || EG_LOW.some(e => e[0] === a.eg) : a.ck));
   // a KG/primary year: the tools whose questions are generated from upper-year topics are not offered (the year's lessons carry their own practice)
   const hideLow = on => { const p = App.profile, a = p && advOf(p); return !!(on && on.tab && a && isLowYear(a) && (['practice', 'cards', 'duel', 'daily', 'exam'].includes(on.tab) || (on.tab === 'plan' && !isEgSys(a.sys)))); };
