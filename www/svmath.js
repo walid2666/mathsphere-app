@@ -30,7 +30,7 @@
     let s = String(src).replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (c, i, z) => (new RegExp('[' + DG + ']').test(z[i - 1] || '') ? ' ' : '') + VF[c]).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u00a0/g, ' ')
       .replace(/(^|[^\u0621-\u064A])([دقرو])\s?\/\/\s?(?=\()/g, '$1$2″').replace(/(^|[^\u0621-\u064A])د\s?\/\s?(?=\([^()]{1,3}\))/g, '$1د′').replace(/(^|[^\u0621-\u064A])د\/\//g, '$1د″')
       .replace(/(^|[^\u0621-\u064A\u0640\u064B-\u0652_^])([ثحعكجف])(?=[0-9٠-٩]{1,2}(?![0-9٠-٩]))/g, '$1$2_') // ث١ is ث with a small lowered ١
-      .replace(/-/g, '−').replace(/'/g, '′').replace(/′′/g, '″');
+      .replace(/\s+(?=°)/g, '').replace(/-/g, '−').replace(/'/g, '′').replace(/′′/g, '″');
     let i = 0; const D = ind ? ad : x => x;
     const close = (a, o, c) => { let n = 0; for (let j = a; j < s.length; j++) { if (s[j] === o) n++; else if (s[j] === c && !--n) return j; } return -1; };
     const sub = t => { const S = s, I = i; const r = parse(t); s = S; i = I; return r; };
@@ -104,8 +104,12 @@
       const at = i, n = one(); if (i === at) { i++; continue; }
       if (bad(n)) { flush(); for (const q of n) out.push(q); } else run = run.concat(n);
     }
-    flush(); return out;
+    flush(); return seg(out);
   }
+  // أ̅ ب̅ is one bar over the whole segment, not two short ones
+  const seg = l => { const b = n => n && n.k === 'o' && n.bar && n.x.length === 1 && n.x[0].k === 't' && /^([\u0621-\u064A]ـ?|[A-Z])$/.test(n.x[0].t);
+    for (let j = 0; j < l.length; j++) while (b(l[j]) || l[j].seg) { const q = l[j + 1] && l[j + 1].k === 's' ? 2 : 1; if (!b(l[j + q]) || (l[j].seg || 0) > 1) break; l[j] = { k: 'o', bar: true, seg: (l[j].seg || 1) + 1, x: l[j].x.concat(q > 1 ? { k: 's' } : [], l[j + q].x) }; l.splice(j + 1, q); }
+    return l; };
   const tall = l => l.some(n => n.k === 'f' || n.k === 'l' || n.k === 'm' || n.k === 'r' && tall(n.x) || n.k === 'g' && tall(n.x) || n.k === 'o' && tall(n.x));
   const len = l => l.reduce((a, n) => a + (n.k === 'm' ? n.x[0].reduce((b, y) => b + len(y) + 1, 0) : n.t ? n.t.length : n.x ? len(n.x) + 2 : n.k === 'f' ? Math.max(len(n.n), len(n.d)) : 1), 0);
   // what stays together: everything between two spaces, and a sign with the number after it
@@ -131,7 +135,7 @@
       else if (n.k === 'f') { e = el('mx-f'); const a = el(''), b = el(''); put(n.n, a, r); put(n.d, b, r); e.append(a, b); }
       else if (n.k === 'r') { e = el('mx-r' + (tall(n.x) ? ' tl' : '')); const a = el(''); put(n.x, a, r); if (r && n.c !== '√') e.append(el('mx-x', n.c === '∛' ? '٣' : '٤')); e.append(el('mx-i', r ? '√' : n.c), a); }
       else if (n.k === 'u') { e = el('mx-u' + (n.u && n.l ? ' two' : n.u ? ' up' : ' lo')); if (n.u) { const a = el('a'); put(n.u, a, r); e.append(a); } if (n.l) { const b = el('b'); put(n.l, b, r); e.append(b); } }
-      else if (n.k === 'o') { e = el('mx-o' + (n.bar ? ' bar' : '')); put(n.x, e, r); }
+      else if (n.k === 'o') { e = el('mx-o' + (n.bar ? ' ovl' : '')); put(n.x, e, r); if (n.seg && /[A-Z]/.test(n.x[0].t)) e.dir = 'ltr'; }
       else if (n.k === 'l') { e = el('mx-l' + (n.t === '∑' ? ' sum' : '')); const a = el('', n.t), b = el('b'); put(n.x, b, r); if (n.up) { const u = el('b'); put(n.up, u, r); e.append(u); } e.append(a, b); }
       else if (n.k === 'm') { e = el('mx-m' + (n.d ? ' det' : '')); e.style.gridTemplateColumns = 'repeat(' + Math.max(...n.x.map(q => q.length)) + ',auto)'; n.x.forEach(q => q.forEach(y => { const a = el(''); put(y, a, r); e.append(a); })); }
       else { e = el('mx-g' + (tall(n.x) ? ' tl' : '') + (len(n.x) > 26 ? ' br' : '')); const a = el(''); put(n.x, a, r); e.append(el('mx-p', '('), a, el('mx-p', ')')); }
@@ -235,9 +239,11 @@
   // the app's own engine may only solve or correct a bare sum or equation: choices, words and Arabic symbols it can misread
   const plain = t => { t = String(t || '').trim(); return !/\n/.test(t) && rows(t).length < 2 && !rtl(t) && t.length < 90 && (t.replace(/(sin|cos|tan|log|lim)/g, '').match(/[\u0621-\u064AA-Za-z]{3,}/g) || []).length < 4; };
   function fix(h) {
+    if (h && h.answer) h.answer = String(h.answer).replace(/\s*[∎■]\s*$/, ''); // the end-of-proof square means nothing to a student
     if (!h || !h.steps || !rtlOf(h)) return; const ind = indOf(h);
     const own = !/[A-Za-zθ]/.test(nobr(h.problem));
-    const f = t => { t = prime(String(t || '')); if (own) t = t.replace(/(^|[^A-Za-z\\])([xyznrθ])(?![A-Za-z′])/g, (m, a, l) => a + LT[l]); if (own && !/π/.test(h.problem)) t = t.replace(/π/g, 'ط'); t = t.replace(/ أ،(?= [س-ي] =)/g, ' أو'); t = t.replace(/(^|[^A-Za-z])(sin|cos|tan|sec|csc|cot|ln|log|lim)(?![A-Za-z])/g, (m, a, w) => a + LF[w]); return ind ? ad(t) : t; };
+    const par = /(^|\s)\/\/(?=\s)/.test(h.problem) && !/∥/.test(h.problem);
+    const f = t => { t = prime(String(t || '')); if (par) t = t.replace(/\s*∥\s*/g, ' // '); if (own) t = t.replace(/(^|[^A-Za-z\\])([xyznrθ])(?![A-Za-z′])/g, (m, a, l) => a + LT[l]); if (own && !/π/.test(h.problem)) t = t.replace(/π/g, 'ط'); t = t.replace(/ أ،(?= [س-ي] =)/g, ' أو'); t = t.replace(/(^|[^A-Za-z])(sin|cos|tan|sec|csc|cot|ln|log|lim)(?![A-Za-z])/g, (m, a, w) => a + LF[w]); return ind ? ad(t) : t; };
     ['answer', 'given', 'required', 'construction'].forEach(k => { if (h[k]) h[k] = f(h[k]); }); h.steps.forEach(x => { x.t = f(x.t); x.m = f(x.m); });
   }
   const of = e => e && e.photo && Array.isArray(e.steps) && !(e.check === 'engine' || e.check === 'fixed') ? { ind: indOf(e), r: rtlOf(e) && /[\u0621-\u064A]/.test(e.steps.map(x => x.m + x.t).join('')) } : null;
