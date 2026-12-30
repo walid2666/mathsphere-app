@@ -50,7 +50,7 @@ await t('unusable Haiku answer goes to Sonnet once', async () => { mode = 'junk'
 await t('warning and cases: v 3 gets them apart, an older app gets every step in one list', async () => {
   mode = 'rod'; let p = (await call({ ...solve('2+2'), v: 3 }, T)).problems[0];
   assert.equal(p.warn.k, 'conflict'); assert.deepEqual(p.cases.map(c => c.k), ['none', 'if']); assert.deepEqual(p.cases[1].res, ROD.cases[1].res.map(({ n, v }) => ({ n, v }))); assert.equal(p.steps.length, 2);
-  assert.equal(p.answer, 'الشد بعيدًا عن الحائط: لا يمكن تحقيق الاتزان.\nالشد نحو الحائط: أقل ثقل: ٨/١٥ نيوتن ؛ أكبر ثقل: ٣٢٨/٩ نيوتن بشرط أن يشد الخيط الطرف أ نحو الحائط.');
+  assert.equal(p.answer, 'الشد بعيدًا عن الحائط: لا يمكن تحقيق الاتزان.\nالشد نحو الحائط: أقل ثقل: ٨/١٥ نيوتن ؛ أكبر ثقل: ٣٢٨/٩ نيوتن. بشرط أن يشد الخيط الطرف أ نحو الحائط.');
   const back = (await call({ task: 'translate', v: 3, lang: 'en', data: { items: [p, { problem: 'q', steps: [{ t: '', m: '1' }], answer: '1' }] } }, T)).items; assert.deepEqual(back[0].cases, p.cases); assert.deepEqual(back[0].warn, p.warn); assert.ok(!back[1].cases && !back[1].warn && back[1].answer === '1');
   p = (await call({ ...solve('2+2'), v: 2 }, T)).problems[0]; assert.ok(!p.warn && !p.cases); assert.equal(p.steps.length, 1 + 2 + 7 + 8); assert.match(p.steps[0].t, /٤٠ سم، وفي الرسم ٦٠ سم/); assert.match(p.steps[3].t, /^الشد بعيدًا عن الحائط: /);
   mode = 'ok'; p = (await call({ ...solve('2+2'), v: 3 }, T)).problems[0]; assert.ok(!('warn' in p) && !('cases' in p)); assert.equal(p.answer, 'A0');

@@ -265,7 +265,7 @@ const rows = v => (Array.isArray(v) ? v : []).slice(0, 8).map(r => { const n = s
 const full = o => ({ ...o, [o.rows ? 'rows' : 'res']: (o.rows || o.res).map(r => ({ x: '', y: '', ...r })) }); // every field there, as the schema wants it
 const items = v => (Array.isArray(v) ? v : []).slice(0, 12).map(i => ({ n: str(i && i.n, 120).trim(), rows: rows(i && i.rows) })).filter(i => i.n && i.rows.length);
 const cases = v => (Array.isArray(v) ? v : []).slice(0, 6).map(c => ({ title: str(c && c.title, 160).replace(/^\s*(?:ال)?حالة\s+\S+\s*[:：]\s*|^\s*(?:case|cas|caso)\s+\S+\s*[:：]\s*/i, '').replace(/\s*[:：]\s*$/, '').trim(), k: /^(none|if|ok)$/.test(c && c.k) ? c.k : 'ok', steps: steps(c && c.steps), res: rows(c && c.res), say: str(c && c.say, 400).trim(), note: str(c && c.note, 400).trim() })).filter(c => c.title && (c.res.length || c.say || c.steps.length));
-const result = c => [c.res.map(r => r.n ? r.n + ': ' + r.v : r.v).join(' ؛ '), c.say, c.note].filter(Boolean).join(' ');
+const result = c => [c.res.map(r => r.n ? r.n + ': ' + r.v : r.v).join(' ؛ '), c.say, c.note].filter(Boolean).join('. ').replace(/([.!؟?])\. /g, '$1 ');
 export function shape(p, rich, l) {
   const { warn, cases: list, region, items: named, base, ...o } = p, w = warning(warn), k = cases(list), it = items(named), semi = s => l === 'ar' ? s : s.replace(/ ؛ /g, '; ');
   const common = k.length ? str(base ?? o.answer, MAX_TEXT).trim() : ''; if (k.length) o.answer = [common, ...k.map(c => semi(c.title + ': ' + result(c)))].filter(Boolean).join('\n');
