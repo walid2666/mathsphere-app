@@ -2341,3 +2341,15 @@ body[data-theme=light] .sv-c9h{background:#fff6cf}body[data-theme=light] .sv-c9h
 body[data-theme=light] .sv-talk{background:#fff;border-color:#dfe5ee;color:#1b2433}body[data-theme=light] .sv-talk textarea{background:#f6f8fb}body[data-theme=light] .sv-talk-a{border-color:#dfe5ee}body[data-theme=light] .sv-talk-k.fixed{color:#a85300}body[data-theme=light] .sv-talk-k.right{color:#17703c}
 .sv-day{border:1.5px solid var(--mw-acc,#d9b46a)}
 .mx-in.sol .mx-w.tm{margin-block:.12em}
+
+/* the owner's list of ratings (svrates.js) */
+.mw-rates-n{margin-inline-start:10px;padding:2px 10px;border-radius:999px;background:#e5383b;color:#fff;font-size:13px;font-weight:800}
+.mw-rates-l{max-height:70vh;overflow-y:auto;font-size:15px;line-height:1.7}
+.mw-rates-r{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:12px 6px;border-top:1px solid rgba(128,128,128,.35)}
+.mw-rates-r.new{border-inline-start:3px solid #e5383b}
+.mw-rates-r>b{font-size:20px;text-align:center}
+.mw-rates-r p{margin:0;overflow-wrap:anywhere;white-space:pre-wrap;unicode-bidi:plaintext;text-align:start}
+.mw-rates-r .c{margin:6px 0;font-weight:700}
+.mw-rates-r .s{margin-top:8px;padding:10px;border-radius:10px;border:1px solid rgba(128,128,128,.35)}
+.mw-rates-r small{display:block;opacity:.75;margin-bottom:4px}
+.mw-rates-r .s[hidden]{display:none}

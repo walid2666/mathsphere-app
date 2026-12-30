@@ -1,7 +1,7 @@
 // «قيّم هذا الحل» (Walid 2026-12-29): ten numbers under every solution, one tap saves the rating, another tap changes it.
 // The rating is kept on the problem's own entry in the history (entry.rate), so it is deleted with it.
 // Walid 2026-12-29: ratings also reach him, without names. Sent: the number, the problem's text and a random number made for this one
-// rating (so that changing it replaces it), and (Walid 2026-12-30) what the student writes about the faults of the solution (entry.rc)
+// rating (so that changing it replaces it), the solution as it was on the screen (Walid 2026-12-30: every rating, so that a fault can be seen; entry.rs until it is sent), and (Walid 2026-12-30) what the student writes about the faults of the solution (entry.rc)
 // and a first name, only if typed there (entry.rw; never taken from the profile, never filled in by itself). No phone number. Nothing from the profile, no device number. Without internet it waits in the history (entry.ru).
 (function () {
   const S = window.Solver; if (!S) return;
@@ -25,10 +25,10 @@
       for (const e of read().filter(x => x.ru).slice(0, 20)) {
         const stop = new AbortController(), t = setTimeout(() => stop.abort(), 10000); let r;
         // text/plain: no extra permission request before it
-        try { r = await fetch(URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ id: e.ru, n: e.rate, q: textOf(e), ...(e.rc != null ? { c: clean(e.rc) } : {}), ...(e.rw != null ? { w: e.rw } : {}) }), signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); } finally { clearTimeout(t); }
+        try { r = await fetch(URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ id: e.ru, n: e.rate, q: textOf(e), ...(e.rs ? { s: e.rs } : {}), ...(e.rc != null ? { c: clean(e.rc) } : {}), ...(e.rw != null ? { w: e.rw } : {}) }), signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); } finally { clearTimeout(t); }
         if (!r.ok && r.status !== 400) break; // busy or closed: next time
         const h = read(), x = h.find(y => y.at === e.at); // it may have been changed or deleted meanwhile
-        if (x && x.rate === e.rate && x.rc === e.rc && x.rw === e.rw && x.ru === e.ru) { x.rid = x.ru; delete x.ru; localStorage.setItem(key, JSON.stringify(h)); }
+        if (x && x.rate === e.rate && x.rc === e.rc && x.rw === e.rw && x.ru === e.ru) { x.rid = x.ru; delete x.ru; delete x.rs; localStorage.setItem(key, JSON.stringify(h)); }
       }
     } catch (_) {} finally { busy = false; }
   }
@@ -36,10 +36,14 @@
   window.addEventListener('online', () => later(3000));
   const open0 = S.open; S.open = function () { later(4000); return open0.apply(this, arguments); };
 
+  // the solution on the screen, as «copy as text» gives it
+  const shown = at => { try { return S.last && S.last._at === at && clean(String(S.solText() || '')).trim().slice(0, 6000) || ''; } catch (_) { return ''; } };
   function save(at, n, c, w) {
     const h = S.hist(), e = at && h.find(x => x.at === at); if (!e) return false;
-    if (e.rate !== n || c != null && c !== (e.rc || '') || w != null && w !== (e.rw || '')) e.ru = e.ru || e.rid || rid();
-    e.rate = n; if (c != null && (c || e.rc)) e.rc = c; if (w != null && (w || e.rw)) e.rw = w; try { localStorage.setItem(S.hkey(), JSON.stringify(h)); return true; } catch (_) { return false; }
+    if (e.rate !== n || c != null && c !== (e.rc || '') || w != null && w !== (e.rw || '')) { e.ru = e.ru || e.rid || rid(); const s = shown(at); if (s) e.rs = s; }
+    e.rate = n; if (c != null && (c || e.rc)) e.rc = c; if (w != null && (w || e.rw)) e.rw = w;
+    const put = () => { try { localStorage.setItem(S.hkey(), JSON.stringify(h)); return true; } catch (_) { return false; } };
+    if (put()) return true; delete e.rs; return put(); // a full phone: the rating without the solution
   }
 
   // changing the writing style or the language solves a typed problem again as a new object: it is still the same history entry
@@ -88,7 +92,7 @@
       said.textContent = t || w ? T('شكرًا لك! ملاحظتك تساعدنا على تحسين الحل.', 'Thank you! Your note helps us improve the solution.', 'Merci ! Ta remarque nous aide à améliorer la solution.', '¡Gracias! Tu nota nos ayuda a mejorar la solución.', 'Obrigado! A tua nota ajuda-nos a melhorar a resolução.') : T('حُذفت ملاحظتك.', 'Your note was removed.', 'Ta remarque a été supprimée.', 'Tu nota se ha borrado.', 'A tua nota foi apagada.');
     };
     bot.append(left, go); form.append(lab, ta, who, bot, said); box.onclick = e => e.stopPropagation(); state();
-    const note = el('p', 'sv-rate-p', T('يصلنا فقط الرقم ونص المسألة، وملاحظتك واسمك الأول إن كتبتهما. لا تكتب رقم هاتفك.', 'We receive only the number and the problem’s text, plus your note and first name if you write them. Do not write your phone number.', 'Nous recevons seulement la note et le texte du problème, ainsi que ta remarque et ton prénom si tu les écris. N’écris pas ton numéro de téléphone.', 'Solo recibimos el número y el texto del problema, además de tu nota y tu nombre de pila si los escribes. No escribas tu teléfono.', 'Recebemos apenas o número e o texto do problema, e a tua nota e o primeiro nome se os escreveres. Não escrevas o teu telefone.'));
+    const note = el('p', 'sv-rate-p', T('يصلنا فقط الرقم ونص المسألة وحلّها، وملاحظتك واسمك الأول إن كتبتهما. لا تكتب رقم هاتفك.', 'We receive only the number, the problem’s text and its solution, plus your note and first name if you write them. Do not write your phone number.', 'Nous recevons seulement la note, le texte du problème et sa solution, ainsi que ta remarque et ton prénom si tu les écris. N’écris pas ton numéro de téléphone.', 'Solo recibimos el número, el texto del problema y su solución, además de tu nota y tu nombre de pila si los escribes. No escribas tu teléfono.', 'Recebemos apenas o número, o texto do problema e a resolução, e a tua nota e o primeiro nome se os escreveres. Não escrevas o teu telefone.'));
     box.append(head, row, msg, form, note); paint(was.rate || 0);
     this.mainOut.insertBefore(box, this.mainOut.querySelector('.sv-actions.bottom'));
   };
