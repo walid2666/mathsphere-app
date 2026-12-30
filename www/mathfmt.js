@@ -156,13 +156,14 @@
         if (!R.length) { inline(); continue; }
         const unit = flat(R.filter(n => n.k !== 'u')), u0 = R.length > 1 && R[0].n ? flat(R.slice(1).filter(n => n.k !== 'u')) : unit;
         const du = RX('^[A-Za-z' + A + ']+[²³]?').exec(s.slice(i)); if (du && NU.test(u0.replace(/^.*(?=جم\.م)/, '')) && DU.test(du[0]) && !(u0 === unit && /^[A-Za-z]$/.test(u0) && /^[A-Za-z]$/.test(du[0]) && !/^(m|N)$/.test(u0))) { inline(); continue; }
-        const d = []; const sg = s[i] === '−' || s[i] === '-' ? (i++, [T('−')]) : [];
+        const BB = R.length === 1 && R[0].k === 'g' && !hd.length; const d = []; const sg = s[i] === '−' || s[i] === '-' ? (i++, [T('−')]) : [];
         if (fd) { d.push(...one()); while (/\s/.test(s[i] || '')) i++; d.push(S()); if (s[i] === '−') { i++; d.push(T('−')); } }
         for (;;) {
           const h = s[i]; if (!h || h === '/' || h === ' ' || OPS.test(h) || h === '.' && !/[.]/.test(s[i + 1] || '') || (CLOSE.indexOf(h) >= 0 && h !== ']') || /[!?«»“”]/.test(h)) break;
           if (h === '|' && d.length && s.slice(0, i).split('|').length % 2 === 0) break;
           if (h === '\u00a0') { const w = s[i + 1]; if (!w || OPS.test(w) || w === '/' || d[d.length - 1].n || RX('[' + D + ']').test(w)) break; i++; d.push(S(1)); continue; }
           const at = i; d.push(...one()); if (i === at) { i++; break; }
+          if (BB && d.length === 1 && d[0].k === 'g' && !/[²³¹⁰⁴-⁹⁻^_/!′']/.test(s[i] || '')) break; // (1)/(2)(10)(10): one half times what follows
         }
         if (!d.length) { if (sg.length) i--; inline(); continue; }
         if (!hd.length && R.length === 1 && R[0].n && d.length === 1 && d[0].n && out.length > 1 && out[L - 1].k === 's' && out[L - 2].n && !/[.٫]/.test(out[L - 2].t)) out[L - 1] = { k: 's', h: 1 };
