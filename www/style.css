@@ -2248,8 +2248,8 @@ body[data-theme=light] .sv-rate-w textarea,body[data-theme=light] .sv-rate-w .sv
 .mx-w.br{white-space:normal}.mx-h{display:inline-block;width:.12em}
 .mx-b{display:inline-block;align-self:stretch;position:relative;width:.38em;flex:none;margin:0 .04em}.mx-b.cu{width:.5em}.mx-b svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}[dir=rtl]>.mx-b,[dir=rtl] .mx-b{transform:scaleX(-1)}[dir=ltr] .mx-b,[dir=rtl] [dir=ltr] .mx-b{transform:none}[dir=ltr] [dir=rtl] .mx-b{transform:scaleX(-1)}
 .mx-m.cs{border:0;position:relative;justify-items:start;padding:.05em .1em;padding-inline-start:.7em}.mx-m.cs::before,.mx-m.cs::after{display:none}.mx-m.cs>.mx-b{position:absolute;inset-inline-start:0;top:0;bottom:0}
-.mx-int{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;unicode-bidi:isolate;margin:0 .1em}.mx-is{font-size:1.75em;line-height:1.1;font-weight:400}[dir=rtl] .mx-is{transform:scaleX(-1)}[dir=ltr] .mx-is,[dir=rtl] [dir=ltr] .mx-is{transform:none}[dir=ltr] [dir=rtl] .mx-is{transform:scaleX(-1)}
-.mx-il{display:inline-flex;flex-direction:column;justify-content:space-between;align-self:stretch;font-size:.68em;line-height:1.25;gap:.5em;margin-inline-start:.1em}.mx-il>span{min-height:1.2em}
+.mx-int{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;unicode-bidi:isolate;margin:0 .1em}.mx-is{font-size:2.05em;line-height:1.1;font-weight:400}[dir=rtl] .mx-is{transform:scaleX(-1)}[dir=ltr] .mx-is,[dir=rtl] [dir=ltr] .mx-is{transform:none}[dir=ltr] [dir=rtl] .mx-is{transform:scaleX(-1)}
+.mx-il{display:inline-flex;flex-direction:column;justify-content:space-between;align-self:stretch;font-size:.74em;line-height:1.25;gap:.75em;margin-inline-start:.1em}.mx-il>span{min-height:1.2em}
 .mx-o.arc::before{top:-.12em;height:.32em;border:1.5px solid currentColor;border-color:currentColor transparent transparent;border-radius:50%/100% 100% 0 0;box-sizing:border-box}.mx-o.arc::after{display:none!important}
 .mx-u.fr{font-size:.74em}.mx-u .mx-f{font-size:.9em;margin:0 .05em}
 [dir=ltr] [dir=rtl] .mx-r>.mx-i{transform:scaleX(-1)}
@@ -2284,6 +2284,40 @@ body[data-theme=light] .sv-rate-w textarea,body[data-theme=light] .sv-rate-w .sv
 .mx-in.mx-in.pr{display:inline;white-space:normal;max-width:none}
 .sv-hq-card .sv-m{padding-inline-start:0}
 .mx-in[dir=rtl],.mx-in [dir=rtl]{word-spacing:.08em}.mx-in[dir=rtl] .mx-f{word-spacing:.16em}
+/* solution screen: room round the signs, names of angles, triangles and segments, small headings, final answer (svmath.js) */
+.sv-m .mx-in,.sv-tt .mx-in,.hl .mx-in{word-spacing:.16em}.sv-m .mx-in .mx-in,.sv-tt .mx-in .mx-in,.hl .mx-in .mx-in{word-spacing:inherit}
+.mx-in.sol.al{row-gap:.35em}.mx-in.sol.al>.mx-w.br{align-self:baseline}.mx-w.tm{display:inline-block;max-width:100%;vertical-align:baseline}.sv-answer.sv-final .sv-m.big{font-size:21px}.mx-in.nm{font-weight:700;color:var(--mw-acc,#e7c06a)}.hl .mx-in.nm{color:inherit}
+.mx-st{font-size:.86em;font-weight:500;opacity:.8}.sv-m.st{margin-top:10px}
+.mx-rq{font-size:.68em;font-weight:800;opacity:.8;margin-top:.5em}.mx-rq:first-child{margin-top:0}.mx-lb{font-size:.68em;font-weight:600;opacity:.85}.mx-nt{font-size:.66em;font-weight:500;line-height:1.7;margin-top:.5em}
+/* warnings and solutions in cases (MWC in solver.js): warning = orange, impossible = red, conditional or found = the yellow of the answer */
+.sv-warn9{background:rgba(255,112,40,.13);border:1.5px solid #ff8a4c;box-shadow:none}
+.sv-w9h{font-size:16px;font-weight:800;color:#ff9c66;margin-bottom:4px}.sv-w9r{font-size:15px;line-height:1.75;margin-top:4px}.sv-w9r b{display:block;font-size:13px;opacity:.75}
+.sv-c9c{font-size:14px;font-weight:700;opacity:.8;margin:8px 4px 0}
+.sv-c9{display:flex;flex-direction:column;gap:10px;margin-top:10px;border-inline-start:3px solid #f2c23a;padding-inline-start:8px}.sv-c9.k-none{border-color:#f0665c}
+.sv-c9h{border-radius:12px;padding:9px 12px;background:rgba(242,194,58,.14)}.sv-c9h.k-none{background:rgba(240,102,92,.16)}
+.sv-c9o{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}.sv-c9k{font-size:12px;font-weight:700;border-radius:99px;padding:1px 10px;background:#f2c23a;color:#2b2000}.k-none>.sv-c9o .sv-c9k{background:#c62828;color:#fff}
+.sv-c9t{font-size:17px;font-weight:800;line-height:1.6;margin-top:2px}
+.sv-answer.sv-final.sv-final9{background:none;border:0;box-shadow:none;padding:0;display:flex;flex-direction:column;gap:12px}.sv-answer.sv-final.sv-final9>.sv-label{color:var(--ink);font-size:17px;margin:4px 4px -2px}
+.sv-f9{border-radius:16px;padding:12px 14px;background:linear-gradient(135deg,#fff176,#ffd83d);border:2.5px solid #f2a900;color:#1f1500}.sv-f9.k-none{background:#fdecea;border-color:#d32f2f;color:#5c1310}
+.sv-f9 .sv-c9h{background:none!important;padding:0 0 8px;border-radius:0;border-bottom:1.5px solid rgba(0,0,0,.14);margin-bottom:8px}.sv-f9 .sv-c9k{background:#7a4b00;color:#fff3c4}
+.sv-f9r{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:4px}.sv-f9l{font-size:15px;font-weight:700;opacity:.85}.sv-answer.sv-final .sv-f9 .sv-m{font-size:21px;font-weight:700;color:inherit;margin:0;padding:0}.sv-answer.sv-final .sv-f9 .say .sv-m{font-size:18px}
+.sv-f9n{font-size:14px;line-height:1.7;margin-top:8px;opacity:.85}.sv-f9 .mx-in.nm{color:inherit}
+.paper .hl.w9,.paper .hl.c9{box-sizing:border-box;width:fit-content;max-width:100%;border-radius:14px;padding:6px 14px 8px;margin:12px 0 10px;line-height:1.7;min-height:0;font-size:20px}
+.paper[dir=rtl] .hl.w9,.paper[dir=rtl] .hl.c9{margin-left:auto;margin-right:0}
+.paper .hl.w9{background:#fff0e6;border:2.5px solid #e65100;color:#3b2a20}.paper .hl.w9>b{color:#a63a00}
+.paper .hl.c9{background:#fff176;border:2.5px solid #f2a900;color:#a3150d;font-weight:700;font-size:24px}.paper .hl.c9.k-none{background:#fdecea;border-color:#d32f2f;color:#b3261e}
+.paper .hl.c9::before{content:attr(data-l);display:block;color:#7a4b00;font-size:.72em;font-weight:700;line-height:1.6}.paper .hl.c9.k-none::before{color:#8c1d18}.paper .hl .n9{font-size:.7em;font-weight:500}.paper .hl.head.cs.k-none{color:#b3261e}
+.mx-row.mx-st{margin-top:0}.sv-m.st{margin-top:4px}
+.sv-it9{background:rgba(255,255,255,.42);border:1px solid rgba(122,75,0,.28);border-radius:12px;padding:8px 12px 10px;margin-top:10px}.sv-it9h{font-size:15px;font-weight:800;color:#6b4200;margin-bottom:2px;word-spacing:.1em}.sv-answer.sv-final .sv-it9 .sv-m{font-size:21px;font-weight:700;margin:0;padding:0}.sv-final .sv-f9l{color:#4a3000}.sv-f9.k-none .sv-f9l{color:inherit}
+.paper .hl .h9{font-size:.72em;color:#7a4b00;margin-top:4px}.paper .mx-st{font-family:HandAr,Caveat,cursive}.paper.ruqaa .mx-st{font-family:Ruqaa,Caveat,serif}
+.mx-co{unicode-bidi:isolate}
+.sv-c9b{font-size:15px;font-weight:800;color:#6b4200}
+.mx-g.op,.mx-g.op.tl{display:inline;white-space:normal}.mx-g.op>.mx-b{height:2em;vertical-align:middle}
+.mx-in.sol.op,.mx-in.sol.op.mx-1{white-space:normal}
+/* light theme: the maths of a solution was pale green on white */
+body[data-theme=light] .sv-m,body[data-theme=light] .sv-m.big{color:#1b2433}body[data-theme=light] .paper .sv-m{color:inherit}
+body[data-theme=light] .sv-warn9{background:#fff0e6;border-color:#e65100}body[data-theme=light] .sv-w9h{color:#a63a00}
+body[data-theme=light] .sv-c9h{background:#fff6cf}body[data-theme=light] .sv-c9h.k-none{background:#fdecea}body[data-theme=light] .sv-f9 .sv-c9h{background:none}
 /* steps shown while the solution is being written; the button after a cut connection */
 .sv-live{display:contents}
 .sv-live .sv-new{animation:svlive .35s ease both}
@@ -2306,3 +2340,4 @@ body[data-theme=light] .sv-rate-w textarea,body[data-theme=light] .sv-rate-w .sv
 .sv-talk-end{margin-top:12px;padding:12px;border-radius:14px;border:1.5px solid var(--mw-acc,#d9b46a);text-align:center;line-height:1.7}.sv-talk-end p{margin:4px 0 0}
 body[data-theme=light] .sv-talk{background:#fff;border-color:#dfe5ee;color:#1b2433}body[data-theme=light] .sv-talk textarea{background:#f6f8fb}body[data-theme=light] .sv-talk-a{border-color:#dfe5ee}body[data-theme=light] .sv-talk-k.fixed{color:#a85300}body[data-theme=light] .sv-talk-k.right{color:#17703c}
 .sv-day{border:1.5px solid var(--mw-acc,#d9b46a)}
+.mx-in.sol .mx-w.tm{margin-block:.12em}
