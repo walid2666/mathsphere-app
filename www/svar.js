@@ -11,7 +11,7 @@
   function book() {
     if (S.lang !== 'ar') return false; const c = cc(); let y = '';
     try { const a = JSON.parse(localStorage.getItem('mwk.adv.' + App.profile.id) || 'null') || {}; y = String(a.ck || a.grade || ''); } catch (e) { }
-    if (c === 'sa') return !/sec/i.test(y); if (c === 'kw') return !/g1[0-2]/i.test(y);
+    const n = window.MWNota && MWNota.of(c, y); if (n) return n.l === 'ar'; if (c === 'sa') return !/sec/i.test(y); if (c === 'kw') return !/g1[0-2]/i.test(y);
     return !c || c === 'eg';
   }
   const wd = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/(\d)٬(?=\d{3})/g, '$1').replace(/(\d)٫(?=\d)/g, '$1.').replace(/٪/g, '%');

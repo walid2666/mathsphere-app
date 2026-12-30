@@ -133,11 +133,13 @@
   const seg = l => { const b = n => n && n.k === 'o' && n.bar && n.x.length === 1 && n.x[0].k === 't' && /^([\u0621-\u064A]ـ?|[A-Z])$/.test(n.x[0].t);
     for (let j = 0; j < l.length; j++) while (b(l[j]) || l[j].seg) { const q = l[j + 1] && l[j + 1].k === 's' ? 2 : 1; if (!b(l[j + q]) || (l[j].seg || 0) > 1) break; l[j] = { k: 'o', bar: true, seg: (l[j].seg || 1) + 1, x: l[j].x.concat(q > 1 ? { k: 's' } : [], l[j + q].x) }; l.splice(j + 1, q); }
     return l; };
-  const tall = l => l.some(n => n.k === 'f' || n.k === 'l' || n.k === 'm' || n.k === 'r' && tall(n.x) || n.k === 'g' && tall(n.x) || n.k === 'o' && tall(n.x));
+  const tall = l => l.some(n => n.k === 'i' && (n.u || n.l) || n.k === 'f' || n.k === 'l' || n.k === 'm' || n.k === 'r' && tall(n.x) || n.k === 'g' && tall(n.x) || n.k === 'o' && tall(n.x));
   const len = l => l.reduce((a, n) => a + (n.k === 'm' ? n.x[0].reduce((b, y) => b + len(y) + 1, 0) : n.t ? n.t.length : n.x ? len(n.x) + 2 : n.k === 'f' ? Math.max(len(n.n), len(n.d)) : 1), 0);
   // what stays together: everything between two spaces, and a sign with the number after it
   function words(l) { const o = [[]]; l.forEach(n => { if (n.k === 's') { if (o[o.length - 1].length) o.push([]); } else o[o.length - 1].push(n); }); if (!o[o.length - 1].length) o.pop();
-    for (let j = o.length - 2; j >= 0; j--) if (o[j].length === 1 && /^[=≈≠<>≤≥+−×÷∴∵]$/.test(o[j][0].t || '')) o.splice(j, 2, o[j].concat({ k: 's' }, o[j + 1])); return o; }
+    for (let j = o.length - 2; j >= 0; j--) if (o[j].length === 1 && /^[=≈≠<>≤≥+−×÷∴∵]$/.test(o[j][0].t || '')) o.splice(j, 2, o[j].concat({ k: 's' }, o[j + 1]));
+    const lt = q => q.length < 4 && q.every(n => n.k === 't' && !n.p && /^[A-Za-z\u0370-\u03ff\u0621-\u064Aـ]{1,3}$/.test(n.t) || n.k === 'o' || n.k === 'u'), en1 = q => { let i = q.length; while (i && q[i - 1].k !== 's') i--; return q.slice(i); };
+    for (let j = o.length - 2; j >= 0; j--) if (lt(o[j + 1]) && lt(en1(o[j]))) o.splice(j, 2, o[j].concat({ k: 's' }, o[j + 1])); return o; }
 
   // ---------- the parts of one line: prose and maths. In Latin notation the app's own splitter finds the maths inside Arabic prose
   function parts(t, r) {
@@ -148,20 +150,37 @@
   // a problem with choices: every choice on its own line
   const rows = t => String(t == null ? '' : t).replace(/^المطلوب:\s*(?=المعطيات)/, '').replace(/\s*\n\s*/g, '\n').replace(/[ \t]*[،,؛;]?[ \t]+(?=\(?[2-9٢-٩]\)\s)/g, (m, i, z) => /^\s*∴?\s*\(?[1١]\)\s/.test(z) ? '\n' : m).replace(/[ \t]*[.،,؛;]?[ \t]+(?=(?:و)?(?:المطلوب|Part|Partie|Parte)\s?[2-9٢-٩]\s?[:：])/g, (m, i, z) => /(?:المطلوب|Part|Partie|Parte)\s?[1١]\s?[:：]/.test(z.slice(0, i)) ? '\n' : m).replace(/[ \t؛;]+(?=\(?(?:أ|ا|ب|ج|جـ|د|هـ|[a-eA-E])\)\s)/g, (m, i, z) => /(?:^|\s)\(?(?:أ|ا|a|A)\)\s/.test(z) && /(?:^|\s)\(?(?:ب|b|B)\)\s/.test(z) ? '\n' : m).split('\n').filter(x => x.trim());
 
+  // what the offline solver writes on one line of a keyboard: (a) ÷ (b) is a fraction, ∫ [0 , 1] has limits, and values far apart are separate results
+  const sm = (t, m) => /^[−-]?[0-9]+$/.test(t) ? t.replace(/./g, h => m[/[0-9]/.test(h) ? h : 10]) : null;
+  // text for copying and sharing: no layout there, so each formula carries its own direction: x maths is isolated from left to right, and ٣/٤ keeps its numerator first in right-to-left reading
+  function copy(t, mx, k) {
+    t = String(t == null ? '' : t); if (mx && mx.eng) t = pre(t, 1); if (!window.MWTx || !/[\u0621-\u064A٠-٩]/.test(t) && !(S && S.sl() === 'ar')) return k === 'ans' && /\n/.test(t) ? '\n' + t : t;
+    t = t.split('\n').map(q => { try { return MWTx.split(q, { ar: true, arn: !!(mx && mx.r) || !!(mx && mx.ind) }).map(p => p.s != null ? p.s : p.r ? p.m.replace(/([0-9٠-٩)])([/:])(?=[(0-9٠-٩])/g, '$1\u200F$2\u200F') : /^[0-9.]+$/.test(p.m) ? p.m : '\u2066' + p.m + '\u2069').join(''); } catch (e) { return q; } }).join('\n');
+    return k === 'ans' && /\n/.test(t) ? '\n' + t : t;
+  }
+  const G1 = '\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)', DV = new RegExp('((?:[0-9٠-٩]*[A-Za-z]?' + G1 + '[²³]?)+)\\s*÷\\s*((?:[0-9٠-٩]*(?:[A-Za-z\u0621-\u064A]ـ?)?' + G1 + '[²³]?)+|√?[0-9٠-٩A-Za-z\u0621-\u064Aπ²³]+)', 'g');
+  const one = x => { const m = /^\(([^]*)\)$/.exec(x); if (!m) return false; let d = 0; for (const h of m[1]) { if (h === '(') d++; if (h === ')' && --d < 0) return false; } return true; };
+  const pre = (t, cp) => { t = String(t == null ? '' : t).replace(/^([0-9٠-٩]+\) )?∴$/, (m, a) => (a || '') + (S && S.sl() === 'ar' ? 'إذن' : 'So')); if (t.indexOf('÷') >= 0) t = t.replace(DV, (m, a, b) => (one(a) ? a : '(' + a + ')') + '/' + (/[(]/.test(b) && !one(b) || cp && /[0-9٠-٩][^0-9٠-٩²³(]/.test(b) ? '(' + b + ')' : b));
+    t = t.replace(/∫\s*\[\s*([^,،\[\]]+?)\s*[,،]\s*([^\[\]]+?)\s*\]\s*/g, (m, a, b) => { const l = cp && sm(a, '₀₁₂₃₄₅₆₇₈₉₋'), u = cp && sm(b, '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'); return l && u ? '∫' + l + u + ' ' : cp ? m : '∫_{' + a + '}^{' + b + '} '; }); t = t.replace(/ ،[ \u00a0]{2,}(?=\S+\s*[=≈])/g, '\n'); return /[=≈<>≤≥][^]*\S[ \u00a0]{3,}\S[^]*[=≈<>≤≥]/.test(t) ? t.replace(/\s*[،,]?[ \u00a0]{3,}/g, '\n') : t; };
+
   // ---------- screen
   const el = (c, t) => { const e = document.createElement('span'); e.className = c; if (t != null) e.textContent = t; return e; };
+  // brackets that grow with what they hold, drawn as lines so that the stroke keeps its width; o is the sign as written, the page's direction turns it round
+  const BK = { '(': 'M8 1C1 14 1 86 8 99', ')': 'M2 1C9 14 9 86 2 99', '[': 'M8 1H3V99H8', ']': 'M2 1H7V99H2', '{': 'M9 1C3 1 6 14 5 34C5 46 4 50 1 50C4 50 5 54 5 66C6 86 3 99 9 99', '}': 'M1 1C7 1 4 14 5 34C5 46 6 50 9 50C6 50 5 54 5 66C4 86 7 99 1 99', '|': 'M5 1V99', '‖': 'M3 1V99M7 1V99' };
+  function brk(o) { if (!BK[o]) return null; const e = el('mx-b' + (/[{}]/.test(o) ? ' cu' : '')); e.innerHTML = '<svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true"><path d="' + BK[o] + '" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>'; e.setAttribute('data-c', o); return e; }
   function put(l, box, r) {
     l.forEach(n => {
       let e;
-      if (n.k === 's') { box.appendChild(document.createTextNode(' ')); return; }
-      if (n.k === 't') e = /^[\u0621-\u064A\u064B-\u0652\u0640]+$/.test(n.t) ? document.createTextNode(n.t) : el(n.t === '°' ? 'mx-a dg' : 'mx-a', n.t);
+      if (n.k === 's') { if (n.h) box.appendChild(el('mx-h')); else box.appendChild(document.createTextNode(n.g ? '\u00a0' : ' ')); return; }
+      if (n.k === 't') e = r && /^[\u0621-\u064A\u064B-\u0652\u0640]+$/.test(n.t) ? document.createTextNode(n.t) : el(n.t === '°' ? 'mx-a dg' : r && /^[∑Σ∫]$/.test(n.t) ? 'mx-a mir' : 'mx-a', n.t);
       else if (n.k === 'f') { e = el('mx-f'); const a = el(''), b = el(''); put(n.n, a, r); put(n.d, b, r); e.append(a, b); }
-      else if (n.k === 'r') { e = el('mx-r' + (tall(n.x) ? ' tl' : '')); const a = el(''); put(n.x, a, r); if (n.c !== '√') e.append(el('mx-x', n.c === '∛' ? (r ? '٣' : '3') : r ? '٤' : '4')); const q = el('mx-i'); q.innerHTML = '<svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M.6 11.2 2.6 10 5.4 17 9.6.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>'; e.append(q, a); e.setAttribute('role', 'img'); e.setAttribute('aria-label', '√ ' + a.textContent); }
-      else if (n.k === 'u') { e = el('mx-u' + (n.u && n.l ? ' two' : n.u ? ' up' : ' lo')); if (n.u) { const a = el('a'); put(n.u, a, r); e.append(a); } if (n.l) { const b = el('b'); put(n.l, b, r); e.append(b); } }
-      else if (n.k === 'o') { e = el('mx-o' + (n.bar ? ' ovl' : '')); put(n.x, e, r); if (n.seg && /[A-Z]/.test(n.x[0].t)) e.dir = 'ltr'; }
+      else if (n.k === 'r') { e = el('mx-r' + (tall(n.x) ? ' tl' : '')); const a = el(''); put(n.x, a, r); if (n.ix) { const x = el('mx-x'); put(n.ix, x, r); e.append(x); } else if (n.c !== '√') e.append(el('mx-x', n.c === '∛' ? (ind ? '٣' : '3') : ind ? '٤' : '4')); const q = el('mx-i'); q.innerHTML = '<svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M.6 11.2 2.6 10 5.4 17 9.6.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>'; e.append(q, a); e.setAttribute('role', 'img'); e.setAttribute('aria-label', '√ ' + a.textContent); }
+      else if (n.k === 'u') { e = el('mx-u' + (n.u && n.l ? ' two' : n.u ? ' up' : ' lo') + (n.u && n.u.some(q => q.k === 'f') ? ' fr' : '')); if (n.u) { const a = el('a'); put(n.u, a, r); e.append(a); } if (n.l) { const b = el('b'); put(n.l, b, r); e.append(b); } }
+      else if (n.k === 'o') { e = el('mx-o' + (n.arc ? ' arc ovl' : n.bar ? ' ovl' : '')); put(n.x, e, r); if (n.seg && /[A-Z]/.test(n.x[0].t)) e.dir = 'ltr'; }
+      else if (n.k === 'i') { e = el('mx-int'); const a = el('mx-is', '∫'); e.append(a); if (n.u || n.l) { const b = el('mx-il'), x = el(''), y = el(''); if (n.u) put(n.u, x, r); if (n.l) put(n.l, y, r); b.append(x, y); e.append(b); } }
       else if (n.k === 'l') { e = el('mx-l' + (n.t === '∑' ? ' sum' : '')); const a = el('', n.t), b = el('b'); put(n.x, b, r); if (n.up) { const u = el('b'); put(n.up, u, r); e.append(u); } e.append(a, b); }
-      else if (n.k === 'm') { e = el('mx-m' + (n.d ? ' det' : '')); e.style.gridTemplateColumns = 'repeat(' + Math.max(...n.x.map(q => q.length)) + ',auto)'; n.x.forEach(q => q.forEach(y => { const a = el(''); put(y, a, r); e.append(a); })); }
-      else { e = el('mx-g' + (tall(n.x) ? ' tl' : '') + (len(n.x) > 26 ? ' br' : '')); const a = el(''); put(n.x, a, r); e.append(el('mx-p', '('), a, el('mx-p', ')')); }
+      else if (n.k === 'm') { e = el('mx-m' + (n.d ? ' det' : n.cs ? ' cs' : '')); if (n.cs) e.append(brk('{')); e.style.gridTemplateColumns = 'repeat(' + Math.max(...n.x.map(q => q.length)) + ',auto)'; n.x.forEach(q => q.forEach(y => { const a = el(''); put(y, a, r); e.append(a); })); }
+      else { e = el('mx-g' + (tall(n.x) ? ' tl' : '') + (len(n.x) > 26 ? ' br' : '')); const a = el(''); put(n.x, a, r); const o = n.o || '(', c = n.c || ')', big = tall(n.x) && len(n.x) <= 26; e.append(big && brk(o) || el('mx-p', o), a, big && brk(c) || el('mx-p', c)); }
       box.appendChild(e);
     });
   }
@@ -169,7 +188,7 @@
   function dom(e, t) {
     const now = cur || (window.App && App.screen === 'solver' ? hold : null); if (!now) return false; t = String(t == null ? '' : t); if (!t) return false;
     const r = now.r; ind = now.ind; e.textContent = ''; e.classList.add('mx');
-    const L = rows(t); L.forEach((x, i) => {
+    const L = rows(now.eng ? pre(t) : t); L.forEach((x, i) => {
       const h = el(L.length > 1 ? 'mx-row' : 'mx-one'); e.appendChild(h);
       const P = parts(x, r), R = r || /[\u0621-\u064A]/.test(t); let last = null;
       if (R && P.length === 1 && P[0].raw == null && !P[0].r) P[0].in = 1; // a line of Latin maths on an Arabic card is one left-to-right block
@@ -192,7 +211,7 @@
     }
     function node(n, z, r) {
       if (n.k === 's') return { w: z * .28, a: 0, d: 0, draw() {} };
-      if (n.k === 't') return T(n.t, z, r, { flip: r && /^[∫∑]$/.test(n.t) });
+      if (n.k === 't') return T(n.t, z, r, { flip: r && /^[∫∑Σ]$/.test(n.t) });
       const ax = z * .3; // height of the fraction bar above the line
       if (n.k === 'f') { const q = Math.max(z * .84, fs * .5), A = seq(n.n, q, r), D = seq(n.d, q, r), g = z * .1, w = Math.max(A.w, D.w) + z * .3; return { w: w + z * .16, a: ax + g + A.d + A.a, d: g + D.a + D.d - ax, draw(x, y) { x += z * .08; ln(x, y - ax, x + w, y - ax, z); A.draw(x + (w - A.w) / 2, y - ax - g - A.d); D.draw(x + (w - D.w) / 2, y - ax + g + D.a); } }; }
       if (n.k === 'r') {
@@ -219,7 +238,7 @@
   function lines(ctx, b, max) {
     if (!b.mx || !b.t) return null;
     ind = b.mx.ind; c = ctx; const M = boxes(c.font), out = [], gap = M.fs * .28;
-    rows(b.t).forEach(t => {
+    rows(b.mx.eng ? pre(b.t) : b.t).forEach(t => {
       const P = parts(t, b.mx.r), R = /[\u0621-\u064A]/.test(t) || P.some(q => q.r);
       const W = []; // units: { box, glue: no space before }
       P.forEach(p => {
@@ -273,10 +292,10 @@
     ['answer', 'given', 'required', 'construction'].forEach(k => { if (h[k]) h[k] = f(h[k]); }); h.steps.forEach(x => { x.t = f(x.t); x.m = f(x.m); });
   }
   function marks(e) { if (!e || e._num) return; e._num = 1; ['problem', 'q', 'answer', 'given', 'required', 'construction'].forEach(k => { if (typeof e[k] === 'string') e[k] = num(e[k]); }); (e.steps || []).forEach(x => { if (x.t) x.t = num(x.t); if (x.m) x.m = num(x.m); }); west(e); }
-  const of = e => e && e._arx ? { ind: !!e._arx.d, r: true } : e && e._ar && window.MWNt && !e.error && S && S.sl() === 'ar' ? { ind: !!e._ar.d, r: true } : e && e.photo && (marks(e), 1) && Array.isArray(e.steps) && !(e.check === 'engine' || e.check === 'fixed') ? { ind: indOf(e), r: rtlOf(e) && /[\u0621-\u064A]/.test(e.steps.map(x => x.m + x.t).join('')) } : null;
+  const of = e => e && e._arx ? { ind: !!e._arx.d, r: true, eng: 1 } : e && e._ar && window.MWNt && !e.error && S && S.sl() === 'ar' ? { ind: !!e._ar.d, r: true, eng: 1 } : e && e.photo && (marks(e), 1) && Array.isArray(e.steps) && !(e.check === 'engine' || e.check === 'fixed') ? { ind: indOf(e), r: rtlOf(e) && /[\u0621-\u064A]/.test(e.steps.map(x => x.m + x.t).join('')) } : e && Array.isArray(e.steps) && !e.error ? { ind: false, r: false, eng: 1 } : null;
   const ord = a => cur && cur.r && cur.ind ? ad(a) : String(a); // step numbers in the solution's own digits
-  const arno = e => !!(e && e._arx) || !(e && e.photo && Array.isArray(e.steps)) || indOf(e) || !/[0-9]/.test(itemNo(nobr(e.problem || '')));
-  window.MWMx = { num, ord, arno, latin, dom, lines, draw, fix, page, lang, plain, of, parse, rtl, rows };
+  const arno = e => e && (e._arx || e._ar) ? !!(e._arx || e._ar).d : !(e && e.photo && Array.isArray(e.steps)) ? /[٠-٩]/.test(e ? e.answer + ((e.steps || []).map(x => x.m).join('')) : '') : indOf(e) || !/[0-9]/.test(itemNo(nobr(e.problem || '')));
+  window.MWMx = { put(l, box, r, i) { const o = ind; ind = !!i; try { put(l, box, r); } finally { ind = o; } }, num, ord, arno, latin, dom, lines, draw, fix, copy, page, lang, plain, of, parse, rtl, rows };
   const S = window.Solver;
   if (S) ['_render', 'renderHints'].forEach(k => { const f = S[k]; if (f) S[k] = function (e) { const old = cur; cur = of(e); hold = k === 'renderHints' ? cur : null; try { return f.apply(this, arguments); } finally { cur = old; } }; });
 })();
