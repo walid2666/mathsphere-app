@@ -1,31 +1,26 @@
 // Walid, 2026-12-30. Two things that belong together:
 // 1) MWDay: three solved problems a day in all, by the AI or by the phone itself; the same problem again, the history, another language and a solution that never arrived are not counted.
-//    The stop works only where photo solving is open to students (MWK_API without the trial code); the owner's phone (trial code, checked by the server) has no limits and no counters, unless he looks at the app as a student sees it.
+//    The stop works only where photo solving is open to students (MWK_API without the trial code); the owner's phone (trial code, checked by the server) has no limits and no counters, unless mwmode.js (the switch between admin and student, taken out before Google Play) stands on student.
 // 2) «ناقش المسألة»: after the solution and before the rating the student asks about this problem, two questions for each problem, then a word about the subscription.
 (function () {
   const S = window.Solver; if (!S) return;
   const LG = ['ar', 'en', 'fr', 'es', 'pt'], T = (...a) => a[Math.max(0, LG.indexOf(S.lang))] || a[1];
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
-  const DAY = 3, EACH = 2, MAX = 400, KEY = 'mwk.day';
+  const DAY = 3, EACH = 2, MAX = 400, tried = () => !!window.MWMode && MWMode.student(), KEY = () => tried() ? 'mwk.day.s' : 'mwk.day';
   const today = () => new Date(Date.now() + 72e5).toISOString().slice(0, 10); // midnight in Cairo, as on the server
   const key = t => { const s = String(t || '').replace(/[\s\u200e\u200f\u2066-\u2069]+/g, ''); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length; };
-  const read = () => { let o; try { o = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} return o && o.d === today() && o.s && o.t ? o : { d: today(), s: {}, t: {} }; };
-  const write = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
-  let free = null, pupil = false; // pupil: the owner looks at the app as a student sees it, until the app is opened again // a problem opened from a lesson
+  const read = () => { let o; try { o = JSON.parse(localStorage.getItem(KEY())); } catch (e) {} return o && o.d === today() && o.s && o.t ? o : { d: today(), s: {}, t: {} }; };
+  const write = o => { try { localStorage.setItem(KEY(), JSON.stringify(o)); } catch (e) {} };
+  let free = null; // a problem opened from a lesson
   const D = window.MWDay = {
-    on: () => !!window.MWK_API, own: () => !!window.MWK_TRIAL && !pupil, stops: () => !!window.MWK_API && !D.own(),
+    on: () => !!window.MWK_API, own: () => !!window.MWK_TRIAL && !tried(), stops: () => !!window.MWK_API && !D.own(),
     left: () => Math.max(0, DAY - Object.keys(read().s).length),
     off: () => { const s = read().s; return Object.keys(s).filter(k => s[k] === 'o').length; },
     has: t => key(t) in read().s,
     free: t => { free = key(t); },
     add(list) { const o = read(); list.forEach(([t, k]) => { const x = key(t); if (x !== free && !o.s[x]) o.s[x] = k; }); write(o); },
     line: () => T('بقي لك اليوم ' + D.left() + ' من ' + DAY + ' مسائل مجانية', D.left() + ' of ' + DAY + ' free problems left today', 'Problèmes gratuits restants aujourd’hui : ' + D.left() + ' sur ' + DAY, 'Problemas gratis que te quedan hoy: ' + D.left() + ' de ' + DAY, 'Problemas gratuitos que te restam hoje: ' + D.left() + ' de ' + DAY),
-    // the line under a solution: the count for a student; for the owner a switch between his own view and the student's
-    note(n) {
-      n.textContent = D.own() ? T('هاتف صاحب التطبيق: بلا حدود', 'Owner’s phone: no limits', 'Téléphone du propriétaire : sans limite', 'Teléfono del propietario: sin límites', 'Telefone do proprietário: sem limites') : D.line(); if (!window.MWK_TRIAL) return n;
-      const b = el('button', 'sv-chip', pupil ? T('العودة إلى وضع صاحب التطبيق', 'Back to the owner’s view', 'Revenir à la vue du propriétaire', 'Volver a la vista del propietario', 'Voltar à vista do proprietário') : T('اعرض ما يراه الطالب', 'See what a student sees', 'Voir comme un élève', 'Ver como un alumno', 'Ver como um aluno')); b.type = 'button';
-      b.onclick = e => { e.stopPropagation(); pupil = !pupil; document.querySelectorAll('.sv-day-l').forEach(D.note); document.querySelectorAll('.sv-talk').forEach(x => x._paint && x._paint()); }; n.append(b); return n;
-    },
+    note(n) { n.textContent = D.own() ? T('وضع الأدمن: بلا حدود', 'Admin view: no limits', 'Vue admin : sans limite', 'Vista de admin: sin límites', 'Vista de admin: sem limites') : D.line(); return n; },
     card() {
       const c = el('div', 'sv-card sv-day');
       c.append(el('b', '', T('حللت مسائلك الثلاث المجانية لهذا اليوم.', 'You have used your three free problems for today.', 'Tu as utilisé tes trois problèmes gratuits du jour.', 'Ya has usado tus tres problemas gratis de hoy.', 'Já usaste os teus três problemas gratuitos de hoje.')),
@@ -71,7 +66,7 @@
   }
   // a short formula in the student's own words stays on one line, from left to right
   const whole = t => String(t).replace(/[A-Za-z0-9().√²³πθ°∠△|^]+(?:[^\S\n]*[=+−×÷<>≤≥≈\/*^-]+[^\S\n]*[A-Za-z0-9().√²³πθ°∠△|]+)+/g, m => m.length > 30 ? m : '\u2066' + m.replace(/\s+/g, '\u00a0').replace(/([=+−×÷<>≤≥≈\/*-])(?=\S)/g, '$1\u2060') + '\u2069');
-  const used = (r, i) => Math.max(said(r, i).length, read().t[key(textOf(parts(r)[i], r))] || 0);
+  const used = (r, i) => Math.max(tried() ? 0 : said(r, i).length, read().t[key(textOf(parts(r)[i], r))] || 0);
   const count = (r, i, n) => { const o = read(), k = key(textOf(parts(r)[i], r)); o.t[k] = n; write(o); };
   // drawn by the solver itself, so a reply looks like the solution
   function draw(o, to, problem) {

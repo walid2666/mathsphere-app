@@ -535,6 +535,7 @@ export default {
       const dev = req.headers.get('x-device') || ''; if (!/^[\w-]{8,64}$/.test(dev)) bad();
       // addresses are kept only as a salted code, for a day
       const who = { dev, ip: await hash((env.TRIAL_CODE || '') + bankDay() + (req.headers.get('cf-connecting-ip') || '')), trial };
+      if (trial && /^s\d{1,6}$/.test(q.view)) { who.trial = false; who.dev += '.' + q.view; who.ip += q.view; } // the owner looks at the app as a student: a student's limits, on a count of its own
       // a photo or a solve with a number of its own goes on when the phone leaves the app, and the phone can come back for it
       if (/^[\w-]{16,40}$/.test(q.job) && (q.look || ['read', 'solve', 'talk'].includes(q.task))) {
         who.job = q.job; who.got = (Array.isArray(q.got) ? q.got : []).filter(x => /^[\w-]{16,40}$/.test(x)).slice(0, 20);

@@ -151,6 +151,11 @@ await t('busy, bad key', async () => { mode = '429'; let r = await call(solve('2
 await t('rubbish is refused before Claude', async () => { for (const [b, raw] of [[{ task: 'chat', data: { items: ['x'] } }], [{ prompt: 'write a poem' }], [solve()], [solve('')], [{ task: 'read', images: [] }], [{ task: 'read', images: [{ media_type: 'text/html', data: 'A'.repeat(200) }] }], [null, '{'], [null, 'null'], [solve(...Array(41).fill('1'))], [{ ...solve('1'), lang: 'constructor', images: 'x', task: '__proto__' }]]) { const r = await call(b, T, raw); assert.equal(r.s, 400, JSON.stringify(b)); } assert.equal((await call(solve('1'), { ...T, 'x-device': '' })).s, 400); assert.equal((await call({ task: 'read', images: [{ media_type: 'image/jpeg', data: 'A'.repeat(2_100_000) }] }, T)).s, 413); assert.equal(seen.length, 0); });
 await t('a drawing without words does not stop the rest of the page', async () => { const r = await call(solve('1+1', '', '2+2'), T); assert.equal(r.s, 200); assert.equal(r.problems.length, 3); assert.match(JSON.stringify(seen.at(-1).messages), /□/); });
 await t('money is counted from real usage and nothing stays held', async () => { const a = await usage(); await call(solve('2+2'), T); await new Promise(f => setTimeout(f, 200)); const b = await usage(); assert.ok(Math.abs(b.spend[0].usd - a.spend[0].usd - 0.0006) < 1e-9); assert.equal(b.held, 0); });
+await t('the owner as admin has no limits, as student the student\'s limits on a count of its own', async () => {
+  const go = (view, n = 1) => call({ ...solve(...Array.from({ length: n }, (_, i) => 'o' + i)), ...(view ? { view } : {}) }, { ...T, 'x-device': 'owner-0001' });
+  for (let i = 0; i < 6; i++) assert.equal((await go(null, 3)).s, 200); let r = null, n = 0; while ((r = await go('s1')).s === 200 && n < 50) n++; assert.equal(r.error, 'daily_limit'); assert.ok(n > 0 && n < 50); assert.equal((await go('s2')).s, 200); assert.equal((await go(null)).s, 200);
+  assert.equal((await call({ ...solve('1'), view: 's9' }, { 'x-device': 'owner-0001', 'x-trial': 'wrong' })).s, 503); // without the right code nothing opens
+});
 await stop();
 
 stop = await start({ OPEN: '1', PHOTOS_DAY: '2', SOLVES_DAY: '6', HARD_DAY: '1', IP_DAY: '12' });
