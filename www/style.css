@@ -1783,7 +1783,8 @@ body .sv-sheet.tutor .tu-row{background:var(--mw-bg2)}
 /* web 236: solve screen, idea 2 (display + maths keypad) */
 #screen-solver.sv2{display:flex;flex-direction:column;overflow-y:auto}
 .sv2 .sv-top{flex-wrap:nowrap;padding:8px 14px 4px}
-.sv2 .sv-title{font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px}
+.sv2 .sv-title{font-size:clamp(15px,5vw,20px);font-weight:800;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+.sv2 .sv-histbtn{flex-shrink:0;white-space:nowrap}
 .sv2 .sv-histbtn{color:var(--mw-acc,#d9b46a);border:1px solid var(--mw-line,rgba(255,255,255,.1))}
 .sv2-disp{margin:6px 14px 0;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));border:1px solid var(--mw-line,rgba(255,255,255,.1));padding:10px 12px 8px;flex-shrink:0;display:flex;flex-direction:column}
 .sv2-tools{display:flex;gap:7px;flex-wrap:wrap}
@@ -1804,7 +1805,7 @@ html[lang=en] #screen-solver.sv2 textarea.sv-input:placeholder-shown,html[lang=f
 .sv2 .sv-key.op{color:var(--mw-acc,#d9b46a);background:color-mix(in srgb,var(--mw-acc,#d9b46a) 9%,rgba(255,255,255,.04))}
 .sv2 .sv-key.num{background:rgba(255,255,255,.08)}
 .sv2 .sv-key.del{background:rgba(255,90,90,.14);color:#ff9d9d}
-.sv2-tabs{display:none;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 14px 0;padding:4px;border-radius:16px;background:rgba(255,255,255,.06);flex-shrink:0;direction:ltr}
+.sv2-tabs{display:none;grid-template-columns:repeat(3,1fr) auto;gap:4px;margin:8px 14px 0;padding:4px;border-radius:16px;background:rgba(255,255,255,.06);flex-shrink:0;direction:ltr}
 .sv2.sv-empty .sv2-tabs,.sv2.kb-open .sv2-tabs{display:grid}
 .sv2-quick{display:none;gap:6px;margin:7px 0 0;padding:0 14px 2px;overflow-x:auto;direction:ltr;flex-shrink:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .sv2-quick::-webkit-scrollbar{display:none}
@@ -1814,15 +1815,23 @@ html[lang=en] #screen-solver.sv2 textarea.sv-input:placeholder-shown,html[lang=f
 .sv2-wipe.show{display:flex}
 .sv2-wipe .mw-new{position:absolute;top:-15px;inset-inline-end:-6px;margin:0}
 .sv2-tab{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;height:40px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;touch-action:manipulation;min-width:0}
+.sv2-tab{flex-direction:column;gap:0;height:44px;font-size:12px;line-height:1.25}
+.sv2-tab b{line-height:1.25}
+.sv2-flip{position:relative;display:flex;align-items:center;gap:2px;height:44px;padding:3px;border:1.5px solid var(--mw-acc,#d9b46a);border-radius:13px;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:800;cursor:pointer;touch-action:manipulation}
+.sv2-flip[hidden]{display:none}
+.sv2-flip i{font-style:normal;height:100%;display:flex;align-items:center;padding:0 7px;border-radius:9px;opacity:.75}
+.sv2-flip i.on{background:var(--mw-acc,#d9b46a);color:var(--mw-acc-ink,#1a1206);opacity:1}
+.sv2-flip .mw-new{position:absolute;top:-14px;right:-4px;margin:0}
+.sv2 .sv-key sup,.sv2 .sv-key sub{font-size:.62em;line-height:0}
 .sv2-tab b{font-size:15.5px;color:var(--mw-acc,#d9b46a);white-space:nowrap}
 .sv2-tab.on{background:var(--mw-acc,#d9b46a);color:var(--mw-acc-ink,#1a1206)}
 .sv2-tab.on b{color:inherit}
 .sv2-tab .mw-new{position:absolute;top:-9px;right:-2px;margin:0}
-.sv2-kp .nl{grid-column:span 2;font-size:15px}
+.sv2 .sv2-kp .sv-key.nl{grid-column:span 2;font-size:14px;white-space:nowrap;padding:0 4px}
 .sv2 .sv-pad .sy,.sv2 .sv-pad.sym>:not(.sy){display:none}.sv2 .sv-pad.sym .sy{display:grid}
 body[data-theme=light] .sv2-tabs{background:#e8edf4}
-@media (max-width:360px){.sv2-tab{gap:4px;font-size:13px}.sv2-tab b{font-size:13.5px}}
-@media (max-height:700px){.sv2-tabs{margin-top:5px;padding:3px}.sv2-tab{height:34px}}
+@media (max-width:360px){.sv2-tab{font-size:11.5px}.sv2-tab b{font-size:14px}}
+@media (max-height:700px){.sv2-tabs{margin-top:5px;padding:3px}.sv2-tab,.sv2-flip{height:38px}}
 /* the phone keyboard is open on a small screen: the box and the solve button stay in sight */
 @media (max-height:600px){.sv2.sv-empty .sv-opts{display:none!important}}
 @media (max-height:520px){.sv2.kb-sys .sv-opts{display:none!important}}
@@ -2225,3 +2234,6 @@ body[data-theme=light] .sv-rate{background:#fff;border-color:#dfe5ee;color:#1b24
 .sv-rate-go{min-width:120px;height:46px;padding:0 18px;border-radius:13px;border:0;background:var(--mw-acc,#d9b46a);color:var(--mw-acc-ink,#1a1206);font:800 16px system-ui;cursor:pointer}.sv-rate-go:disabled{opacity:.5}
 .sv-rate-w .sv-rate-m:not(:empty){margin-top:8px}
 body[data-theme=light] .sv-rate-w textarea,body[data-theme=light] .sv-rate-w .sv-rate-who{background:#f6f8fb}
+
+/* web 462: Latin maths inside Arabic text is one block; the mark after it stays with it */
+.mx-in{display:inline-block;max-width:100%;white-space:normal}.mx-k{white-space:nowrap}
