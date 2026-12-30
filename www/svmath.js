@@ -76,7 +76,7 @@
       if (/[√∛∜]/.test(c)) { i++; while (s[i] === ' ') i++; n = [{ k: 'r', c, x: arg() }]; }
       else if ((m = /^(lim|نه[ـ]*ا)\s?_?([({])/.exec(r)) && (() => { const a = i + m[0].length - 1, e = close(a, m[2], m[2] === '(' ? ')' : '}'); return e > 0 && /[→←]/.test(s.slice(a, e)); })()) { const a = i + m[0].length - 1, e = close(a, m[2], m[2] === '(' ? ')' : '}'); n = [{ k: 'l', t: m[1], x: sub(s.slice(a + 1, e)) }]; i = e + 1; }
       else if (c === '^' && (m = /^\^(\([^()]*\)|[^\s()^_]{1,3}?)\s?(?=(ق|ل|C|P)\s?_)/.exec(r))) { // combinations and permutations: one unit
-        const w = m[2]; i++; const h = arg(); while (s[i] !== w) i++; i++; while (s[i] === ' ') i++; n = [{ k: 'u', u: h, l: null, pre: 1 }, { k: 't', t: w }];
+        const w = m[2], h = m[1][0] === '(' ? sub(m[1].slice(1, -1)) : [{ k: 't', t: m[1] }]; i += m[0].length + 1; while (s[i] === ' ') i++; n = [{ k: 'u', u: h, l: null, pre: 1 }, { k: 't', t: w }];
       }
       else if ((c === '[' || c === '|') && (() => { const e = c === '[' ? close(i, '[', ']') : s.indexOf('|', i + 1); return e > 0 && /[;؛]/.test(s.slice(i, e)); })()) { // [٢ ، ١ ؛ ٣ ، ٤] is a matrix, |…| a determinant
         const e = c === '[' ? close(i, '[', ']') : s.indexOf('|', i + 1);
