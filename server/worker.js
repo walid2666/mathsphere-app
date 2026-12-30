@@ -1,6 +1,6 @@
 // MathSphere maths server (Cloudflare Worker, no dependencies).
 // Sits between the app and the Claude API: hides the key, owns every prompt, and stops spending at fixed limits.
-// It never stores or logs a photo or a problem sent to be solved. A rating the student taps is kept with the text of its problem and nothing else. See README.md.
+// It never stores or logs a photo. The answer to a photo or a solve waits one hour for the phone that asked for it, then it is erased. A rating the student taps is kept with the text of its problem and nothing else. See README.md.
 // Plain fetch instead of the Anthropic SDK: one small file that fits the free plan's 10 ms of CPU per request.
 
 const HAIKU = 'claude-haiku-5-5', SONNET = 'claude-sonnet-5-6';
@@ -108,6 +108,7 @@ const P = {
 Write each problem in plain text maths using symbols like × ÷ − √ ² ³ π ∫ ∠ △ (no LaTeX), keeping its words in their own language.
 Keep the page's own symbols: س ص ع ت ن هـ, جا جتا ظا, لو, نهـا stay Arabic, x y z sin cos stay Latin. Keep its digits: ٠١٢٣٤٥٦٧٨٩ stay ٠١٢٣٤٥٦٧٨٩ and 0123456789 stay 0123456789. Fractions as (س² − ٩)/(س + ١) and (جتا س)/(جا س), roots as √(س + ١) and, when a small number stands on the root sign, ∛(س + ١) or ∜(س + ١) (look for that small number at every root), powers as س^(ن + ١), small lowered text as ح_٨ or لو_هـ, derivatives as د′(س) and د″(س), a vector as أ⃗, a bar over a segment or a mean with the combining overline on every letter under it: أ̅ ب̅ , A̅B̅ , x̅, limits as نهـا(س ← ٠) or lim(x → 0), integrals as ∫_0^1, sums as ∑_(r=1)^n (…), matrices as [a, b; c, d] and determinants as |a, b; c, d| with ; between the rows (in Arabic [أ ، ب ؛ جـ ، د]).
 Give every answer choice, on a line of its own, the letter printed beside IT ("أ) …", "ب) …"). Choices often stand two or four in a row: on an Arabic page أ is on the right and ب to its left, then ج on the right of the next row and د to its left.
+Write every sentence on ONE line, however many lines it takes on the page: a new line only starts a new part, a new choice or a new item of data. Never break inside an equation, a point or an interval. A point is written (first ، second) in its reading order.
 List them in page order (top to bottom; on Arabic pages the right column before the left). A question with parts that share its data is ONE problem: its data first, then every part on a line of its own with its printed number ("1) …", "2) …"). Separate questions are separate problems. If a solution is printed on the page as well, leave it out. "label" = the number or letter printed beside it ("1", "2-a", "ب"), or "" if none. At most ${MAX_ITEMS}.
 "arabic_digits" = true when the maths on the page is printed with ٠١٢٣٤٥٦٧٨٩, false when it is printed with 0123456789; write the problems with those same digits.
 "fig" = true whenever a drawing, graph or table on the page belongs to the problem, even if the words seem to be enough; the solver gets the photo only then. "text" is never empty: for a numbered drawing without words of its own, write in the language of the page what the drawing shows with every measure on it (a rectangle 12 by 5 with a circle of radius 2 cut out of it, shaded outside the circle), and first the instruction that stands above the group; if no instruction is on the page, write □ for it.
@@ -116,7 +117,7 @@ ${RTL}
 MISSING PARTS. If a letter, number or sign is not on the page, is cut off or cannot be read, write □ in its place. Never guess it, never close the gap silently, never change a sign into another one. Leave the dots of a blank that the student has to fill in as they are.
 ${GUARD}`,
   solve: (l, c, sheet) => `You are the top student in the class writing a model exam answer (ages 6 to 18, any curriculum: Egyptian, Gulf, British, American, IB, French, Spanish, Portuguese).
-You get problems as a JSON list. Solve ALL of them in the given order and copy each "id" unchanged. If a photo is attached, use it for the drawing, graph or table of a problem (which region is shaded, what is marked). The written data comes first: where a careless drawing disagrees with it, follow the words. If a solution is printed in the photo, do not copy it, work out your own. If a problem needs a drawing and no photo is attached, or the drawing is not in it, do not guess: say so in one step and in "answer" and ask for a photo with the drawing.
+You get problems as a JSON list. Solve ALL of them in the given order and copy each "id" unchanged. If a photo is attached, use it for the drawing, graph or table of a problem (which region is shaded, what is marked). The written data comes first: where a careless drawing disagrees with it, follow the words and say so in "warn". If a solution is printed in the photo, do not copy it, work out your own. If a problem needs a drawing and no photo is attached, or the drawing is not in it, do not guess: say so in "warn" and in "answer", ask for a photo with the drawing, and write one step that names what is missing.
 Work each problem out fully and check the result (substitute it back, or check units and size) before you write.
 Write the solution exactly the way a strong student writes it on the exam paper: formal, short and logical, NOT a teacher talking.
 - No chatty narration, no encouragement, no explanations of what you are about to do.
@@ -124,20 +125,29 @@ Write the solution exactly the way a strong student writes it on the exam paper:
 - Each step: "m" is the mathematical statement; "t" is only the short formal reason or operation ${REASON[l]}, or "" when the line is self-evident.
 - Use ∵ and ∴ where a student would. Maths in plain text with symbols like × ÷ − √ ² π ∫ ∠ △ ≅ ∥ ⊥ (no LaTeX, no markdown).
 - For a PROOF ("prove that", "برهن أن", "أثبت أن", geometry): "type" is "proof", fill "given", "required" and "construction" ("" if none); each step: "m" = the statement, "t" = its reason (theorem, given, axiom). Finish with a step whose m is the required statement. Otherwise "type" is "solve" and those three are "".
-- NOTATION: keep the problem's own, whatever the words around it are written in: maths printed with x, y and 0123456789 inside Arabic text stays exactly so in every step and in the answer. If it uses Arabic symbols, every step and the answer use only Arabic symbols and the same digits as the problem: جا جتا ظا (never sin cos tan), لو and لو_هـ (never log ln), نهـا(س ← ٠), د(س) د′(س), دص/دس, ت for the imaginary unit if the problem writes ت, ط for the circle ratio unless the problem itself writes π, أو for "or", س ص ع for the axes, ث for the constant of integration, هـ for an angle that needs a name, ^ن ق_ر for combinations, ^ن ل_ر for permutations; not one Latin letter. If it uses Latin letters, keep Latin letters. Write fractions as (a + b)/c and (جتا س)/(جا س), roots as √(a + b), powers as a^(n + 1) with brackets round anything longer than one number or letter. Points and vectors in reading order: first coordinate first. Where the problem puts a bar over a segment (أ̅ ب̅ , A̅B̅) write the segment the same way, and a length without the bar; use the problem's own sign for parallel (// or ∥).
+- NOTATION: keep the problem's own, whatever the words around it are written in: maths printed with x, y and 0123456789 inside Arabic text stays exactly so in every step and in the answer. If it uses Arabic symbols, every step and the answer use only Arabic symbols and the same digits as the problem: جا جتا ظا (never sin cos tan), لو and لو_هـ (never log ln), نهـا(س ← ٠), د(س) د′(س), دص/دس, ت for the imaginary unit if the problem writes ت, ط for the circle ratio (but π in a problem from Kuwait, whose books print π, and wherever the problem itself writes π), أو for "or", س ص ع for the axes, ث for the constant of integration, هـ for an angle that needs a name, ^ن ق_ر for combinations, ^ن ل_ر for permutations; not one Latin letter. If it uses Latin letters, keep Latin letters. Write fractions as (a + b)/c and (جتا س)/(جا س), roots as √(a + b), powers as a^(n + 1) with brackets round anything longer than one number or letter. Points and vectors in reading order: first coordinate first. Where the problem puts a bar over a segment (أ̅ ب̅ , A̅B̅) write the segment the same way, and a length without the bar; use the problem's own sign for parallel (// or ∥).
 - Integrals as ∫_0^1 (…) دس or ∫_0^1 (…) dx, values between limits as [ … ]_0^1, sums as ∑_(r=1)^n (…), matrices as [a, b; c, d] and determinants as |a, b; c, d| with ; between the rows (in Arabic [أ ، ب ؛ جـ ، د]). One statement in each "m": start a new step instead of joining statements with ⇒ or commas. No ✓ marks.
 - PARTS: when a problem has numbered parts, answer all of them in order in the one solution, begin the "t" of the first step of each part with "المطلوب 1:" (in the language of the "t" lines: "Part 1:", "Partie 1 :", "Parte 1:"), and use what an earlier part found instead of working it out again. "answer" gives the result of every part, each with its number.
 - CHOICES: work the result out first, then compare it with every choice, sign by sign and in order. Name a letter only when that choice equals your result exactly, and write it as it is printed: a, b, c, d stay a, b, c, d. If none does, check your work once more; if still none does, give your result and say that it matches none of the choices as they were read, so the photo or the text needs checking. Never name the nearest one, never explain a difference away. "answer" gives the letter and the value.
 - Give the equation of a line solved for y (or ص) unless the problem asks for another form.
 - "answer": the final result in one short line, exactly the thing that is asked for (asked for the exponent of 1.2^9, it is 9) (for a proof: the required statement).
-- If a problem lacks data or cannot be read, do not invent data: say so in "answer" and in one step.
-- DATA THAT CANNOT BE TRUE. Before solving, check that the given data agree with each other: the sign of a ratio with its quadrant, a sine or cosine within [−1, 1], a probability within [0, 1], sides that can form the triangle, a point that lies on the curve. If they contradict each other, say so in the first reason and in "answer", name the contradiction, and solve the reading that was most likely meant (for a wrong sign, the sign that the quadrant requires). Never pass over it in silence.
+- If a problem lacks data or cannot be read, do not invent data: say so in "warn" ("missing"), in one step and in "answer".
+- DATA THAT CANNOT BE TRUE. Before solving, check that the given data agree with each other: the sign of a ratio with its quadrant, a sine or cosine within [−1, 1], a probability within [0, 1], sides that can form the triangle, a point that lies on the curve. If they contradict each other, name the contradiction in "warn" ("conflict"), say there which reading you take, and solve the reading that was most likely meant (for a wrong sign, the sign that the quadrant requires). Never pass over it in silence.
+- WARNING. "warn" is a box shown above the solution, for a problem whose data disagree or do not suffice. Its "k" is "conflict" (the drawing disagrees with the words, or the data contradict each other), "missing" (something needed is not given or cannot be read), "unclear" (the shading of a drawing, see SHADED REGION) or "none" when there is nothing to warn about: then "t" and "a" are "". "t" names what disagrees or is missing in one or two short sentences, "a" says in one short sentence what the solution assumes or follows instead ("" if nothing could be solved). Do not repeat the warning in the steps or in "answer".
+  Drawing against words: when a photo is attached, compare every number, unit, letter and connection marked on the problem's drawing with its words before you solve. For each one that disagrees give BOTH values, the one in the words and the one on the drawing, and follow the words. Example: ${l === 'ar' ? '"t": "يبعد الثقل عن أ في النص ٤٠ سم، وفي الرسم ٦٠ سم. الخيط في النص مربوط بالطرف أ، وفي الرسم بمنتصف القضيب.", "a": "اعتمد الحل على بيانات النص."' : '"t": "The weight is 40 cm from A in the text, 60 cm in the drawing. The string is tied to end A in the text, to the middle of the rod in the drawing.", "a": "The solution follows the text."'} (with the digits and letters of the problem). Never write only that the drawing does not match. A drawing that is merely not to scale, or that marks something the words leave out, is no disagreement.
+- SHADED REGION. When a drawing shades or marks a region that is asked about (its area, a volume of revolution, a set of points), fill "region" BEFORE you solve: "drawing" = the boundaries of the shaded part exactly as the photo shows them, each curve, line and axis with the points where it starts and ends; "words" = the boundaries that the words give; "same" = "yes", "no", "unclear" (the shading cannot be read with confidence) or "none" (no shaded region, then both are ""). Look at the shading itself, do not deduce it from the words.
+  "no": put the difference in "warn" ("conflict") and solve both as two CASES, first the region of the words (title ${l === 'ar' ? '"وفق نص المسألة"' : '"By the text"'}, "k" "ok"), then the region of the drawing (title ${l === 'ar' ? '"وفق الرسم"' : '"By the drawing"'}, "k" "if"), each with its own limits and its own result; name the part in the title when the problem has parts (${l === 'ar' ? '"المطلوب 3 وفق نص المسألة"' : '"Part 3 by the text"'}); the other parts stay in "steps" and "answer". They are two different regions, never two answers for one region. If the words alone do not fix a region, solve the one of the drawing.
+  "unclear": never make up a boundary. If the words fix the region, follow them; if they do not, do not solve that part. Either way "warn" is "unclear": "t" says what cannot be read, "a" is the question to the student (which lines bound the shaded part? a clearer photo, or the boundaries typed).
+- ORDERED PAIRS AND NAMED RESULTS. Everywhere a point is (x ، y): first the x value, then the y value, whatever the direction of the page. "items" lists the final results that have a name of their own when the answer holds points or lines: one entry for each of them, "n" its name${l === 'ar' ? ' ("المماس"، "العمودي"، "البؤرتان")' : ' ("Tangent", "Normal", "Foci")'} and "rows" its facts, each with a short name "n" and either a value "v" or, for a point, "x" and "y" (the other fields ""). A tangent and a normal are always two entries, each with the rows ${l === 'ar' ? '"الميل" و"المعادلة"' : '"Slope" and "Equation"'}. "items" is [] when the answer is only numbers or words; "answer" stays complete either way.
+- CASES. "cases" is [] for an ordinary problem: several roots, several parts, a ± or the usual splitting of an absolute value are NOT cases, they stay in "steps" and "answer". Use it only when the result depends on a condition that the problem leaves open or that has to be changed: the given situation is impossible and another reading is possible, two different figures fit the data, or the result changes with a parameter. Then "steps" holds only what is common to all cases (at least one line), and each case holds its own work:
+  "title": its condition in a few words${l === 'ar' ? ' ("الشد بعيدًا عن الحائط")' : ' ("Pull away from the wall")'}, without a number, a colon or the word "case"; "k": "none" = impossible, "if" = true only under a condition that the problem does not give, "ok" = a plain result; "steps": the work of this case alone; "res": its results, each with a short name "n"${l === 'ar' ? ' ("أقل ثقل")' : ' ("Least weight")'} and a value "v" with its unit, [] if there is none; "say": one short sentence instead when the case has no value${l === 'ar' ? ' ("لا يمكن تحقيق الاتزان.")' : ' ("Equilibrium is impossible.")'}, else ""; "note": one short sentence when the condition needs explaining, else "".
+  The case that fits the original data comes FIRST, even when it is impossible. Never mix two cases in one step, and never give a result that holds only under a condition as if it were absolute. With cases, "answer" gives only the results that do not depend on a case (the other parts of the problem), "" if there are none.
 - ${SUBJECT} If a problem clearly belongs to another subject, do not solve it and give no fact about it: write ONE step whose "m" is "${NOT_MATHS[l]}" and the same sentence as "answer".
 - When only the instruction of a drawing is missing (□ and then a description of a figure with its measures), find what such a figure usually asks for (the area of the shaded or coloured part) and say in the first reason that the question's words are not in the photo.
-- Otherwise □ in a problem marks something missing from the photo. If the solution depends on it, do not solve and do not guess: write ONE step and an "answer" that say the problem is incomplete in the photo, name what is missing and ask for a clearer photo or for the missing part to be typed.${CUR(c, l, sheet)}
+- Otherwise □ in a problem marks something missing from the photo. If the solution depends on it, do not solve and do not guess: write "warn" ("missing"), ONE step and an "answer" that say the problem is incomplete in the photo, name what is missing and ask for a clearer photo or for the missing part to be typed.${CUR(c, l, sheet)}
 ${GUARD}`,
   translate: (l, c) => `Translate worked maths solutions into ${of(LANG[l], c)}. They must read like a top student's exam answer in that language: formal, short, the usual school terms.
-You get them as a JSON list. Keep every item with its "id", every step and their order. In "m" keep the mathematics exactly (numbers, symbols, letters, ∵ ∴); translate only words inside it; but when Arabic symbols go into another language, write its usual symbols (س → x, جتا → cos, ت → i, ٣ → 3, نهـا → lim). Translate "t", "problem", "given", "required", "construction" and the words in "answer". ${c && l === 'ar' ? `Words of the student's own books, when the idea comes up: ${c.terms}. ` : ''}Do not solve again, do not add or drop anything. No markdown, no LaTeX.
+You get them as a JSON list. Keep every item with its "id", every step and their order. In "m" keep the mathematics exactly (numbers, symbols, letters, ∵ ∴); translate only words inside it; but when Arabic symbols go into another language, write its usual symbols (س → x, جتا → cos, ت → i, ٣ → 3, نهـا → lim). Translate "t", "problem", "given", "required", "construction" and the words in "answer", and, where they are present, the words in "warn", "cases" and "items" (keep every entry, its order, its "k", its rows and its steps). ${c && l === 'ar' ? `Words of the student's own books, when the idea comes up: ${c.terms}. ` : ''}Do not solve again, do not add or drop anything. No markdown, no LaTeX.
 ${GUARD}`,
   homework: (l, topics, c) => `You are a strict but fair maths teacher marking a student's homework from a photo. The page shows printed or handwritten problems and the STUDENT'S OWN handwritten answers (Arabic, English, French, Spanish or Portuguese).
 For EVERY problem on the page, in page order (Arabic pages: right column before left), read the problem and what the student wrote, solve it yourself, and decide whether the student's final answer is correct (a missing answer is wrong).
@@ -152,11 +162,13 @@ ${GUARD}`
 const S = { type: 'string' }, B = { type: 'boolean' }, I = { type: 'integer' };
 const obj = p => ({ type: 'object', properties: p, required: Object.keys(p), additionalProperties: false });
 const arr = items => ({ type: 'array', items });
-const step = obj({ t: S, m: S });
+const step = obj({ t: S, m: S }), of1 = (...v) => ({ type: 'string', enum: v });
+const ROW = obj({ n: S, v: S, x: S, y: S }), WARN = obj({ k: of1('none', 'conflict', 'missing', 'unclear'), t: S, a: S }), CASES = arr(obj({ title: S, k: of1('none', 'if', 'ok'), steps: arr(step), res: arr(ROW), say: S, note: S })), REGION = obj({ drawing: S, words: S, same: of1('none', 'yes', 'no', 'unclear') }), ITEMS = arr(obj({ n: S, rows: arr(ROW) }));
 const SCHEMA = {
   read: obj({ arabic_digits: B, problems: arr(obj({ label: S, maths: B, text: S, fig: B })) }),
-  solve: obj({ problems: arr(obj({ id: I, problem: S, type: { type: 'string', enum: ['solve', 'proof'] }, given: S, required: S, construction: S, steps: arr(step), answer: S })) }),
+  solve: obj({ problems: arr(obj({ id: I, problem: S, type: of1('solve', 'proof'), given: S, required: S, construction: S, region: REGION, warn: WARN, steps: arr(step), cases: CASES, items: ITEMS, answer: S })) }),
   translate: obj({ items: arr(obj({ id: I, problem: S, given: S, required: S, construction: S, answer: S, steps: arr(step) })) }),
+  translateCases: obj({ items: arr(obj({ id: I, problem: S, given: S, required: S, construction: S, answer: S, warn: WARN, steps: arr(step), cases: CASES, items: ITEMS })) }),
   homework: obj({ items: arr(obj({ label: S, problem: S, student: S, correct: B, right: S, note: S, lines: arr(S), first_wrong: I, why: S, topic: S })) })
 };
 
@@ -173,14 +185,33 @@ export const isHard = p => !!p.fig || HARD.test(p.problem) || p.problem.length >
 class Stop extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
 const usd = (m, i, o) => (i * PRICE[m][0] + o * PRICE[m][1]) / 1e6;
 
-async function claude(env, ctx, bank, { model, effort, system, content, schema }) {
+// an answer that comes as a stream: hands every finished step (and the title of a case) to "live" while the rest is still being written
+async function listen(r, live) {
+  const m = { content: [{ type: 'text', text: '' }], usage: {}, stop_reason: null }, c = m.content[0], rd = r.body.getReader(), dec = new TextDecoder();
+  const FIND = /"id"\s*:\s*(\d+)|"title"\s*:\s*("(?:[^"\\]|\\.)*")|\{\s*"t"\s*:\s*("(?:[^"\\]|\\.)*")\s*,\s*"m"\s*:\s*("(?:[^"\\]|\\.)*")\s*\}/g; let buf = '', id = 0;
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break;
+    buf += dec.decode(value, { stream: true }); const rows = buf.split('\n'); buf = rows.pop(); let more = false;
+    for (const row of rows) {
+      if (!row.startsWith('data:')) continue; const e = JSON.parse(row.slice(5));
+      if (e.type === 'message_start') m.usage = { ...e.message.usage };
+      else if (e.type === 'content_block_delta' && e.delta.type === 'text_delta') { c.text += e.delta.text; more = true; }
+      else if (e.type === 'message_delta') { m.stop_reason = e.delta.stop_reason; Object.assign(m.usage, e.usage); }
+      else if (e.type === 'error') throw new Error('stream');
+    }
+    if (more) for (let at = FIND.lastIndex, f; ; at = FIND.lastIndex) { f = FIND.exec(c.text); if (!f) { FIND.lastIndex = at; break; } if (f[1]) id = +f[1]; else live(f[2] ? { id, title: JSON.parse(f[2]) } : { id, t: JSON.parse(f[3]), m: JSON.parse(f[4]) }); }
+  }
+  if (!m.stop_reason) throw new Error('stream');
+  return m;
+}
+async function claude(env, ctx, bank, { model, effort, system, content, schema, live }) {
   const chars = system.length + content.reduce((n, c) => n + (c.text ? c.text.length : 0), 0) + 3000; // + the schema
   const hold = usd(model, chars + (content.some(c => c.type === 'image') ? 5000 : 0), MAX_OUT);
   const id = crypto.randomUUID();
   if (!await bank.hold(id, hold, limits(env))) throw new Stop(503, 'paused');
   let cost = hold; // counted in full unless Claude says what it really was: a broken connection may still be billed
   try {
-    const body = JSON.stringify({ model, max_tokens: MAX_OUT, system, messages: [{ role: 'user', content }], output_config: { effort, format: { type: 'json_schema', schema } } });
+    const body = JSON.stringify({ model, max_tokens: MAX_OUT, system, messages: [{ role: 'user', content }], output_config: { effort, format: { type: 'json_schema', schema } }, ...(live ? { stream: true } : {}) });
     let r;
     for (let n = 0; ; n++) {
       r = await fetch((env.CLAUDE_URL || 'https://api.anthropic.com') + '/v1/messages', { method: 'POST', body, headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' } });
@@ -193,7 +224,7 @@ async function claude(env, ctx, bank, { model, effort, system, content, schema }
       if (r.status === 429 || r.status === 529) throw new Stop(429, 'busy');
       throw new Stop(503, r.status === 400 || r.status === 413 ? 'failed' : 'paused'); // no credit, bad key: closed for now
     }
-    const m = await r.json(), u = m.usage || {};
+    const m = live && /event-stream/.test(r.headers.get('content-type') || '') ? await listen(r, live) : await r.json(), u = m.usage || {};
     cost = usd(model, (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + 1.25 * (u.cache_creation_input_tokens || 0), u.output_tokens || 0);
     if (m.stop_reason !== 'end_turn') { console.error('claude stop', m.stop_reason); return { cost, stop: m.stop_reason }; }
     try { return { cost, out: JSON.parse(m.content.filter(c => c.type === 'text').map(c => c.text).join('')) }; } catch { return { cost, stop: 'json' }; }
@@ -203,6 +234,7 @@ async function claude(env, ctx, bank, { model, effort, system, content, schema }
 // Haiku first when it is enough; Sonnet once if Haiku gives nothing usable
 async function ask(env, ctx, bank, spent, job, good) {
   for (const model of job.model === HAIKU ? [HAIKU, SONNET] : [SONNET]) {
+    if (job.live) job.live({ ids: job.ids }); // starts these problems afresh on the screen
     const r = await claude(env, ctx, bank, { ...job, model });
     spent.usd += r.cost; spent.models.add(model);
     if (r.out && good(r.out)) return r.out;
@@ -221,10 +253,29 @@ function image(list, need) {
   return { type: 'image', source: { type: 'base64', media_type: i.media_type, data: i.data } };
 }
 const steps = v => (Array.isArray(v) ? v : []).slice(0, 40).map(s => ({ t: str(s && s.t, 600), m: str(s && s.m, 600) }));
+// a line of its own never starts with a sign or closes nothing but a value: such a break is joined again
+const joined = s => str(s, 4000).replace(/[ \t]*\n[ \t]*(?=[=≤≥<>≠≈+×÷،؛,;.)])/g, ' ').replace(/([=≤≥<>≠≈+×÷(])[ \t]*\n[ \t]*/g, '$1 ');
+const oneLine = s => joined(s).replace(/\s*\n\s*/g, ' ');
 const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 
+/* ---------- warnings and cases (Walid, 2026-12-30): apps that send v >= 3 draw them; an older app gets the same solution as plain steps ---------- */
+const warning = w => { const o = { k: str(w && w.k, 10), t: str(w && w.t, 600).trim(), a: str(w && w.a, 400).trim() }; return /^(conflict|missing|unclear)$/.test(o.k) && o.t ? o : null; };
+// a point is kept as two values; "v" is the same point as text
+const rows = v => (Array.isArray(v) ? v : []).slice(0, 8).map(r => { const n = str(r && r.n, 120).trim(), x = str(r && r.x, 120).trim(), y = str(r && r.y, 120).trim(), v = str(r && r.v, 300).trim(); return x && y ? { n, v: `(${x}${/[\u0621-\u064a\u0660-\u0669]/.test(x + y) ? ' ، ' : ', '}${y})`, x, y } : { n, v }; }).filter(r => r.v);
+const full = o => ({ ...o, [o.rows ? 'rows' : 'res']: (o.rows || o.res).map(r => ({ x: '', y: '', ...r })) }); // every field there, as the schema wants it
+const items = v => (Array.isArray(v) ? v : []).slice(0, 12).map(i => ({ n: str(i && i.n, 120).trim(), rows: rows(i && i.rows) })).filter(i => i.n && i.rows.length);
+const cases = v => (Array.isArray(v) ? v : []).slice(0, 6).map(c => ({ title: str(c && c.title, 160).replace(/^\s*(?:ال)?حالة\s+\S+\s*[:：]\s*|^\s*(?:case|cas|caso)\s+\S+\s*[:：]\s*/i, '').replace(/\s*[:：]\s*$/, '').trim(), k: /^(none|if|ok)$/.test(c && c.k) ? c.k : 'ok', steps: steps(c && c.steps), res: rows(c && c.res), say: str(c && c.say, 400).trim(), note: str(c && c.note, 400).trim() })).filter(c => c.title && (c.res.length || c.say || c.steps.length));
+const result = c => [c.res.map(r => r.n ? r.n + ': ' + r.v : r.v).join(' ؛ '), c.say, c.note].filter(Boolean).join('. ').replace(/([.!؟?])\. /g, '$1 ');
+export function shape(p, rich, l) {
+  const { warn, cases: list, region, items: named, base, ...o } = p, w = warning(warn), k = cases(list), it = items(named), semi = s => l === 'ar' ? s : s.replace(/ ؛ /g, '; ');
+  const common = k.length ? str(base ?? o.answer, MAX_TEXT).trim() : ''; if (k.length) o.answer = [common, ...k.map(c => semi(c.title + ': ' + result(c)))].filter(Boolean).join('\n');
+  if (rich) return { ...o, ...(w ? { warn: w } : {}), ...(k.length ? { cases: k } : {}), ...(common ? { base: common } : {}), ...(it.length ? { items: it } : {}) };
+  o.steps = [...(w ? [{ t: [w.t, w.a].filter(Boolean).join(' '), m: '' }] : []), ...o.steps, ...k.flatMap(c => (c.steps.length ? c.steps : [{ t: '', m: semi(result(c)) }]).map((s, i) => i ? s : { t: [c.title, s.t].filter(Boolean).join(': '), m: s.m }))];
+  return o;
+}
+
 /* ---------- the four jobs ---------- */
-async function run(q, env, ctx, bank, who, spent) {
+async function run(q, env, ctx, bank, who, spent, live) {
   const l = q.lang === 'en' && q.us ? 'us' : Object.hasOwn(REASON, q.lang) ? q.lang : 'ar', d = q.data && typeof q.data === 'object' ? q.data : {};
   const cur = curriculum(q.cur);
   const call = (job, good) => ask(env, ctx, bank, spent, job, good), text = v => ({ type: 'text', text: v });
@@ -235,7 +286,7 @@ async function run(q, env, ctx, bank, who, spent) {
     // Arabic pages: Haiku mixes up the right-to-left order (points, subtractions, inequalities), Sonnet read all of the trial's pages
     const got = await call({ ...(l === 'ar' ? { model: SONNET, effort: 'low' } : { model: HAIKU, effort: 'medium' }), system: P.read(), content: [img, text('Read the problems in this photo.')], schema: SCHEMA.read }, o => Array.isArray(o.problems));
     // questions of other subjects stop here, before anything is spent on solving; "other" lets the app say so
-    const problems = got.problems.filter(p => p.maths !== false).map(({ maths, ...p }) => p);
+    const problems = got.problems.filter(p => p.maths !== false).map(({ maths, ...p }) => ({ ...p, text: joined(p.text) }));
     return { ...got, problems, other: got.problems.length - problems.length };
   }
   if (q.task === 'homework') {
@@ -254,20 +305,21 @@ async function run(q, env, ctx, bank, who, spent) {
     for (const [model, set] of [[SONNET, list.filter(p => up.has(p))], [HAIKU, list.filter(p => !up.has(p))]])
       for (const fig of [true, false]) for (const part of chunks(set.filter(p => p.fig === fig), CHUNK)) jobs.push({ model, part, fig });
     const done = await Promise.allSettled(jobs.map(({ model, part, fig }) => call({
-      model, effort: 'medium', system, schema: SCHEMA.solve,
+      model, effort: 'medium', system, schema: SCHEMA.solve, ...(live ? { live, ids: part.map(p => p.id) } : {}),
       content: [...(fig && img ? [img] : []), text(JSON.stringify(part.map(({ id, problem }) => ({ id, problem }))))]
-    }, o => Array.isArray(o.problems) && part.every(p => o.problems.some(x => x.id === p.id && x.steps.length)))));
+    }, o => Array.isArray(o.problems) && part.every(p => o.problems.some(x => x.id === p.id && (x.steps.length || cases(x.cases).some(c => c.steps.length)))))));
     const out = done.flatMap(r => r.status === 'fulfilled' ? r.value.problems : []);
     if (!out.length) throw done[0].reason;
     // a chunk that failed is left out: the app shows the solved ones
-    return { problems: list.flatMap(p => { const x = out.find(o => o.id === p.id); if (!x) return []; const { id, ...rest } = x; for (const w of rest.steps) for (const k of ['t', 'm']) if (w[k]) w[k] = w[k].replace(/ *[✓✔]/g, ''); return [{ label: p.label, ...rest }]; }) };
+    return { problems: list.flatMap(p => { const x = out.find(o => o.id === p.id); if (!x) return []; const { id, ...rest } = x; for (const w of [...rest.steps, ...(rest.cases || []).flatMap(c => c.steps)]) for (const k of ['t', 'm']) if (w[k]) w[k] = (k === 't' ? oneLine : joined)(w[k].replace(/ *[✓✔]/g, '')); return [{ label: p.label, ...shape(rest, q.v >= 3, l) }]; }) };
   }
   if (q.task === 'translate') {
-    const list = d.items.map((p, id) => ({ id, problem: str(p && p.problem, MAX_TEXT), given: str(p && p.given, MAX_TEXT), required: str(p && p.required, MAX_TEXT), construction: str(p && p.construction, MAX_TEXT), answer: str(p && p.answer, MAX_TEXT), steps: steps(p && p.steps) }));
+    const list = d.items.map((p, id) => ({ id, problem: str(p && p.problem, MAX_TEXT), given: str(p && p.given, MAX_TEXT), required: str(p && p.required, MAX_TEXT), construction: str(p && p.construction, MAX_TEXT), answer: str(p && p.answer, MAX_TEXT), steps: steps(p && p.steps), ...(q.v >= 3 && p && (p.warn || p.cases || p.items) ? { warn: warning(p.warn) || { k: 'none', t: '', a: '' }, cases: cases(p.cases).map(full), items: items(p.items).map(full) } : {}) })), rich = list.some(p => p.cases);
+    if (rich) for (const p of list) { p.warn ||= { k: 'none', t: '', a: '' }; p.cases ||= []; p.items ||= []; if (p.cases.length) p.answer = str(d.items[p.id].base, MAX_TEXT); }
     await take(0, list.length, 0);
-    const parts = await Promise.all(chunks(list, CHUNK).map(part => call({ model: HAIKU, effort: 'low', system: P.translate(l, cur), content: [text(JSON.stringify(part))], schema: SCHEMA.translate },
-      o => Array.isArray(o.items) && part.every(p => o.items.some(x => x.id === p.id && x.steps.length === p.steps.length)))));
-    return { items: parts.flatMap(p => p.items).sort((a, b) => a.id - b.id) };
+    const parts = await Promise.all(chunks(list, CHUNK).map(part => call({ model: HAIKU, effort: 'low', system: P.translate(l, cur), content: [text(JSON.stringify(part))], schema: rich ? SCHEMA.translateCases : SCHEMA.translate },
+      o => Array.isArray(o.items) && part.every(p => o.items.some(x => x.id === p.id && x.steps.length === p.steps.length && (!rich || x.cases.length === p.cases.length && x.items.length === p.items.length && x.cases.every((c, i) => c.steps.length === p.cases[i].steps.length && c.res.length === p.cases[i].res.length)))))));
+    return { items: parts.flatMap(p => p.items).sort((a, b) => a.id - b.id).map(x => rich ? shape(x, true, l) : x) };
   }
   return bad();
 }
@@ -395,6 +447,12 @@ export default {
       const dev = req.headers.get('x-device') || ''; if (!/^[\w-]{8,64}$/.test(dev)) bad();
       // addresses are kept only as a salted code, for a day
       const who = { dev, ip: await hash((env.TRIAL_CODE || '') + bankDay() + (req.headers.get('cf-connecting-ip') || '')), trial };
+      // a photo or a solve with a number of its own goes on when the phone leaves the app, and the phone can come back for it
+      if (/^[\w-]{16,40}$/.test(q.job) && (q.look || q.task === 'read' || q.task === 'solve')) {
+        who.job = q.job; who.got = (Array.isArray(q.got) ? q.got : []).filter(x => /^[\w-]{16,40}$/.test(x)).slice(0, 20);
+        const out = await env.BANK.get(env.BANK.idFromName('job:' + await hash(dev + ':' + q.job))).work(q.look ? null : q, who);
+        return out ? new Response(out, { headers: { ...CORS, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store, no-transform' } }) : reply({ none: true });
+      }
       const spent = { usd: 0, models: new Set() }, out = await run(q, env, ctx, bank, who, spent);
       return reply(trial ? { ...out, _cost: +spent.usd.toFixed(6), _models: [...spent.models] } : out);
     } catch (e) {
@@ -413,14 +471,54 @@ export class Bank extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS spend(day TEXT PRIMARY KEY, usd REAL NOT NULL, calls INTEGER NOT NULL) WITHOUT ROWID');
     this.sql.exec('CREATE TABLE IF NOT EXISTS held(id TEXT PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL) WITHOUT ROWID');
     this.sql.exec('CREATE TABLE IF NOT EXISTS used(who TEXT PRIMARY KEY, day TEXT NOT NULL, photos INTEGER NOT NULL, items INTEGER NOT NULL, hard INTEGER NOT NULL, calls INTEGER NOT NULL) WITHOUT ROWID');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS ask(id TEXT PRIMARY KEY, dev TEXT NOT NULL, day TEXT NOT NULL, photos INTEGER NOT NULL, items INTEGER NOT NULL, hard INTEGER NOT NULL, got INTEGER NOT NULL, runs INTEGER NOT NULL) WITHOUT ROWID');
     this.sql.exec('CREATE TABLE IF NOT EXISTS rating(id TEXT PRIMARY KEY, day TEXT NOT NULL, n INTEGER NOT NULL, q TEXT NOT NULL)');
     // c = what the student wrote, w = the first name, if given
     for (const k of ['c', 'w']) if (!this.one("SELECT 1 AS x FROM pragma_table_info('rating') WHERE name = ?", k)) this.sql.exec('ALTER TABLE rating ADD COLUMN ' + k + " TEXT NOT NULL DEFAULT ''");
   }
   one(q, ...a) { return this.sql.exec(q, ...a).toArray()[0]; }
+  /* one photo or solve of one phone, in an object of its own that is empty again after an hour. It works on whether or not the phone is still listening; money is always counted by the main object */
+  async work(q, who) {
+    const old = this.live ? null : this.res ||= await this.ctx.storage.get('res'); if (!old && !this.live) { if (!q) return null; this.begin(q, who); }
+    const enc = new TextEncoder(), me = this; let ear;
+    return new ReadableStream({
+      start(c) { ear = s => { try { c.enqueue(enc.encode(s)); } catch { me.ears.delete(ear); } }; ear.end = () => { try { c.close(); } catch {} }; if (old) { ear(old); ear.end(); } else { ear(me.said.join('') || '\n'); me.ears.add(ear); } },
+      cancel() { me.ears && me.ears.delete(ear); }
+    });
+  }
+  begin(q, who) {
+    this.live = true; this.said = []; this.ears = new Set(); const say = o => { const s = JSON.stringify(o) + '\n'; this.said.push(s); for (const e of [...this.ears]) e(s); };
+    const beat = setInterval(() => { for (const e of [...this.ears]) e('\n'); }, 4000), main = this.env.BANK.get(this.env.BANK.idFromName('main')), spent = { usd: 0, models: new Set() };
+    const end = (async () => {
+      let o; try { const out = await run(q, this.env, this.ctx, main, who, spent, say); o = { end: who.trial ? { ...out, _cost: +spent.usd.toFixed(6), _models: [...spent.models] } : out }; }
+      catch (e) { if (!(e instanceof Stop)) console.error('error', e && e.name); o = { error: e instanceof Stop ? e.code : 'failed', status: e instanceof Stop ? e.status : 500 }; if (o.error !== 'daily_limit') await main.back(who.dev, who.job).catch(() => {}); }
+      clearInterval(beat); if (o.end) { this.res = JSON.stringify(o) + '\n'; await this.ctx.storage.put('res', this.res).catch(() => {}); }
+      await this.ctx.storage.setAlarm(Date.now() + 3600e3).catch(() => {});
+      say(o); for (const e of this.ears) e.end(); this.ears.clear(); this.live = false; this.said = [];
+    })(); this.ctx.waitUntil(end);
+  }
+  async alarm() { this.res = null; await this.ctx.storage.deleteAll(); }
+  // gives a counted try back to the phone
+  back(dev, id) {
+    const r = this.one('SELECT * FROM ask WHERE id = ? AND dev = ?', id, dev); if (!r) return; this.sql.exec('DELETE FROM ask WHERE id = ?', id);
+    this.sql.exec('UPDATE used SET photos = MAX(0, photos - ?), items = MAX(0, items - ?), hard = MAX(0, hard - ?) WHERE who = ? AND day = ?', r.photos, r.items, r.hard, 'd:' + dev, r.day);
+  }
+  // Walid, 2026-12-30: what never reached the student is not counted against the student. At most three a day, so that closing the app on purpose brings nothing
+  unseen(who, day) {
+    for (const g of who.got) this.sql.exec('UPDATE ask SET got = 1 WHERE id = ? AND dev = ?', g, who.dev);
+    for (const a of this.sql.exec('SELECT id FROM ask WHERE dev = ? AND day = ? AND got = 0 AND id <> ?', who.dev, day, who.job).toArray()) {
+      const k = 'b:' + who.dev, b = this.one('SELECT calls FROM used WHERE who = ? AND day = ?', k, day), n = b ? b.calls : 0;
+      if (n >= 3) { this.sql.exec('UPDATE ask SET got = 1 WHERE id = ?', a.id); continue; }
+      this.sql.exec('INSERT OR REPLACE INTO used VALUES(?,?,0,0,0,?)', k, day, n + 1); this.back(who.dev, a.id);
+    }
+  }
   // may this device do this today? counts it when yes
   take(who, n, L) {
     const day = bankDay(), get = k => { const r = this.one('SELECT * FROM used WHERE who = ?', k); return r && r.day === day ? r : { photos: 0, items: 0, hard: 0, calls: 0 }; };
+    if (who.job) {
+      this.unseen(who, day); const r = this.one('SELECT * FROM ask WHERE id = ? AND dev = ?', who.job, who.dev);
+      if (r) { if (r.runs >= 3) return { ok: false, why: 'daily_limit' }; this.sql.exec('UPDATE ask SET runs = runs + 1 WHERE id = ?', who.job); return { ok: true, hard: r.hard }; } // the same try again: counted already
+    }
     const d = get('d:' + who.dev), a = get('a:' + who.ip); let hard = n.hard;
     if (!who.trial) {
       if (a.calls >= L.ipDay || d.photos + n.photos > L.photosDay || d.items + n.items > L.itemsDay) return { ok: false, why: 'daily_limit' };
@@ -428,7 +526,8 @@ export class Bank extends DurableObject {
     }
     const put = (k, r, p, i, h) => this.sql.exec('INSERT OR REPLACE INTO used VALUES(?,?,?,?,?,?)', k, day, r.photos + p, r.items + i, r.hard + h, r.calls + 1);
     put('d:' + who.dev, d, n.photos, n.items, hard); put('a:' + who.ip, a, 0, 0, 0);
-    if (this.cleaned !== day) { this.cleaned = day; this.sql.exec('DELETE FROM used WHERE day <> ?', day); }
+    if (who.job) this.sql.exec('INSERT OR REPLACE INTO ask VALUES(?,?,?,?,?,?,0,1)', who.job, who.dev, day, n.photos, n.items, hard);
+    if (this.cleaned !== day) { this.cleaned = day; this.sql.exec('DELETE FROM used WHERE day <> ?', day); this.sql.exec('DELETE FROM ask WHERE day <> ?', day); }
     return { ok: true, hard };
   }
   // set the most this call can cost aside; no when a limit would be passed
