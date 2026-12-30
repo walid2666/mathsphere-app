@@ -35,7 +35,7 @@
   const AT = {
     snap: homeB('.mw-snap'), duo: homeB('.mw-duo'), gsbar: homeB('.mw-gsbar'), tools: homeB('.mw-tools'), games: homeB('.mw-games'), cur: () => inn('home', '.mw-cur2') || inn('home', '.mw-cur:not(.mw-tools):not(.mw-games):not(.mw-exm)'), exm: homeB('.mw-exm'), quick: homeB('.mw-quick'), gear: homeB('.mw-gear'), tabbar: () => q('.mw-tabbar'),
     kbook: homeB('.mw-tiles.big .mw-tile:nth-child(1)'), kstory: homeB('.mw-tiles.big .mw-tile:nth-child(2)'), kapple: homeB('.mw-tiles.big .mw-tile:nth-child(3)'), kpizza: homeB('.mw-tiles.big .mw-tile:nth-child(4)'), ktools: homeB('.mw-tiles.big .mw-tile:nth-child(5)'),
-    svtools: () => inn('solver', '.sv2-tools'), svpad: () => inn('solver', '.sv-pad:not(.collapsed)'), svhand: () => inn('solver', '.sv-opts .sv-seg'), svhint: () => inn('solver', '.sv-hintbtn'), svgo: () => inn('solver', '.sv-go'), svhist: () => inn('solver', '.sv-histbtn'),
+    svtools: () => inn('solver', '.sv2-tools'), svpad: () => inn('solver', '.sv-pad:not(.collapsed)') || inn('solver', '.sv2-tabs'), svhand: () => inn('solver', '.sv-opts .sv-seg'), svhint: () => inn('solver', '.sv-hintbtn'), svgo: () => inn('solver', '.sv-go'), svhist: () => inn('solver', '.sv-histbtn'),
     svlang: () => inn('solver', '.sv-lsw'), svrate: () => inn('solver', '.sv-rate'), svexport: () => inn('solver', '.sv-act.main'), svvoice: () => [...document.querySelectorAll('#screen-solver .sv-act')].find(b => b.textContent.includes('🔊')),
     bdtools: () => q('.bd-tools'), bdgo: () => q('.bd-go'),
     csbox: () => inn('adv', '.cs-box'), modes: () => inn('adv', '.cur-modes'), year: () => inn('adv', '.yr-card .eg-branch') || inn('adv', '.yr-card .eg-unit') || inn('adv', '.yr-card'), advtop: () => inn('adv', '.adv-focus'),
