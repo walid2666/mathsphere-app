@@ -14,4 +14,4 @@ A small Cloudflare Worker between the app and the Claude API. The app sends a jo
 - **Privacy:** apart from ratings, no photo or text is stored or logged. Kept for one day: the app's random device number, a salted code of the address, and counts.
 
 Test (no Claude account, no cost): `node test.mjs` with `wrangler` installed; it runs the Worker locally against a fake Claude.
-`GET /health`; `GET /v1/usage` with `X-Trial` shows this month's spending.
+`GET /health`; `GET /v1/usage` with `X-Trial` shows this month's spending.  Its `sheet` is the length of the Saudi secondary 3 sheet as the server loads it: 0 means the sheets cannot be reached.

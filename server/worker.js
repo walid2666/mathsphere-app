@@ -376,7 +376,7 @@ export default {
     if (url.pathname !== '/v1/ai' && url.pathname !== '/v1/usage') return reply({ error: 'not_found' }, 404);
     const trial = !!env.TRIAL_CODE && await same(req.headers.get('x-trial') || '', env.TRIAL_CODE);
     const bank = env.BANK.get(env.BANK.idFromName('main'));
-    if (url.pathname === '/v1/usage') return trial ? reply({ ...await bank.usage(), day_limit: limits(env).dayUsd, month_limit: limits(env).monthUsd }) : reply({ error: 'not_found' }, 404);
+    if (url.pathname === '/v1/usage') return trial ? reply({ ...await bank.usage(), day_limit: limits(env).dayUsd, month_limit: limits(env).monthUsd, sheet: (await sheet({ id: 'sa', y: 'sec3' }, env)).length }) : reply({ error: 'not_found' }, 404);
     if (req.method !== 'POST') return reply({ error: 'bad_request' }, 405);
     if (!env.ANTHROPIC_API_KEY || (env.OPEN !== '1' && !trial)) return reply({ error: 'paused' }, 503);
     if (+(req.headers.get('content-length') || 0) > MAX_IMG + 400_000) return reply({ error: 'too_big' }, 413);
