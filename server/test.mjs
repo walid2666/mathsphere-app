@@ -1,6 +1,6 @@
 // Runs the Worker locally against a fake Claude: no account, no key, no cost.  WRANGLER=<path to wrangler's bin> node test.mjs
 import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
-const ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok';
+const ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', slow = 1;
 const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { try { return r.end(readFileSync(join(HERE, q.url))); } catch { r.writeHead(404); return r.end(); } } let b = ''; q.setEncoding('utf8').on('data', c => b += c).on('end', () => {
   const m = JSON.parse(b); seen.push({ ...m, key: q.headers['x-api-key'] });
   const send = (s, o) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
@@ -13,6 +13,12 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   else if (p.problems.items.properties.fig) out = { problems: mode === 'other' ? [{ label: '1', maths: false, text: '', fig: false }] : [{ label: '1', maths: true, text: '2+2', fig: false }, ...(mode === 'mixed' ? [{ label: '2', maths: false, text: '', fig: false }] : [])] };
   else if (mode === 'rod') out = { problems: JSON.parse(last).map(x => ({ ...ROD, id: x.id })) };
   else out = { problems: JSON.parse(last).map(x => ({ id: x.id, problem: x.problem, type: 'solve', given: '', required: '', construction: '', steps: [{ t: '', m: m.model }], answer: 'A' + x.id })) };
+  if (m.stream) { // the same answer in small pieces, as Claude streams it
+    const txt = typeof out === 'string' ? out : JSON.stringify(out), ev = o => r.write('event: ' + o.type + '\ndata: ' + JSON.stringify(o) + '\n\n'); r.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' });
+    ev({ type: 'message_start', message: { usage: { input_tokens: 1000, output_tokens: 1 } } }); let at = 0;
+    const go = () => { if (mode === 'break' && at > 60) return r.destroy(); if (at < txt.length) { ev({ type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: txt.slice(at, at += 37) } }); return setTimeout(go, slow); } ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 1000 } }); ev({ type: 'message_stop' }); r.end(); };
+    return go();
+  }
   setTimeout(() => send(200, { stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 1000 }, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: typeof out === 'string' ? out : JSON.stringify(out) }] }), 30);
 }); }).listen(9911, '127.0.0.1');
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/proxy/i.test(k)));
@@ -47,6 +53,25 @@ await t('warning and cases: v 3 gets them apart, an older app gets every step in
   const back = (await call({ task: 'translate', v: 3, lang: 'en', data: { items: [p, { problem: 'q', steps: [{ t: '', m: '1' }], answer: '1' }] } }, T)).items; assert.deepEqual(back[0].cases, p.cases); assert.deepEqual(back[0].warn, p.warn); assert.ok(!back[1].cases && !back[1].warn && back[1].answer === '1');
   p = (await call({ ...solve('2+2'), v: 2 }, T)).problems[0]; assert.ok(!p.warn && !p.cases); assert.equal(p.steps.length, 1 + 2 + 7 + 8); assert.match(p.steps[0].t, /٤٠ سم، وفي الرسم ٦٠ سم/); assert.match(p.steps[3].t, /^الشد بعيدًا عن الحائط: /);
   mode = 'ok'; p = (await call({ ...solve('2+2'), v: 3 }, T)).problems[0]; assert.ok(!('warn' in p) && !('cases' in p)); assert.equal(p.answer, 'A0');
+});
+const job = async (body, dev = 'device-0001', stopAfter, h = T) => { // reads the lines; stopAfter = leaves after so many
+  const c = new AbortController(), r = await fetch('http://127.0.0.1:9912/v1/ai', { method: 'POST', signal: c.signal, headers: { 'content-type': 'application/json', 'x-device': dev, ...h }, body: JSON.stringify({ v: 3, ...body }) });
+  if (!/ndjson/.test(r.headers.get('content-type'))) return { s: r.status, ...(await r.json()) };
+  const L = []; let buf = ''; const d = new TextDecoder(); try { for await (const x of r.body) { buf += d.decode(x, { stream: true }); const p = buf.split('\n'); buf = p.pop(); L.push(...p.filter(Boolean).map(z => JSON.parse(z))); if (stopAfter && L.length >= stopAfter) { c.abort(); break; } } } catch (e) { if (!stopAfter) throw e; }
+  return { L, end: L.at(-1) && L.at(-1).end, err: L.at(-1) && L.at(-1).error };
+};
+await t('a solve sends its steps while it is written, the same answer at the end', async () => {
+  mode = 'rod'; const r = await job({ ...solve('2+2'), job: 'job-00000000000001' }); assert.deepEqual(r.L[0], { ids: [0] }); const st = r.L.filter(x => 'm' in x); assert.equal(st.length, 2 + 7 + 8); assert.deepEqual(r.L.filter(x => x.title).map(x => x.title), ROD.cases.map(c => c.title)); assert.equal(st[0].t, ROD.steps[0].t); assert.equal(r.end.problems[0].cases.length, 2); assert.ok(r.end._cost > 0);
+});
+await t('left in the middle: it goes on, the phone gets it later, Claude is asked once', async () => {
+  mode = 'rod'; slow = 40; const b = { ...solve('2+2'), job: 'job-00000000000002' }; const a = await job(b, 'device-0001', 4); assert.ok(!a.end); await new Promise(f => setTimeout(f, 300));
+  const c = await job({ job: b.job, look: 1 }); slow = 1; assert.equal(c.end.problems[0].cases.length, 2); assert.equal(c.L.filter(x => 'm' in x).length, 17); assert.equal(seen.length, 1);
+  const e = await job({ job: b.job, look: 1 }); assert.equal(e.L.length, 1); assert.ok(e.end); assert.equal((await job({ job: b.job, look: 1 }, 'device-0009')).none, true); assert.equal((await job({ job: 'job-00000000000099', look: 1 })).none, true); assert.equal(seen.length, 1);
+  assert.equal((await usage()).held, 0);
+});
+await t('a broken stream or a busy Claude ends with an error, and the same number works again', async () => {
+  mode = 'break'; const b = { ...solve('2+2'), job: 'job-00000000000003' }; assert.equal((await job(b)).err, 'failed'); mode = '429'; assert.equal((await job(b)).L.at(-1).status, 429); mode = 'ok'; assert.equal((await job(b)).end.problems[0].answer, 'A0'); assert.equal((await usage()).held, 0);
+  const r = await job({ task: 'read', lang: 'ar', images: img, job: 'job-00000000000004' }); assert.equal(r.end.problems[0].text, '2+2');
 });
 await t('translate, homework', async () => { const x = { problem: 'p', given: '', required: '', construction: '', answer: 'a', steps: [{ t: 't', m: 'm' }] }; assert.equal((await call({ task: 'translate', lang: 'en', data: { items: [x, x] } }, T)).items.length, 2); assert.equal((await call({ task: 'homework', lang: 'ar', images: img, data: { topics: ['lin'] } }, T)).items[0].right, '4'); });
 await t('the year sheet of every country arrives, a missing one falls back', async () => {
@@ -115,6 +140,16 @@ await t('usage: junk is refused, the numbers need the code', async () => { for (
 await t('usage: daily limit, and ratings have their own store', async () => { let s = 200; for (let i = 0; i < 60 && s === 200; i++) s = await use(phone(report('many' + i + 'x'))); assert.equal(s, 429); assert.equal(await rate({ id: 'e'.repeat(20), n: 5, q: '' }), 200); });
 await stop();
 
+stop = await start({ OPEN: '1', ITEMS_DAY: '3', IP_DAY: '9999' });
+await t('what never reached the student is not counted, at most three times a day', async () => {
+  const id = n => 'job-1000000000000' + n, go = (n, got) => job({ ...solve('2+2'), job: id(n), got }, 'device-7777', 0, {}); // the free tries of a day: 3
+  for (let n = 1; n <= 6; n++) assert.ok((await go(n)).end, 'try ' + n); // 1 to 3 come back when 2 to 4 start, 4 to 6 count
+  assert.equal((await go(7)).err, 'daily_limit'); assert.ok((await go(5)).end); // an answer that waits can still be fetched
+  for (let n = 1; n <= 3; n++) assert.ok((await job({ ...solve('2+2'), job: id(n), got: n > 1 ? [id(n - 1)] : [] }, 'device-8888', 0, {})).end); // all three received: all counted
+  assert.equal((await job({ ...solve('2+2'), job: id(4), got: [id(3)] }, 'device-8888', 0, {})).err, 'daily_limit');
+  mode = '429'; for (let n = 5; n <= 9; n++) assert.equal((await job({ ...solve('2+2'), job: id(n) }, 'device-6666', 0, {})).err, 'busy'); mode = 'ok'; assert.ok((await job({ ...solve('2+2', '3+3', '4+4'), job: id(4) }, 'device-6666', 0, {})).end); // our failures never count
+});
+await stop();
 stop = await start({ OPEN: '1', DAY_USD: '0.05', RAISED: '', IP_DAY: '9999' });
 await t('30 requests at once cannot pass the money limit', async () => { const r = await Promise.all(Array.from({ length: 30 }, (_, i) => call(solve('1'), { 'x-device': 'many-dev-' + i }))); const ok = r.filter(x => x.s === 200).length; assert.ok(ok >= 1 && ok < 30, 'served ' + ok); assert.ok(r.every(x => x.s === 200 || x.error === 'paused')); await new Promise(f => setTimeout(f, 300)); const u = await usage(); assert.ok(u.spend[0].usd <= 0.05); assert.equal(u.held, 0); });
 await t('Sonnet does not fit in this budget', async () => assert.equal((await call(solve('prove that a=a'))).error, 'paused'));

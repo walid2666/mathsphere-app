@@ -1,6 +1,6 @@
 // MathSphere maths server (Cloudflare Worker, no dependencies).
 // Sits between the app and the Claude API: hides the key, owns every prompt, and stops spending at fixed limits.
-// It never stores or logs a photo or a problem sent to be solved. A rating the student taps is kept with the text of its problem and nothing else. See README.md.
+// It never stores or logs a photo. The answer to a photo or a solve waits one hour for the phone that asked for it, then it is erased. A rating the student taps is kept with the text of its problem and nothing else. See README.md.
 // Plain fetch instead of the Anthropic SDK: one small file that fits the free plan's 10 ms of CPU per request.
 
 const HAIKU = 'claude-haiku-5-5', SONNET = 'claude-sonnet-5-6';
@@ -180,14 +180,33 @@ export const isHard = p => !!p.fig || HARD.test(p.problem) || p.problem.length >
 class Stop extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
 const usd = (m, i, o) => (i * PRICE[m][0] + o * PRICE[m][1]) / 1e6;
 
-async function claude(env, ctx, bank, { model, effort, system, content, schema }) {
+// an answer that comes as a stream: hands every finished step (and the title of a case) to "live" while the rest is still being written
+async function listen(r, live) {
+  const m = { content: [{ type: 'text', text: '' }], usage: {}, stop_reason: null }, c = m.content[0], rd = r.body.getReader(), dec = new TextDecoder();
+  const FIND = /"id"\s*:\s*(\d+)|"title"\s*:\s*("(?:[^"\\]|\\.)*")|\{\s*"t"\s*:\s*("(?:[^"\\]|\\.)*")\s*,\s*"m"\s*:\s*("(?:[^"\\]|\\.)*")\s*\}/g; let buf = '', id = 0;
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break;
+    buf += dec.decode(value, { stream: true }); const rows = buf.split('\n'); buf = rows.pop(); let more = false;
+    for (const row of rows) {
+      if (!row.startsWith('data:')) continue; const e = JSON.parse(row.slice(5));
+      if (e.type === 'message_start') m.usage = { ...e.message.usage };
+      else if (e.type === 'content_block_delta' && e.delta.type === 'text_delta') { c.text += e.delta.text; more = true; }
+      else if (e.type === 'message_delta') { m.stop_reason = e.delta.stop_reason; Object.assign(m.usage, e.usage); }
+      else if (e.type === 'error') throw new Error('stream');
+    }
+    if (more) for (let at = FIND.lastIndex, f; ; at = FIND.lastIndex) { f = FIND.exec(c.text); if (!f) { FIND.lastIndex = at; break; } if (f[1]) id = +f[1]; else live(f[2] ? { id, title: JSON.parse(f[2]) } : { id, t: JSON.parse(f[3]), m: JSON.parse(f[4]) }); }
+  }
+  if (!m.stop_reason) throw new Error('stream');
+  return m;
+}
+async function claude(env, ctx, bank, { model, effort, system, content, schema, live }) {
   const chars = system.length + content.reduce((n, c) => n + (c.text ? c.text.length : 0), 0) + 3000; // + the schema
   const hold = usd(model, chars + (content.some(c => c.type === 'image') ? 5000 : 0), MAX_OUT);
   const id = crypto.randomUUID();
   if (!await bank.hold(id, hold, limits(env))) throw new Stop(503, 'paused');
   let cost = hold; // counted in full unless Claude says what it really was: a broken connection may still be billed
   try {
-    const body = JSON.stringify({ model, max_tokens: MAX_OUT, system, messages: [{ role: 'user', content }], output_config: { effort, format: { type: 'json_schema', schema } } });
+    const body = JSON.stringify({ model, max_tokens: MAX_OUT, system, messages: [{ role: 'user', content }], output_config: { effort, format: { type: 'json_schema', schema } }, ...(live ? { stream: true } : {}) });
     let r;
     for (let n = 0; ; n++) {
       r = await fetch((env.CLAUDE_URL || 'https://api.anthropic.com') + '/v1/messages', { method: 'POST', body, headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' } });
@@ -200,7 +219,7 @@ async function claude(env, ctx, bank, { model, effort, system, content, schema }
       if (r.status === 429 || r.status === 529) throw new Stop(429, 'busy');
       throw new Stop(503, r.status === 400 || r.status === 413 ? 'failed' : 'paused'); // no credit, bad key: closed for now
     }
-    const m = await r.json(), u = m.usage || {};
+    const m = live && /event-stream/.test(r.headers.get('content-type') || '') ? await listen(r, live) : await r.json(), u = m.usage || {};
     cost = usd(model, (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + 1.25 * (u.cache_creation_input_tokens || 0), u.output_tokens || 0);
     if (m.stop_reason !== 'end_turn') { console.error('claude stop', m.stop_reason); return { cost, stop: m.stop_reason }; }
     try { return { cost, out: JSON.parse(m.content.filter(c => c.type === 'text').map(c => c.text).join('')) }; } catch { return { cost, stop: 'json' }; }
@@ -210,6 +229,7 @@ async function claude(env, ctx, bank, { model, effort, system, content, schema }
 // Haiku first when it is enough; Sonnet once if Haiku gives nothing usable
 async function ask(env, ctx, bank, spent, job, good) {
   for (const model of job.model === HAIKU ? [HAIKU, SONNET] : [SONNET]) {
+    if (job.live) job.live({ ids: job.ids }); // starts these problems afresh on the screen
     const r = await claude(env, ctx, bank, { ...job, model });
     spent.usd += r.cost; spent.models.add(model);
     if (r.out && good(r.out)) return r.out;
@@ -243,7 +263,7 @@ export function shape(p, rich, l) {
 }
 
 /* ---------- the four jobs ---------- */
-async function run(q, env, ctx, bank, who, spent) {
+async function run(q, env, ctx, bank, who, spent, live) {
   const l = q.lang === 'en' && q.us ? 'us' : Object.hasOwn(REASON, q.lang) ? q.lang : 'ar', d = q.data && typeof q.data === 'object' ? q.data : {};
   const cur = curriculum(q.cur);
   const call = (job, good) => ask(env, ctx, bank, spent, job, good), text = v => ({ type: 'text', text: v });
@@ -273,7 +293,7 @@ async function run(q, env, ctx, bank, who, spent) {
     for (const [model, set] of [[SONNET, list.filter(p => up.has(p))], [HAIKU, list.filter(p => !up.has(p))]])
       for (const fig of [true, false]) for (const part of chunks(set.filter(p => p.fig === fig), CHUNK)) jobs.push({ model, part, fig });
     const done = await Promise.allSettled(jobs.map(({ model, part, fig }) => call({
-      model, effort: 'medium', system, schema: SCHEMA.solve,
+      model, effort: 'medium', system, schema: SCHEMA.solve, ...(live ? { live, ids: part.map(p => p.id) } : {}),
       content: [...(fig && img ? [img] : []), text(JSON.stringify(part.map(({ id, problem }) => ({ id, problem }))))]
     }, o => Array.isArray(o.problems) && part.every(p => o.problems.some(x => x.id === p.id && (x.steps.length || cases(x.cases).some(c => c.steps.length)))))));
     const out = done.flatMap(r => r.status === 'fulfilled' ? r.value.problems : []);
@@ -415,6 +435,12 @@ export default {
       const dev = req.headers.get('x-device') || ''; if (!/^[\w-]{8,64}$/.test(dev)) bad();
       // addresses are kept only as a salted code, for a day
       const who = { dev, ip: await hash((env.TRIAL_CODE || '') + bankDay() + (req.headers.get('cf-connecting-ip') || '')), trial };
+      // a photo or a solve with a number of its own goes on when the phone leaves the app, and the phone can come back for it
+      if (/^[\w-]{16,40}$/.test(q.job) && (q.look || q.task === 'read' || q.task === 'solve')) {
+        who.job = q.job; who.got = (Array.isArray(q.got) ? q.got : []).filter(x => /^[\w-]{16,40}$/.test(x)).slice(0, 20);
+        const out = await env.BANK.get(env.BANK.idFromName('job:' + await hash(dev + ':' + q.job))).work(q.look ? null : q, who);
+        return out ? new Response(out, { headers: { ...CORS, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store, no-transform' } }) : reply({ none: true });
+      }
       const spent = { usd: 0, models: new Set() }, out = await run(q, env, ctx, bank, who, spent);
       return reply(trial ? { ...out, _cost: +spent.usd.toFixed(6), _models: [...spent.models] } : out);
     } catch (e) {
@@ -433,14 +459,54 @@ export class Bank extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS spend(day TEXT PRIMARY KEY, usd REAL NOT NULL, calls INTEGER NOT NULL) WITHOUT ROWID');
     this.sql.exec('CREATE TABLE IF NOT EXISTS held(id TEXT PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL) WITHOUT ROWID');
     this.sql.exec('CREATE TABLE IF NOT EXISTS used(who TEXT PRIMARY KEY, day TEXT NOT NULL, photos INTEGER NOT NULL, items INTEGER NOT NULL, hard INTEGER NOT NULL, calls INTEGER NOT NULL) WITHOUT ROWID');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS ask(id TEXT PRIMARY KEY, dev TEXT NOT NULL, day TEXT NOT NULL, photos INTEGER NOT NULL, items INTEGER NOT NULL, hard INTEGER NOT NULL, got INTEGER NOT NULL, runs INTEGER NOT NULL) WITHOUT ROWID');
     this.sql.exec('CREATE TABLE IF NOT EXISTS rating(id TEXT PRIMARY KEY, day TEXT NOT NULL, n INTEGER NOT NULL, q TEXT NOT NULL)');
     // c = what the student wrote, w = the first name, if given
     for (const k of ['c', 'w']) if (!this.one("SELECT 1 AS x FROM pragma_table_info('rating') WHERE name = ?", k)) this.sql.exec('ALTER TABLE rating ADD COLUMN ' + k + " TEXT NOT NULL DEFAULT ''");
   }
   one(q, ...a) { return this.sql.exec(q, ...a).toArray()[0]; }
+  /* one photo or solve of one phone, in an object of its own that is empty again after an hour. It works on whether or not the phone is still listening; money is always counted by the main object */
+  async work(q, who) {
+    const old = this.live ? null : this.res ||= await this.ctx.storage.get('res'); if (!old && !this.live) { if (!q) return null; this.begin(q, who); }
+    const enc = new TextEncoder(), me = this; let ear;
+    return new ReadableStream({
+      start(c) { ear = s => { try { c.enqueue(enc.encode(s)); } catch { me.ears.delete(ear); } }; ear.end = () => { try { c.close(); } catch {} }; if (old) { ear(old); ear.end(); } else { ear(me.said.join('') || '\n'); me.ears.add(ear); } },
+      cancel() { me.ears && me.ears.delete(ear); }
+    });
+  }
+  begin(q, who) {
+    this.live = true; this.said = []; this.ears = new Set(); const say = o => { const s = JSON.stringify(o) + '\n'; this.said.push(s); for (const e of [...this.ears]) e(s); };
+    const beat = setInterval(() => { for (const e of [...this.ears]) e('\n'); }, 4000), main = this.env.BANK.get(this.env.BANK.idFromName('main')), spent = { usd: 0, models: new Set() };
+    const end = (async () => {
+      let o; try { const out = await run(q, this.env, this.ctx, main, who, spent, say); o = { end: who.trial ? { ...out, _cost: +spent.usd.toFixed(6), _models: [...spent.models] } : out }; }
+      catch (e) { if (!(e instanceof Stop)) console.error('error', e && e.name); o = { error: e instanceof Stop ? e.code : 'failed', status: e instanceof Stop ? e.status : 500 }; if (o.error !== 'daily_limit') await main.back(who.dev, who.job).catch(() => {}); }
+      clearInterval(beat); if (o.end) { this.res = JSON.stringify(o) + '\n'; await this.ctx.storage.put('res', this.res).catch(() => {}); }
+      await this.ctx.storage.setAlarm(Date.now() + 3600e3).catch(() => {});
+      say(o); for (const e of this.ears) e.end(); this.ears.clear(); this.live = false; this.said = [];
+    })(); this.ctx.waitUntil(end);
+  }
+  async alarm() { this.res = null; await this.ctx.storage.deleteAll(); }
+  // gives a counted try back to the phone
+  back(dev, id) {
+    const r = this.one('SELECT * FROM ask WHERE id = ? AND dev = ?', id, dev); if (!r) return; this.sql.exec('DELETE FROM ask WHERE id = ?', id);
+    this.sql.exec('UPDATE used SET photos = MAX(0, photos - ?), items = MAX(0, items - ?), hard = MAX(0, hard - ?) WHERE who = ? AND day = ?', r.photos, r.items, r.hard, 'd:' + dev, r.day);
+  }
+  // Walid, 2026-12-30: what never reached the student is not counted against the student. At most three a day, so that closing the app on purpose brings nothing
+  unseen(who, day) {
+    for (const g of who.got) this.sql.exec('UPDATE ask SET got = 1 WHERE id = ? AND dev = ?', g, who.dev);
+    for (const a of this.sql.exec('SELECT id FROM ask WHERE dev = ? AND day = ? AND got = 0 AND id <> ?', who.dev, day, who.job).toArray()) {
+      const k = 'b:' + who.dev, b = this.one('SELECT calls FROM used WHERE who = ? AND day = ?', k, day), n = b ? b.calls : 0;
+      if (n >= 3) { this.sql.exec('UPDATE ask SET got = 1 WHERE id = ?', a.id); continue; }
+      this.sql.exec('INSERT OR REPLACE INTO used VALUES(?,?,0,0,0,?)', k, day, n + 1); this.back(who.dev, a.id);
+    }
+  }
   // may this device do this today? counts it when yes
   take(who, n, L) {
     const day = bankDay(), get = k => { const r = this.one('SELECT * FROM used WHERE who = ?', k); return r && r.day === day ? r : { photos: 0, items: 0, hard: 0, calls: 0 }; };
+    if (who.job) {
+      this.unseen(who, day); const r = this.one('SELECT * FROM ask WHERE id = ? AND dev = ?', who.job, who.dev);
+      if (r) { if (r.runs >= 3) return { ok: false, why: 'daily_limit' }; this.sql.exec('UPDATE ask SET runs = runs + 1 WHERE id = ?', who.job); return { ok: true, hard: r.hard }; } // the same try again: counted already
+    }
     const d = get('d:' + who.dev), a = get('a:' + who.ip); let hard = n.hard;
     if (!who.trial) {
       if (a.calls >= L.ipDay || d.photos + n.photos > L.photosDay || d.items + n.items > L.itemsDay) return { ok: false, why: 'daily_limit' };
@@ -448,7 +514,8 @@ export class Bank extends DurableObject {
     }
     const put = (k, r, p, i, h) => this.sql.exec('INSERT OR REPLACE INTO used VALUES(?,?,?,?,?,?)', k, day, r.photos + p, r.items + i, r.hard + h, r.calls + 1);
     put('d:' + who.dev, d, n.photos, n.items, hard); put('a:' + who.ip, a, 0, 0, 0);
-    if (this.cleaned !== day) { this.cleaned = day; this.sql.exec('DELETE FROM used WHERE day <> ?', day); }
+    if (who.job) this.sql.exec('INSERT OR REPLACE INTO ask VALUES(?,?,?,?,?,?,0,1)', who.job, who.dev, day, n.photos, n.items, hard);
+    if (this.cleaned !== day) { this.cleaned = day; this.sql.exec('DELETE FROM used WHERE day <> ?', day); this.sql.exec('DELETE FROM ask WHERE day <> ?', day); }
     return { ok: true, hard };
   }
   // set the most this call can cost aside; no when a limit would be passed
