@@ -225,7 +225,7 @@
   // ---------- the answer as it arrives: digits like the question's, no leftover sin/cos
   const LF = { sin: 'جا', cos: 'جتا', tan: 'ظا', sec: 'قا', csc: 'قتا', cot: 'ظتا', ln: 'لو_هـ', log: 'لو', lim: 'نهـا' };
   const LT = { x: 'س', y: 'ص', z: 'ع', n: 'ن', r: 'ر', 'θ': 'هـ' };
-  const prime = t => t.replace(/([\u0621-\u064A]ـ?)\/\/\//g, '$1‴').replace(/([\u0621-\u064A]ـ?)\/\//g, '$1″').replace(/(^|[^\u0621-\u064A])([\u0621-\u064A]ـ?)\/(?=\s?\()/g, '$1$2′');
+  const prime = t => t.replace(/([\u0621-\u064A]ـ?\u0305)(?=[\u0621-\u064A]ـ?\u0305)/g, '$1 ').replace(/([\u0621-\u064A]ـ?)\/\/\//g, '$1‴').replace(/([\u0621-\u064A]ـ?)\/\//g, '$1″').replace(/(^|[^\u0621-\u064A])([\u0621-\u064A]ـ?)\/(?=\s?\()/g, '$1$2′');
   // a page just read: the reader sometimes writes 48 for a printed ٤٨, but it also says which digits the page has
   function page(L, dg) {
     L = (Array.isArray(L) ? L : []).filter(a => a && a.text); const all = L.map(a => a.text).join(' '), on = dg || dg == null && /[٠-٩]/.test(all);
