@@ -1,0 +1,8 @@
+Source: UAE Ministry of Education, Mathematics, Grade 11 (Advanced): student book contents 2025/2026 and 2026/2027 (three terms)
+Student: United Arab Emirates, الصف الحادي عشر: المسار المتقدم.
+This year's book, in its order (topics marked إثرائي or خارج خطة are not required; a later topic may not have been reached yet):
+الفصل الدراسي الأول: الدوال من منظور حساب التفاضل والتكامل؛ الدوال الأسية واللوغاريتمية؛ الدوال المثلثية؛ الإحصاء والاحتمالات
+الفصل الدراسي الثاني: أنظمة المعادلات والمصفوفات؛ القطوع المخروطية والمعادلات الوسيطية؛ المتجهات؛ المتطابقات والمعادلات المثلثية (خارج خطة 2026-2027)
+الفصل الدراسي الثالث: الإحداثيات القطبية والأعداد المركبة؛ المتتاليات والمتسلسلات؛ دوال القوة والدوال كثيرة الحدود والدوال النسبية (خارج خطة 2026-2027)؛ التفاضل والتكامل (خارج خطة 2026-2027)
+NOT taught up to the end of this year: limits; derivatives; L'Hôpital's rule; integrals; integration by parts; differential equations.
+Solve with this year's and earlier methods only, in the book's own terms as above. If the problem itself cannot be solved without a method from the NOT list, solve it by the simplest correct way and let the first reason say that it goes beyond this year's book.

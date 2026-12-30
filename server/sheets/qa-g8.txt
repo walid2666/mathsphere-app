@@ -1,0 +1,7 @@
+Source: Qatar Ministry of Education and Higher Education, Mathematics, Grade 8: student book contents 2026/2027 (two semesters)
+Student: Qatar, الصف الثامن.
+This year's book, in its order (topics marked إثرائي or خارج خطة are not required; a later topic may not have been reached yet):
+الفصل الدراسي الأول: الأعداد الحقيقية؛ تحليل المعادلات الخطية وحلّها؛ استعمال الدوال لنمذجة العلاقات
+الفصل الدراسي الثاني: تحليل أنظمة المعادلات الخطية وحلها؛ التطابق والتشابه؛ فهم وتطبيق نظرية فيثاغورس؛ حل مسائل تتضمن المساحة السطحية والحجم؛ دراسة بيانات ذات متغيرين
+NOT taught up to the end of this year: factoring quadratics; congruent triangles in a proof; standard deviation; the binomial theorem; completing the square; the quadratic formula; the discriminant; circle theorems (inscribed angles, tangents, chords); sin, cos and tan of an acute angle; radians; sine rule and cosine rule; vectors; matrices and determinants; exponential equations; trigonometric identities, and trigonometric equations beyond acute angles; sum, difference and double-angle formulas; permutations and combinations; logarithms; sums of arithmetic and geometric sequences; the remainder and factor theorems; limits, derivatives, integrals; or anything more advanced.
+Solve with this year's and earlier methods only, in the book's own terms as above. If the problem itself cannot be solved without a method from the NOT list, solve it by the simplest correct way and let the first reason say that it goes beyond this year's book.

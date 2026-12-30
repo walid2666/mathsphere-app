@@ -1,0 +1,7 @@
+Source: Egyptian Ministry of Education, Mathematics, Primary 1 (new series developed with Japan): term 1 student book TOC 2026/2027 (chapters 1-9), term 2 student book TOC 2025/2026 (chapters 10-17, same series; 2026/2027 term 2 book not yet published)
+Student: Egypt, الصف الأول الابتدائي.
+This year's book, in its order (topics marked إثرائي or خارج خطة are not required; a later topic may not have been reached yet):
+الفصل الدراسي الأول: الأعداد حتى 10؛ ما هو الموقع؟؛ الجمع؛ الطرح؛ مقارنة الأطوال؛ تمثيل البيانات؛ الأعداد الأكبر من 10؛ قراءة الساعة؛ العمليات التي تتضمن 3 أعداد
+الفصل الدراسي الثاني: أشكال مختلفة؛ كيف نقارن؟؛ الجمع بتكوين العشرة؛ الطرح باستخدام العشرة؛ الآحاد والعشرات والمئات؛ تكوين الأشكال؛ كم الساعة؟؛ الجمع والطرح
+NOT taught up to the end of this year: adding fractions with different denominators; multiplying and dividing fractions; percentages; solving an equation for an unknown letter; solving inequalities; calculating with negative numbers; solving proportions (cross products); square roots; Pythagoras' theorem; factoring quadratics; completing the square; congruent triangles in a proof; limits, derivatives, integrals; or anything more advanced.
+Solve with this year's and earlier methods only, in the book's own terms as above. No letters for unknowns and no equations to solve: use arithmetic, the inverse operation, a drawing or a table. If the problem itself cannot be solved without a method from the NOT list, solve it by the simplest correct way and let the first reason say that it goes beyond this year's book.

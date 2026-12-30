@@ -1,0 +1,7 @@
+Source: Kuwait Ministry of Education, Mathematics, Grade 12 (Arts): student book contents 2026/2027 (two semesters)
+Student: Kuwait, الصف الثاني عشر الأدبي.
+This year's book, in its order (topics marked إثرائي or خارج خطة are not required; a later topic may not have been reached yet):
+الفصل الدراسي الأول: التقدير واختبارات الفروض (التقدير، اختبارات الفروض الإحصائية)؛ الارتباط والانحدار (الارتباط، الانحدار الخطي)؛ السلاسل الزمنية (السلاسل الزمنية والاتجاه العام)
+الفصل الدراسي الثاني: المتغيرات العشوائية والتوزيعات الاحتمالية (المتغيرات العشوائية المتقطعة ودالة التوزيع الاحتمالي، التوقع والتباين ودالة التوزيع التراكمي، توزيع ذات الحدين، المتغير العشوائي المتصل والتوزيع المنتظم، التوزيع الطبيعي)؛ المتباينات والبرمجة الخطية (المتباينات ومنطقة الحل، منطقة الحل المشترك ونظام المتباينات، البرمجة الخطية)
+NOT taught up to the end of this year: sine rule and cosine rule; sum, difference and double-angle formulas; vectors; exponential equations; logarithms; complex numbers; sums of arithmetic and geometric sequences; the remainder and factor theorems; ellipses and hyperbolas; polar form of a complex number and De Moivre's theorem; limits; derivatives; L'Hôpital's rule; integrals; integration by parts; differential equations.
+Solve with this year's and earlier methods only, in the book's own terms as above. If the problem itself cannot be solved without a method from the NOT list, solve it by the simplest correct way and let the first reason say that it goes beyond this year's book.

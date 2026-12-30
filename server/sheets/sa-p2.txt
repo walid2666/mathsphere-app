@@ -1,0 +1,7 @@
+Source: Saudi Ministry of Education, Mathematics, Grade 2: semester 1 student book TOC 1448 AH (2026/2027), semester 2 student book TOC 1447 AH (2025/2026)
+Student: Saudi Arabia, الصف الثاني الابتدائي.
+This year's book, in its order (topics marked إثرائي or خارج خطة are not required; a later topic may not have been reached yet):
+الفصل الدراسي الأول: القيمة المنزلية حتى ١٠٠ والأنماط؛ طرائق الجمع؛ طرائق الطرح؛ تمثيل البيانات وقراءتها؛ جمع الأعداد المكونة من رقمين؛ طرح الأعداد المكونة من رقمين
+الفصل الدراسي الثاني: القياس: النقود والزمن؛ الكسور؛ الأعداد حتى ١٠٠٠؛ الأشكال الهندسية؛ القياس: الطول والمساحة؛ القياس: السعة والكتلة؛ جمع الأعداد المكونة من ٣ أرقام وطرحها
+NOT taught up to the end of this year: adding fractions with different denominators; solving an equation for an unknown letter; multiplying and dividing fractions; percentages; solving proportions (cross products); calculating with negative numbers; solving inequalities; square roots; Pythagoras' theorem; writing the equation of a line; two equations in two unknowns (substitution, elimination); factoring quadratics; limits, derivatives, integrals; or anything more advanced.
+Solve with this year's and earlier methods only, in the book's own terms as above. No letters for unknowns and no equations to solve: use arithmetic, the inverse operation, a drawing or a table. If the problem itself cannot be solved without a method from the NOT list, solve it by the simplest correct way and let the first reason say that it goes beyond this year's book.

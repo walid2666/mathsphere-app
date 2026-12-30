@@ -1,0 +1,7 @@
+Source: Kuwait Ministry of Education, Mathematics, Grade 11 (Arts): student book contents 2026/2027 (two semesters)
+Student: Kuwait, الصف الحادي عشر الأدبي.
+This year's book, in its order (topics marked إثرائي or خارج خطة are not required; a later topic may not have been reached yet):
+الفصل الدراسي الأول: الأعداد الحقيقية (الجذور والتعبيرات الجذرية والعمليات عليها، الأسس النسبية وخواصها)؛ العينات (المجتمع الإحصائي، أنواع العينات)؛ أساليب عرض البيانات (عرض وتمثيل البيانات)
+الفصل الدراسي الثاني: وصف البيانات (الوسيط والربيع الأدنى والربيع الأعلى ومخطط الصندوق ذي العارضتين، الالتواء، مقاييس التشتت، التوزيع الطبيعي والقيمة المعيارية)؛ الاحتمال (مبدأ العد والتباديل والتوافيق، نظرية ذات الحدين، الاحتمال)
+NOT taught up to the end of this year: linear programming; random variables and probability distributions; the correlation coefficient and the regression line; sine rule and cosine rule; sum, difference and double-angle formulas; vectors; exponential equations; logarithms; complex numbers; sums of arithmetic and geometric sequences; the remainder and factor theorems; ellipses and hyperbolas; polar form of a complex number and De Moivre's theorem; limits; derivatives; L'Hôpital's rule; integrals; integration by parts; differential equations.
+Solve with this year's and earlier methods only, in the book's own terms as above. If the problem itself cannot be solved without a method from the NOT list, solve it by the simplest correct way and let the first reason say that it goes beyond this year's book.
