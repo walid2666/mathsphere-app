@@ -144,10 +144,11 @@
     for (let j = o.length - 2; j >= 0; j--) if (lt(o[j + 1]) && lt(en1(o[j]))) o.splice(j, 2, o[j].concat({ k: 's' }, o[j + 1])); return o; }
 
   // ---------- the parts of one line: prose and maths. In Latin notation the app's own splitter finds the maths inside Arabic prose
+  const wa = t => t.replace(/(^|[\s،,؛(])و(?=[−-]?[0-9A-Za-z√])/g, '$1و '); // «و26 < 27»: the joined و took the number out of its formula and the rest was read backwards
   function parts(t, r) {
     t = String(t); if (r && latin(t)) r = false; // one line of Latin maths inside an Arabic solution
     if (r || !/[\u0621-\u064A]/.test(t) || !window.MWSeg) return [{ r: !!r, l: parse(t) }];
-    const Q = MWSeg(t).map(q => ({ ltr: q.ltr, s: q.s })); Q.forEach((q, i) => { const m = q.ltr && Q[i + 1] && !Q[i + 1].ltr && /^([^]*\S)\s*(⟹|⇒|→)\s*$/.exec(q.s); if (m) { q.s = m[1]; Q[i + 1].s = ' ' + (m[2] === '→' ? '←' : '⟸') + ' ' + Q[i + 1].s.replace(/^\s+/, ''); } }); // the arrow between a formula and Arabic words points the way the line is read
+    const Q = MWSeg(wa(t)).map(q => ({ ltr: q.ltr, s: q.s })); Q.forEach((q, i) => { const m = q.ltr && Q[i + 1] && !Q[i + 1].ltr && /^([^]*\S)\s*(⟹|⇒|→)\s*$/.exec(q.s); if (m) { q.s = m[1]; Q[i + 1].s = ' ' + (m[2] === '→' ? '←' : '⟸') + ' ' + Q[i + 1].s.replace(/^\s+/, ''); } }); // the arrow between a formula and Arabic words points the way the line is read
     return Q.map(q => q.ltr ? { r: false, l: parse(q.s), in: 1 } : { raw: q.s });
   }
   // a problem with choices: every choice on its own line
