@@ -5,6 +5,7 @@ A small Cloudflare Worker between the app and the Claude API. The app sends a jo
 - **Key:** `ANTHROPIC_API_KEY` is a Worker secret typed into Cloudflare. It is never in this repository or in the app.
 - **Closed by default:** with `OPEN = "0"` only callers with the `X-Trial` header equal to the `TRIAL_CODE` secret are served.
 - **Models:** Haiku 5.5 for reading and ordinary problems; Sonnet 5.6 for proofs, geometry, calculus, long word problems and drawings (`isHard`), and once more when Haiku returns nothing usable.
+- **Maths only:** the reading step marks questions that clearly belong to another subject; they are left out before solving and counted in `other`, so the app can say so. Mechanics and statistics count as maths, and so does anything doubtful.
 - **Money:** before each call the most it can cost is set aside; at `DAY_USD` or `MONTH_USD` the service answers `paused`. `DAY_USD` × 31 stays under the monthly API credit, whichever day the billing month starts.
 - **Per phone and day:** `PHOTOS_DAY`, `ITEMS_DAY`, `HARD_DAY` (after it, hard problems go to Haiku). The device number can be faked, so `IP_DAY` and the money limits are the real protection.
 - **Ratings:** `POST /v1/rate` takes `{id, n, q}`: a random number made for that one rating, 1 to 10, and the problem's text. Works while `OPEN` is 0. No name, device number or address is kept with it; e-mails, links and phone numbers are cut out; kept for a year. `/ratings#code` shows them; only the code's hash (`RATE_HASH`) is on the server.

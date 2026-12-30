@@ -10,7 +10,7 @@ const fake = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c)
   if (mode === 'junk' && m.model.includes('haiku')) out = 'not json';
   else if (p.items && p.items.items.properties.student) out = { items: [{ label: '1', problem: '2+2', student: '5', correct: false, right: '4', note: 'n', lines: [], first_wrong: 0, why: '', topic: 'lin' }] };
   else if (p.items) out = { items: JSON.parse(last) };
-  else if (p.problems.items.properties.fig) out = { problems: [{ label: '1', text: '2+2', fig: false }] };
+  else if (p.problems.items.properties.fig) out = { problems: mode === 'other' ? [{ label: '1', maths: false, text: '', fig: false }] : [{ label: '1', maths: true, text: '2+2', fig: false }, ...(mode === 'mixed' ? [{ label: '2', maths: false, text: '', fig: false }] : [])] };
   else out = { problems: JSON.parse(last).map(x => ({ id: x.id, problem: x.problem, type: 'solve', given: '', required: '', construction: '', steps: [{ t: '', m: m.model }], answer: 'A' + x.id })) };
   setTimeout(() => send(200, { stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 1000 }, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: typeof out === 'string' ? out : JSON.stringify(out) }] }), 30);
 }); }).listen(9911, '127.0.0.1');
@@ -32,6 +32,7 @@ await t('closed: no code, wrong code', async () => { for (const h of [{}, { 'x-t
 await t('usage hidden without the code', async () => assert.equal((await fetch('http://127.0.0.1:9912/v1/usage')).status, 404));
 await t('preflight', async () => { const r = await fetch('http://127.0.0.1:9912/v1/ai', { method: 'OPTIONS' }); assert.equal(r.status, 204); assert.match(r.headers.get('access-control-allow-headers'), /x-device/); });
 await t('read', async () => { const r = await call({ task: 'read', lang: 'ar', images: img }, T); assert.equal(r.problems[0].text, '2+2'); assert.equal(seen[0].model, 'claude-sonnet-5-6'); assert.equal(seen[0].messages[0].content[0].type, 'image'); assert.equal(seen[0].key, 'k'); });
+await t('read: questions of other subjects are left out and counted', async () => { mode = 'other'; let r = await call({ task: 'read', lang: 'ar', images: img }, T); assert.deepEqual([r.s, r.problems, r.other], [200, [], 1]); mode = 'mixed'; r = await call({ task: 'read', lang: 'ar', images: img }, T); assert.deepEqual([r.problems, r.other], [[{ label: '1', text: '2+2', fig: false }], 1]); assert.match(seen[0].system, /electric circuits/); });
 await t('read: a page in another language goes to Haiku', async () => { await call({ task: 'read', lang: 'en', images: img }, T); assert.equal(seen.at(-1).model, 'claude-haiku-5-5'); });
 await t('easy to Haiku, hard to Sonnet, order and labels kept', async () => { const r = await call(solve('2+2', 'برهن أن المثلث متساوي الساقين', '3x=9'), T); assert.deepEqual(r.problems.map(p => p.label), ['q0', 'q1', 'q2']); assert.deepEqual(r.problems.map(p => p.steps[0].m.split('-')[1]), ['haiku', 'sonnet', 'haiku']); assert.deepEqual(r.problems.map(p => p.answer), ['A0', 'A1', 'A2']); });
 await t('photo goes along only for a problem with a drawing', async () => { await call({ ...solve('2+2', { label: 'b', problem: 'x', fig: true }), images: img }, T); assert.deepEqual(seen.map(m => [m.model.split('-')[1], m.messages[0].content.length]).sort(), [['haiku', 1], ['sonnet', 2]]); });
