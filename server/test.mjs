@@ -8,6 +8,7 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   if (mode === '401') return send(401, { error: { type: 'authentication_error' } });
   const p = m.output_config.format.schema.properties, last = m.messages[0].content.at(-1).text; let out;
   if (mode === 'junk' && m.model.includes('haiku')) out = 'not json';
+  else if (p.answer && !p.text) out = { answer: '1) k = 4 ، B(2, 1)\n2) MN = 1\n3) A = (2)/(3)' };
   else if (p.text) out = { k: /خطأ/.test(JSON.parse(last).question) ? 'fixed' : 'answer', text: 'لأن\n= ٢', steps: [{ t: 'a', m: 'b' }], answer: '7' };
   else if (p.items && p.items.items.properties.student) out = { items: [{ label: '1', problem: '2+2', student: '5', correct: false, right: '4', note: 'n', lines: [], first_wrong: 0, why: '', topic: 'lin' }] };
   else if (p.items) out = { items: JSON.parse(last) };
@@ -81,6 +82,10 @@ await t('left in the middle: it goes on, the phone gets it later, Claude is aske
 await t('a broken stream or a busy Claude ends with an error, and the same number works again', async () => {
   mode = 'break'; const b = { ...solve('2+2'), job: 'job-00000000000003' }; assert.equal((await job(b)).err, 'failed'); mode = '429'; assert.equal((await job(b)).L.at(-1).status, 429); mode = 'ok'; assert.equal((await job(b)).end.problems[0].answer, 'A0'); assert.equal((await usage()).held, 0);
   const r = await job({ task: 'read', lang: 'ar', images: img, job: 'job-00000000000004' }); assert.equal(r.end.problems[0].text, '2+2');
+});
+await t('every numbered part has its result in the answer, an answer that has them all is left alone', async () => {
+  const q = 'f(x) = 5 − x^2: 1) k and B. 2) MN. 3) the area.', r = await call(solve(q), T); assert.match(r.problems[0].answer, /k = 4.*\n2\) MN = 1\n3\)/); assert.match(seen.at(-1).model, /haiku/); assert.match(seen.at(-1).system, /leaves some parts out/);
+  const n = seen.length; await call(solve('2+2 = 1) 4'), T); assert.equal(seen.length, n + 1);
 });
 await t('translate, homework', async () => { const x = { problem: 'p', given: '', required: '', construction: '', answer: 'a', steps: [{ t: 't', m: 'm' }] }; assert.equal((await call({ task: 'translate', lang: 'en', data: { items: [x, x] } }, T)).items.length, 2); assert.equal((await call({ task: 'homework', lang: 'ar', images: img, data: { topics: ['lin'] } }, T)).items[0].right, '4'); });
 await t('the year sheet of every country arrives, a missing one falls back', async () => {

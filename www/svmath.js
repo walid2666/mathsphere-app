@@ -202,10 +202,17 @@
       const q = LB.exec(x), r = q ? { n: q[0].replace(/:\s*$/, ''), v: x.slice(q[0].length) } : { n: '', v: x }; if (!cur) O.push(cur = { n: h, rows: [] }); cur.rows.push(r); });
     return O;
   }
+  // Walid 2026-12-30: a box with one point in it hid the other results of the problem. The named results stand in for the answer only when every value of the answer is among them
+  const VAL = t => String(t).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/،/g, ',').split(/[=≈≃:]/).pop().replace(/[\u0621-\u064A]{2,}|[A-Za-zÀ-ÿ]{3,}/g, ' ').trim().replace(/^[A-Z\u0621-\u064A]ـ?['′]?\s?(?=\()/, '').replace(/[\s()[\]{}\u200e\u200f\u2066-\u2069]|[.؟]$/g, '').replace(/^[±−+-]/, '');
+  function covers(I, t) {
+    const have = new Set(); I.forEach(x => (x.rows || [x]).forEach(r => have.add(VAL(r.v))));
+    return outer(String(t).replace(/(^|\n|[؛;]\s)\s*\(?[0-9٠-٩]{1,2}\s?[).\-–]\)?(?=\s)/g, '$1'), (z, i) => /[\n؛;]/.test(z[i]) || /[،,]/.test(z[i]) && /\s/.test(z[i + 1] || '')).every(p => { const v = VAL(p); return !v || have.has(v); });
+  }
   const mended = new WeakSet();
   function prep(e) { // saved solutions too
     if (!e || !e.photo || e.multi) return e;
     if (!mended.has(e)) { mended.add(e); if (e.problem && indOf(e)) e.problem = e.problem.replace(/^(\s*\(?)([0-9]{1,2})(?=\s?[).-])/gm, (m, a, d) => a + ad(d)); ['problem', 'given', 'required', 'construction'].forEach(k => { if (e[k]) e[k] = mend(e[k]); }); if (e.answer) e.answer = mend(e.answer, 1); every(e).forEach(x => { if (x.t) x.t = mend(x.t); if (x.m) x.m = mend(x.m, 1); }); extra(e, t => mend(t)); }
+    { const t = e.cases ? e.base : e.answer; if (e.items && t && !covers(e.items, t)) { e = Object.assign({}, e); delete e.items; mended.add(e); } }
     if (e.items || e.cases && !e.base || e.proof || !Array.isArray(e.steps)) return e;
     const I = items(e, e.cases && e.base); if (!I) return e; const c = Object.assign({}, e, { items: I }); mended.add(c); return c;
   }
@@ -392,7 +399,7 @@
   const arno = e => e && (e._arx || e._ar) ? !!(e._arx || e._ar).d : !(e && e.photo && Array.isArray(e.steps)) ? /[٠-٩]/.test(e ? e.answer + every(e).map(x => x.m).join('') : '') : indOf(e) || !/[0-9]/.test(itemNo(nobr(e.problem || '')));
   // a steep curve (a fifth power, an exponential) would squash everything near the marked points flat: then the graph shows what happens there
   window.MWYR = (c, p, v, x) => { let a = 0, b = 0; (p.length ? p : [0]).forEach(q => { for (let i = -10; i <= 10; i++) c.forEach(A => { const y = A.fx(q + i / 10); if (isFinite(y)) { a = Math.min(a, y); b = Math.max(b, y); } }); }); return b - a > 0 && x - v > 60 * (b - a) ? [a - (b - a) * .35, b + (b - a) * .35] : null; };
-  window.MWMx = { put(l, box, r, i) { const o = ind; ind = !!i; try { put(l, box, r); } finally { ind = o; } }, num, ord, arno, latin, dom, lines, draw, fix, copy, page, lang, plain, of, parse, rtl, rows, answers, steps, mend };
+  window.MWMx = { put(l, box, r, i) { const o = ind; ind = !!i; try { put(l, box, r); } finally { ind = o; } }, num, ord, arno, latin, dom, lines, covers, draw, fix, copy, page, lang, plain, of, parse, rtl, rows, answers, steps, mend };
   const S = window.Solver;
   if (S) ['_render', 'renderHints'].forEach(k => { const f = S[k]; if (f) S[k] = function (e) { e = k === '_render' ? steps(e) : prep(e); arguments[0] = e; const old = cur; cur = of(e); hold = k === 'renderHints' ? cur : null; try { return f.apply(this, arguments); } finally { cur = old; } }; });
   // a question that mixes Arabic words with x, y maths is unreadable in a plain text box: once solved it is shown typeset; a tap goes back to writing
