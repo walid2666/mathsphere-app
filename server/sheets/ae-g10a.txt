@@ -1,0 +1,8 @@
+Source: UAE Ministry of Education, Mathematics, Grade 10 (Advanced): student book contents 2025/2026 and 2026/2027 (three terms)
+Student: United Arab Emirates, الصف العاشر: المسار المتقدم.
+This year's book, in its order (topics marked إثرائي or خارج خطة are not required; a later topic may not have been reached yet):
+الفصل الدراسي الأول: الأنظمة الخطية والمصفوفات؛ الدوال والعلاقات التربيعية؛ كثيرات الحدود والدوال كثيرة الحدود؛ الدوال والعلاقات العكسية والجذرية
+الفصل الدراسي الثاني: الدوائر؛ التحويلات الهندسية والتناظر؛ الدوال والعلاقات الأسية واللوغاريتمية
+الفصل الدراسي الثالث: الاحتمالات والقياس؛ الدوال والعلاقات النسبية؛ الدوال المثلثية؛ المتطابقات والمعادلات المثلثية؛ المتتاليات والمتسلسلات (إثرائية)
+NOT taught up to the end of this year: vectors; sums of arithmetic and geometric sequences; the binomial theorem; random variables and probability distributions; the normal distribution; ellipses and hyperbolas; polar form of a complex number and De Moivre's theorem; limits; derivatives; L'Hôpital's rule; integrals; integration by parts; differential equations.
+Solve with this year's and earlier methods only, in the book's own terms as above. If the problem itself cannot be solved without a method from the NOT list, solve it by the simplest correct way and let the first reason say that it goes beyond this year's book.

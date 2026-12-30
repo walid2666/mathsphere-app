@@ -1,0 +1,7 @@
+Source: Saudi Ministry of Education, Mathematics, Grade 11 (Secondary 2, pathways): semester 1 student book TOC 1448 AH (2026/2027), semester 2 student book TOC 1447 AH (2025/2026)
+Student: Saudi Arabia, الصف الثاني الثانوي (المسارات).
+This year's book, in its order (topics marked إثرائي or خارج خطة are not required; a later topic may not have been reached yet):
+الفصل الدراسي الأول (رياضيات 2-1): الدوال والمتباينات؛ المصفوفات؛ كثيرات الحدود ودوالها؛ العلاقات والدوال العكسية والجذرية
+الفصل الدراسي الثاني (رياضيات 2-2): العلاقات والدوال النسبية؛ المتتابعات والمتسلسلات؛ الاحتمالات؛ حساب المثلثات
+NOT taught up to the end of this year: trigonometric identities, and trigonometric equations beyond acute angles; sum, difference and double-angle formulas; vectors; exponential equations; logarithms; random variables and probability distributions; the normal distribution; ellipses and hyperbolas; polar form of a complex number and De Moivre's theorem; limits; derivatives; integrals; the correlation coefficient and the regression line; L'Hôpital's rule; integration by parts; differential equations.
+Solve with this year's and earlier methods only, in the book's own terms as above. If the problem itself cannot be solved without a method from the NOT list, solve it by the simplest correct way and let the first reason say that it goes beyond this year's book.

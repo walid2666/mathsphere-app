@@ -1,0 +1,8 @@
+Source: UAE Ministry of Education, Mathematics, Grade 4: student book contents 2025/2026 and 2026/2027 (three terms)
+Student: United Arab Emirates, الصف الرابع.
+This year's book, in its order (topics marked إثرائي or خارج خطة are not required; a later topic may not have been reached yet):
+الفصل الدراسي الأول: القيمة المكانية؛ جمع وطرح الأعداد الكلية؛ فهم الضرب والقسمة؛ الضرب في عدد مكون من رقم واحد؛ الضرب في عدد مكون من رقمين؛ القسمة على عدد مكون من رقم واحد
+الفصل الدراسي الثاني: الأنماط والمتتاليات؛ الكسور؛ العمليات على الكسور؛ الكسور والأعداد العشرية
+الفصل الدراسي الثالث: جمع الأعداد العشرية وطرحها؛ الهندسة 1؛ البيانات؛ القياس والوحدات المترية؛ المحيط والمساحة؛ الهندسة 2
+NOT taught up to the end of this year: adding fractions with different denominators; multiplying and dividing fractions; percentages; solving an equation for an unknown letter; solving inequalities; calculating with negative numbers; solving proportions (cross products); permutations and combinations; square roots; Pythagoras' theorem; writing the equation of a line; two equations in two unknowns (substitution, elimination); limits, derivatives, integrals; or anything more advanced.
+Solve with this year's and earlier methods only, in the book's own terms as above. No letters for unknowns and no equations to solve: use arithmetic, the inverse operation, a drawing or a table. If the problem itself cannot be solved without a method from the NOT list, solve it by the simplest correct way and let the first reason say that it goes beyond this year's book.
