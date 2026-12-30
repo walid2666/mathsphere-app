@@ -194,6 +194,13 @@
     yf.appendChild(wrap); return yf;
   };
   const advOf = p => { try { return JSON.parse(localStorage.getItem('mwk.adv.' + p.id)) || {}; } catch (e) { return {}; } };
+  // country and school year of the open profile for the photo solver, as the lesson-file key: { c: 'sa', y: 'sec3' }. Nothing about the person.
+  window.MWCur = () => { try {
+    const p = App.profile, a = p && advOf(p); if (!a || !a.sys) return null;
+    if (isEgSys(a.sys) || a.sys === 'lang') { const e = a.eg === EG_STAT[0] ? 'sec3-stat' : EG_LOW.some(x => x[0] === a.eg) ? a.eg : ['prep1', 'prep2', 'prep3', 'sec1', 'sec2', 'sec3'][a.grade]; return { c: 'eg', y: e || '' }; }
+    const Y = { sa: 'm1 m2 m3 sec1 sec2 sec3', kw: 'g6 g7 g8 g9 g10 g11s g11a g12s g12a', ae: 'g6 g7 g8 g9g g9a g10g g10a g11g g11a g12g g12a', qa: 'g7 g8 g9 g10 g11s g11a g12s g12a' }[a.sys]; // the same order as Adv.CURR.gradesOf
+    return Y ? { c: a.sys, y: a.ck || Y.split(' ')[a.grade] || '' } : null;
+  } catch (e) { return null; } };
   const acYear = () => { const d = new Date(), y = d.getFullYear() - (d.getMonth() < 8 ? 1 : 0); return y + '/' + (y + 1); };
   // country/year chosen here also counts as the advanced mode's school info, so it is not asked again
   const setAdv = (p, o) => { const a0 = advOf(p), a = Object.assign({}, a0, o); const ch = k => k in o && (o[k] == null ? null : o[k]) !== (a0[k] == null ? null : a0[k]); const fam = ch('sys') && isEgSys(o.sys) && isEgSys(a0.sys);
