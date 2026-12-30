@@ -8,12 +8,14 @@ const PRICE = { [HAIKU]: [0.10, 0.50], [SONNET]: [2, 10] }; // USD per million t
 const MAX_OUT = 16000, MAX_ITEMS = 40, CHUNK = 8, MAX_TEXT = 2000, MAX_IMG = 2_000_000; // MAX_IMG in base64 characters
 
 const num = (env, k, d) => { const v = Number(env[k]); return env[k] != null && env[k] !== '' && Number.isFinite(v) ? v : d; };
-const limits = env => ({
+const raised = (env, day) => { const [usd, until] = String(env.RAISED ?? '15@2027-01-31').split('@'); return +usd > 0 && day <= until ? +usd : null; };
+export const limits = (env, day = bankDay()) => ({
   photosDay: num(env, 'PHOTOS_DAY', 5),     // photos a device may send in a day
   itemsDay: num(env, 'ITEMS_DAY', 40),      // problems solved or translated for a device in a day
   hardDay: num(env, 'HARD_DAY', 10),        // of those, how many may go to Sonnet; later ones go to Haiku
   ipDay: num(env, 'IP_DAY', 300),           // calls from one address (phone companies share one address between many people)
-  dayUsd: num(env, 'DAY_USD', 5),           // the whole service, a day
+  // the whole service, a day. RAISED "15@2027-01-31" = 15 up to and including that day (Cairo), then DAY_USD again by itself
+  dayUsd: raised(env, day) ?? num(env, 'DAY_USD', 5),
   monthUsd: num(env, 'MONTH_USD', 150)      // the whole service, a calendar month
 });
 
@@ -242,7 +244,7 @@ export default {
     if (url.pathname !== '/v1/ai' && url.pathname !== '/v1/usage') return reply({ error: 'not_found' }, 404);
     const trial = !!env.TRIAL_CODE && await same(req.headers.get('x-trial') || '', env.TRIAL_CODE);
     const bank = env.BANK.get(env.BANK.idFromName('main'));
-    if (url.pathname === '/v1/usage') return trial ? reply(await bank.usage()) : reply({ error: 'not_found' }, 404);
+    if (url.pathname === '/v1/usage') return trial ? reply({ ...await bank.usage(), day_limit: limits(env).dayUsd, month_limit: limits(env).monthUsd }) : reply({ error: 'not_found' }, 404);
     if (req.method !== 'POST') return reply({ error: 'bad_request' }, 405);
     if (!env.ANTHROPIC_API_KEY || (env.OPEN !== '1' && !trial)) return reply({ error: 'paused' }, 503);
     if (+(req.headers.get('content-length') || 0) > MAX_IMG + 400_000) return reply({ error: 'too_big' }, 413);

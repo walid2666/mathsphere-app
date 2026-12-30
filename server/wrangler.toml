@@ -11,6 +11,7 @@ ITEMS_DAY = "40"
 HARD_DAY = "10"
 IP_DAY = "300"
 DAY_USD = "5"
+RAISED = "15@2027-01-31"   # Walid, 2026-12-30: 15 a day up to and including that day (Cairo), then DAY_USD again by itself
 MONTH_USD = "150"
 RATES_DAY = "5000"  # ratings taken in a day, all phones together
 # RATE_HASH: first 24 hex digits of the SHA-256 of the code that opens /ratings (set on the deployed Worker)
