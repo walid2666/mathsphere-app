@@ -473,8 +473,8 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .sv-act.main{grid-column:1/-1;font-size:16px;padding:12px}
 .sv-actions.bottom{margin-top:14px}
 .sv-actions:not(.bottom){display:flex;gap:6px}
-.sv-actions:not(.bottom) .sv-act{flex:1;padding:9px 4px;font-size:13px;white-space:nowrap}
-.sv-actions:not(.bottom) .sv-act.main{flex:1.7;font-size:14px;grid-column:auto;padding:9px 6px}
+.sv-actions:not(.bottom) .sv-act{flex:1 0 auto;padding:9px 7px;font-size:13px;white-space:nowrap}
+.sv-actions:not(.bottom) .sv-act.main{flex:1.7 0 auto;font-size:14px;grid-column:auto;padding:9px 6px}
 /* ================= v1.5 shell: splash, picker, home, profile, settings, themes ================= */
 :root{--mw-bg:#0f1a15;--mw-bg2:#16271f;--mw-card:rgba(255,255,255,.06);--mw-card2:rgba(255,255,255,.1);--mw-line:rgba(255,255,255,.1);--mw-ink:#f4efe3;--mw-mut:#a9b8ad;--mw-acc:#f2b544;--mw-acc-ink:#2a1d05;--mw-glow:rgba(242,181,68,.25)}
 body[data-theme=midnight]{--bg:#0b1220;--bg2:#121c30;--panel:#17233a;--key:#1d2b46;--key-hi:#263a5e;--accent:#5aa9ff;--mw-bg:#0a1120;--mw-bg2:#121d33;--mw-acc:#5aa9ff;--mw-acc-ink:#04162e;--mw-glow:rgba(90,169,255,.25);--mw-mut:#9fb0c8}
@@ -1806,6 +1806,13 @@ html[lang=en] #screen-solver.sv2 textarea.sv-input:placeholder-shown,html[lang=f
 .sv2 .sv-key.del{background:rgba(255,90,90,.14);color:#ff9d9d}
 .sv2-tabs{display:none;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 14px 0;padding:4px;border-radius:16px;background:rgba(255,255,255,.06);flex-shrink:0;direction:ltr}
 .sv2.sv-empty .sv2-tabs,.sv2.kb-open .sv2-tabs{display:grid}
+.sv2-quick{display:none;gap:6px;margin:7px 0 0;padding:0 14px 2px;overflow-x:auto;direction:ltr;flex-shrink:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sv2-quick::-webkit-scrollbar{display:none}
+.sv2.kb-sys.sv-empty .sv2-quick,.sv2.kb-sys.kb-open .sv2-quick{display:flex}
+.sv2 .sv2-quick .sv-key{flex:0 0 auto;min-width:44px;height:40px;padding:0 10px;font-size:18px;color:var(--mw-acc,#d9b46a);touch-action:manipulation}
+.sv2-wipe{display:none;position:relative;margin-inline-start:auto;background:#c0392b;color:#fff}
+.sv2-wipe.show{display:flex}
+.sv2-wipe .mw-new{position:absolute;top:-15px;inset-inline-end:-6px;margin:0}
 .sv2-tab{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;height:40px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;touch-action:manipulation;min-width:0}
 .sv2-tab b{font-size:15.5px;color:var(--mw-acc,#d9b46a);white-space:nowrap}
 .sv2-tab.on{background:var(--mw-acc,#d9b46a);color:var(--mw-acc-ink,#1a1206)}
@@ -1822,14 +1829,14 @@ body[data-theme=light] .sv2-tabs{background:#e8edf4}
 @media (max-height:400px){.sv2.kb-sys .sv2-tools{display:none}}
 .sv2-act{display:grid;grid-template-columns:1fr 1.25fr;gap:9px;padding:10px 14px 8px;flex-shrink:0}
 .sv2-act button{height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;min-width:0}
-.sv2-act button span{white-space:normal;min-width:0;line-height:1.15;text-align:center;overflow:hidden}
+.sv2-act button span{white-space:normal;min-width:0;line-height:1.4;text-align:center;overflow:hidden}
 @media (max-width:380px){.sv2-act button{font-size:14.5px}}
 .sv2 .sv2-help{background:transparent;border:1.5px solid var(--mw-acc,#d9b46a);color:var(--mw-acc,#d9b46a);padding:0 10px}
 .sv2 .sv2-help.on{background:color-mix(in srgb,var(--mw-acc,#d9b46a) 22%,transparent)}
 .sv2 .sv2-go{border:0;background:linear-gradient(180deg,color-mix(in srgb,var(--mw-acc,#d9b46a) 70%,#fff),var(--mw-acc,#d9b46a) 55%,color-mix(in srgb,var(--mw-acc,#d9b46a) 75%,#000));color:var(--mw-acc-ink,#1a1206);min-height:0!important;height:54px!important;align-self:auto!important}
 .sv2 .sv-kb{display:none!important}
 #screen-solver.sv2:not(.sv-empty) .sv-kb{display:block!important;flex-shrink:0;margin:0 auto 4px;border-radius:12px;background:color-mix(in srgb,var(--mw-acc,#d9b46a) 14%,transparent);color:var(--mw-acc,#d9b46a);font:700 13px inherit;font-family:inherit}
-#screen-solver.sv2:not(.sv-empty) .sv-kb.sys{display:none!important}
+#screen-solver.sv2.kb-open:not(.sv-empty) .sv-kb{display:none!important}
 #screen-solver.sv2.sv-empty .sv-out{flex:0 0 0}
 #screen-solver.sv2.sv-empty .sv2-disp{flex:1 1 auto;min-height:150px}
 #screen-solver.sv2.sv-empty .sv2-disp textarea.sv-input{flex:1 1 auto;max-height:none}
