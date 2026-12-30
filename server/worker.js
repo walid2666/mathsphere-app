@@ -35,6 +35,46 @@ const LANG = {
 };
 const NOTE = { ar: 'one short sentence in correct Modern Standard Arabic (فصحى)', fr: 'one short sentence in French', es: 'one short sentence in Spanish', pt: 'one short sentence in European Portuguese', en: 'one short sentence in English', us: 'one short sentence in English' };
 
+// The student's country and year, sent by the app as { c: 'sa', y: 'sec3' }: the lesson-file key, nothing about the person.
+// Terms and first years were counted in the app's own lessons, which follow each ministry's books page by page.
+const COUNTRY = {
+  eg: { name: 'Egyptian', book: 'Egyptian Ministry of Education',
+    terms: 'الجزء المقطوع من محور الصادات، المتتابعة، الوسط الحسابي، المعكوس الجمعي والضربي، العامل المشترك الأكبر (ع.م.أ)، قاعدة الجيب وقاعدة جيب التمام، الشكل الرباعي الدائري، الحدث، العجلة، التكامل المحدد، نظرية فيثاغورث، القانون العام، المميز',
+    first: 'Pythagoras in preparatory 2; the quadratic formula in preparatory 3; matrices and vectors in secondary 1; logarithms, limits and derivatives in secondary 2; integrals, complex numbers and solid geometry with vectors in secondary 3',
+    open: () => 'س and ص, right to left' },
+  sa: { name: 'Saudi', book: 'Saudi Ministry of Education',
+    terms: 'المقطع السيني والمقطع الصادي، المتتابعة، كثيرة الحدود، المتوسط الحسابي، النظير الجمعي والنظير الضربي، القاسم المشترك الأكبر (ق.م.أ)، قانون الجيوب وقانون جيوب التمام، الحادثة، التسارع، خط التقارب، البؤرتان، الرأسان، المحور القاطع والمحور المرافق، الاختلاف المركزي، التكامل المحدد، نظرية فيثاغورس، القانون العام، المميز',
+    first: 'Pythagoras in intermediate 2; factoring and the quadratic formula in intermediate 3; circle theorems in secondary 1; matrices, complex numbers and the laws of sines and cosines in secondary 2; conic sections, vectors, logarithms, limits, derivatives and integrals in secondary 3',
+    open: y => /^sec/.test(y) ? 'x and y with 0-9, left to right' : 'س and ص with ٠-٩, right to left' },
+  kw: { name: 'Kuwaiti', book: 'Kuwaiti Ministry of Education',
+    terms: 'الجزء المقطوع من محور الصادات، المتتالية، الحدودية، المتوسط الحسابي، المعكوس الجمعي والنظير الضربي، العامل المشترك الأكبر (ع.م.أ)، قانون الجيوب وقانون جيوب التمام، الحدث، الخط المقارب، البؤرتان، المحور القاطع، الاختلاف المركزي، العجلة، التكامل المحدد، نظرية فيثاغورث، القانون العام، المميز',
+    first: 'the quadratic formula, matrices and circle theorems in grade 10; logarithms, vectors, complex numbers and the laws of sines and cosines in grade 11 science; conic sections, limits, derivatives and integrals in grade 12 science',
+    open: y => /^g1/.test(y) ? 'x and y with 0-9, left to right' : 'س and ص with ٠-٩, right to left' },
+  ae: { name: 'Emirati', book: 'UAE Ministry of Education',
+    terms: 'المقطع من المحور y، المتتالية، كثيرة الحدود، المتوسط الحسابي، المعكوس الجمعي والمعكوس الضربي، العامل المشترك الأكبر، خط التقارب، البؤرتان، الاختلاف المركزي، التكامل المحدود، نظرية فيثاغورس، القانون العام، المميز',
+    first: 'the quadratic formula, matrices, logarithms and trigonometric ratios in grade 10 advanced; conic sections, vectors, limits and the first derivatives in grade 11 advanced; integrals in grade 12 advanced; the general track reaches these later or not at all',
+    open: () => 'x and y with 0-9, left to right' },
+  qa: { name: 'Qatari', book: 'Qatari Ministry of Education',
+    terms: 'المقطع y، المتتالية، كثيرة الحدود، الوسط الحسابي، النظير الجمعي والنظير الضربي، العامل المشترك الأكبر، قانون الجيب وقانون جيب التمام، الحدث، خط التقارب، التكامل المحدود، نظرية فيثاغورس، القانون العام، المميز',
+    first: 'the quadratic formula, matrices, vectors, circle theorems and the laws of sines and cosines in grade 10; logarithms in grade 11; complex numbers, limits, derivatives and integrals in grade 12 science',
+    open: () => 'x and y with 0-9, left to right' }
+};
+const TRACK = { eg: { applied: 'applied mathematics', pure: 'pure mathematics', stat: 'statistics, literary section', bac: 'baccalaureate' }, kw: { s: 'science', a: 'arts', m: 'courses system' }, ae: { g: 'general track', a: 'advanced track' }, qa: { s: 'science and technology', a: 'arts and humanities' } };
+// null for anything that is not one of the app's own years
+export function curriculum(q) {
+  const c = q && typeof q === 'object' && Object.hasOwn(COUNTRY, q.c) ? q.c : null, m = c && /^(kg|prep|sec|p|m|g)(1[0-2]|[1-9])(?:-?([a-z]{1,7}))?$/.exec(String(q.y ?? ''));
+  if (!c) return null;
+  const n = m && +m[2], t = m && m[3] && (TRACK[c] || {})[m[3]];
+  const year = m && { kg: `kindergarten ${n}`, p: `primary, grade ${n}`, prep: `preparatory ${n} (grade ${n + 6})`, m: `intermediate ${n} (grade ${n + 6})`, sec: `secondary ${n} (grade ${n + 9})`, g: `grade ${n}` }[m[1]] + (t ? `, ${t}` : '');
+  return { ...COUNTRY[c], y: m ? m[0] : '', year: year || '' };
+}
+const CUR = (c, l) => c ? `
+- CURRICULUM. This student follows the ${c.name} curriculum${c.year ? ', ' + c.year : ''}. Use the definitions, theorems, method and order of steps that the ${c.book}'s maths books teach at that level. First taught there: ${c.first}. Where a problem can be solved with what the student has already learnt, do not use a later tool; where it cannot, use the simplest tool that solves it and never refuse because of the year.${l === 'ar' ? `
+  Words of those books, when the idea comes up: ${c.terms}. Do not swap in another country's word for them.` : ''}
+  The problem's own letters, digits and direction always win, whatever the country. When an Arabic problem is all words and needs letters of your own: with ٠-٩ in it take Arabic letters (س ص, a sequence ح_ن and its sum مج_ن) and ٠-٩; with 0-9 or no digits in it take ${c.open(c.y)}. Never put Latin letters and ٠-٩ in one solution. If you name an unknown, say what it stands for. Do not mention the country, the curriculum or the year.` : '';
+// the Arabic wording lines name the student's own country
+const of = (text, c) => c ? text.replace('Egyptian', c.name) : text;
+
 // Maths only. In doubt it counts as maths, so that a maths student is never turned away; mechanics and statistics are maths in the Egyptian and Gulf books.
 const SUBJECT = `Maths here means every branch taught in maths books from nursery to the last school year: numbers, algebra, geometry, trigonometry, calculus, vectors, matrices, complex numbers, sets, logic puzzles with numbers, statistics, probability, financial maths, and applied maths: statics and dynamics (forces, moments, friction, centre of gravity, equilibrium, velocity and acceleration, projectiles, Newton's laws, collisions, momentum, work, energy, power, springs, pulleys), and word problems about money, speed, time, measures, mixtures or anything else whose work is a maths method. When a question could be either, it is maths. Another subject means a question that clearly is not maths: physics outside mechanics (electric circuits, magnetism, light, lenses, sound, heat, gases, atoms, radiation), chemistry, biology, geology, languages, history, geography, religion, computing, general knowledge.`;
 const NOT_MATHS = {
@@ -55,29 +95,32 @@ SUBJECT. ${SUBJECT} "maths" = true for a maths question. For a question that cle
 ${RTL}
 MISSING PARTS. If a letter, number or sign is not on the page, is cut off or cannot be read, write □ in its place. Never guess it, never close the gap silently, never change a sign into another one. Leave the dots of a blank that the student has to fill in as they are.
 ${GUARD}`,
-  solve: l => `You are the top student in the class writing a model exam answer (ages 6 to 18, any curriculum: Egyptian, Gulf, British, American, IB, French, Spanish, Portuguese).
+  solve: (l, c) => `You are the top student in the class writing a model exam answer (ages 6 to 18, any curriculum: Egyptian, Gulf, British, American, IB, French, Spanish, Portuguese).
 You get problems as a JSON list. Solve ALL of them in the given order and copy each "id" unchanged. If a photo is attached, use it for the drawing, graph or table of a problem (which region is shaded, what is marked). The written data comes first: where a careless drawing disagrees with it, follow the words. If a solution is printed in the photo, do not copy it, work out your own. If a problem needs a drawing and no photo is attached, or the drawing is not in it, do not guess: say so in one step and in "answer" and ask for a photo with the drawing.
 Work each problem out fully and check the result (substitute it back, or check units and size) before you write.
 Write the solution exactly the way a strong student writes it on the exam paper: formal, short and logical, NOT a teacher talking.
 - No chatty narration, no encouragement, no explanations of what you are about to do.
 - Use only methods a student of that level knows.
-- Each step: "m" is the mathematical statement; "t" is only the short formal reason or operation ${REASON[l]}, or "" when the line is self-evident.
+- Each step: "m" is the mathematical statement; "t" is only the short formal reason or operation ${of(REASON[l], c)}, or "" when the line is self-evident.
 - Use ∵ and ∴ where a student would. Maths in plain text with symbols like × ÷ − √ ² π ∫ ∠ △ ≅ ∥ ⊥ (no LaTeX, no markdown).
 - For a PROOF ("prove that", "برهن أن", "أثبت أن", geometry): "type" is "proof", fill "given", "required" and "construction" ("" if none); each step: "m" = the statement, "t" = its reason (theorem, given, axiom). Finish with a step whose m is the required statement. Otherwise "type" is "solve" and those three are "".
-- NOTATION: keep the problem's own. If it uses Arabic symbols, every step and the answer use only Arabic symbols and the same digits as the problem: جا جتا ظا (never sin cos tan), لو and لو_هـ (never log ln), نهـا(س ← ٠), د(س) د′(س), دص/دس, ت for the imaginary unit if the problem writes ت, ط for the circle ratio unless the problem itself writes π, أو for "or", س ص ع for the axes, ث for the constant of integration, هـ for an angle that needs a name, ^ن ق_ر for combinations, ^ن ل_ر for permutations; not one Latin letter. If it uses Latin letters, keep Latin letters. Write fractions as (a + b)/c and (جتا س)/(جا س), roots as √(a + b), powers as a^(n + 1) with brackets round anything longer than one number or letter. Points and vectors in reading order: first coordinate first. Where the problem puts a bar over a segment (أ̅ ب̅ , A̅B̅) write the segment the same way, and a length without the bar; use the problem's own sign for parallel (// or ∥).
+- NOTATION: keep the problem's own, whatever the words around it are written in: maths printed with x, y and 0123456789 inside Arabic text stays exactly so in every step and in the answer. If it uses Arabic symbols, every step and the answer use only Arabic symbols and the same digits as the problem: جا جتا ظا (never sin cos tan), لو and لو_هـ (never log ln), نهـا(س ← ٠), د(س) د′(س), دص/دس, ت for the imaginary unit if the problem writes ت, ط for the circle ratio unless the problem itself writes π, أو for "or", س ص ع for the axes, ث for the constant of integration, هـ for an angle that needs a name, ^ن ق_ر for combinations, ^ن ل_ر for permutations; not one Latin letter. If it uses Latin letters, keep Latin letters. Write fractions as (a + b)/c and (جتا س)/(جا س), roots as √(a + b), powers as a^(n + 1) with brackets round anything longer than one number or letter. Points and vectors in reading order: first coordinate first. Where the problem puts a bar over a segment (أ̅ ب̅ , A̅B̅) write the segment the same way, and a length without the bar; use the problem's own sign for parallel (// or ∥).
 - Integrals as ∫_0^1 (…) دس or ∫_0^1 (…) dx, values between limits as [ … ]_0^1, sums as ∑_(r=1)^n (…), matrices as [a, b; c, d] and determinants as |a, b; c, d| with ; between the rows (in Arabic [أ ، ب ؛ جـ ، د]). One statement in each "m": start a new step instead of joining statements with ⇒ or commas. No ✓ marks.
 - PARTS: when a problem has numbered parts, answer all of them in order in the one solution, begin the "t" of the first step of each part with "المطلوب 1:" (in the language of the "t" lines: "Part 1:", "Partie 1 :", "Parte 1:"), and use what an earlier part found instead of working it out again. "answer" gives the result of every part, each with its number.
 - CHOICES: work the result out first, then compare it with every choice, sign by sign and in order. Name a letter only when that choice equals your result exactly. If none does, check your work once more; if still none does, give your result and say that it matches none of the choices as they were read, so the photo or the text needs checking. Never name the nearest one, never explain a difference away. "answer" gives the letter and the value.
+- Give the equation of a line solved for y (or ص) unless the problem asks for another form.
 - "answer": the final result in one short line (for a proof: the required statement).
 - If a problem lacks data or cannot be read, do not invent data: say so in "answer" and in one step.
 - ${SUBJECT} If a problem clearly belongs to another subject, do not solve it and give no fact about it: write ONE step whose "m" is "${NOT_MATHS[l]}" and the same sentence as "answer".
-- □ in a problem marks something missing from the photo. If the solution depends on it, do not solve and do not guess: write ONE step and an "answer" that say the problem is incomplete in the photo, name what is missing and ask for a clearer photo or for the missing part to be typed.
+- □ in a problem marks something missing from the photo. If the solution depends on it, do not solve and do not guess: write ONE step and an "answer" that say the problem is incomplete in the photo, name what is missing and ask for a clearer photo or for the missing part to be typed.${CUR(c, l)}
 ${GUARD}`,
-  translate: l => `Translate worked maths solutions into ${LANG[l]}. They must read like a top student's exam answer in that language: formal, short, the usual school terms.
-You get them as a JSON list. Keep every item with its "id", every step and their order. In "m" keep the mathematics exactly (numbers, symbols, letters, ∵ ∴); translate only words inside it; but when Arabic symbols go into another language, write its usual symbols (س → x, جتا → cos, ت → i, ٣ → 3, نهـا → lim). Translate "t", "problem", "given", "required", "construction" and the words in "answer". Do not solve again, do not add or drop anything. No markdown, no LaTeX.
+  translate: (l, c) => `Translate worked maths solutions into ${of(LANG[l], c)}. They must read like a top student's exam answer in that language: formal, short, the usual school terms.
+You get them as a JSON list. Keep every item with its "id", every step and their order. In "m" keep the mathematics exactly (numbers, symbols, letters, ∵ ∴); translate only words inside it; but when Arabic symbols go into another language, write its usual symbols (س → x, جتا → cos, ت → i, ٣ → 3, نهـا → lim). Translate "t", "problem", "given", "required", "construction" and the words in "answer". ${c && l === 'ar' ? `Words of the student's own books, when the idea comes up: ${c.terms}. ` : ''}Do not solve again, do not add or drop anything. No markdown, no LaTeX.
 ${GUARD}`,
-  homework: (l, topics) => `You are a strict but fair maths teacher marking a student's homework from a photo. The page shows printed or handwritten problems and the STUDENT'S OWN handwritten answers (Arabic, English, French, Spanish or Portuguese).
-For EVERY problem on the page, in page order (Arabic pages: right column before left), read the problem and what the student wrote, solve it yourself, and decide whether the student's final answer is correct (equivalent forms count as correct; a missing answer is wrong).
+  homework: (l, topics, c) => `You are a strict but fair maths teacher marking a student's homework from a photo. The page shows printed or handwritten problems and the STUDENT'S OWN handwritten answers (Arabic, English, French, Spanish or Portuguese).
+For EVERY problem on the page, in page order (Arabic pages: right column before left), read the problem and what the student wrote, solve it yourself, and decide whether the student's final answer is correct (a missing answer is wrong).
+EQUIVALENT FORMS ARE CORRECT: compare values, not looks. 1/2 = 0.5 = 50%; (2 − 4x)/3 = −(4/3)x + 2/3; 2√2 = √8; {2, 3} = "x = 3 or x = 2"; ٣ = 3; س = 3 for x = 3; another correct order of factors, terms or solutions; a sensibly rounded decimal; a unit left out when the question gives it. Mark such an answer correct, and "right" may show the usual form. Only when the question itself asks for a form (simplest form, factorised, to 2 decimal places) does another form count as not finished. A coordinate pair in the other order is a different point and is wrong.${c ? `
+The student follows the ${c.name} curriculum${c.year ? ', ' + c.year : ''}: judge the working by the method taught there, but any other correct method is right too.${l === 'ar' ? ` Words for "note" and "why": ${c.terms}.` : ''}` : ''}
 "label": the number printed beside it. "problem": the problem in plain text maths. "student": the student's final answer as written ("" if none). "right": the correct final answer. "note": ${NOTE[l]} saying exactly where the mistake is, or a short praise if correct. "lines": the student's working for this problem, line by line exactly as written, in plain text maths (empty if only a final answer). "first_wrong": the 1-based number of the FIRST wrong line in "lines" (0 if every line is right or there are none). "why": ${NOTE[l]} explaining what is wrong in that line ("" if none). "topic": one id from [${topics.join(', ')}].
 At most 25 items. ${SUBJECT} Mark only maths questions and leave out those that clearly belong to another subject.
 ${RTL}
@@ -161,6 +204,7 @@ const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) 
 /* ---------- the four jobs ---------- */
 async function run(q, env, ctx, bank, who, spent) {
   const l = q.lang === 'en' && q.us ? 'us' : Object.hasOwn(REASON, q.lang) ? q.lang : 'ar', d = q.data && typeof q.data === 'object' ? q.data : {};
+  const cur = curriculum(q.cur);
   const call = (job, good) => ask(env, ctx, bank, spent, job, good), text = v => ({ type: 'text', text: v });
   const take = async (photos, items, hard) => { const r = await bank.take(who, { photos, items, hard }, limits(env)); if (!r.ok) throw new Stop(429, r.why); return r; };
 
@@ -175,7 +219,7 @@ async function run(q, env, ctx, bank, who, spent) {
   if (q.task === 'homework') {
     const img = image(q.images, true), topics = (Array.isArray(d.topics) ? d.topics : []).filter(t => /^[\w-]{1,24}$/.test(t)).slice(0, 60);
     if (!topics.length) bad(); await take(1, 0, 0);
-    return call({ ...(l === 'ar' ? { model: SONNET, effort: 'medium' } : { model: HAIKU, effort: 'high' }), system: P.homework(l, topics), content: [img, text('Mark this homework.')], schema: SCHEMA.homework }, o => Array.isArray(o.items));
+    return call({ ...(l === 'ar' ? { model: SONNET, effort: 'medium' } : { model: HAIKU, effort: 'high' }), system: P.homework(l, topics, cur), content: [img, text('Mark this homework.')], schema: SCHEMA.homework }, o => Array.isArray(o.items));
   }
   if (!Array.isArray(d.items) || !d.items.length || d.items.length > MAX_ITEMS) bad();
 
@@ -187,7 +231,7 @@ async function run(q, env, ctx, bank, who, spent) {
     for (const [model, set] of [[SONNET, list.filter(p => up.has(p))], [HAIKU, list.filter(p => !up.has(p))]])
       for (const fig of [true, false]) for (const part of chunks(set.filter(p => p.fig === fig), CHUNK)) jobs.push({ model, part, fig });
     const done = await Promise.allSettled(jobs.map(({ model, part, fig }) => call({
-      model, effort: 'medium', system: P.solve(l), schema: SCHEMA.solve,
+      model, effort: 'medium', system: P.solve(l, cur), schema: SCHEMA.solve,
       content: [...(fig && img ? [img] : []), text(JSON.stringify(part.map(({ id, problem }) => ({ id, problem }))))]
     }, o => Array.isArray(o.problems) && part.every(p => o.problems.some(x => x.id === p.id && x.steps.length)))));
     const out = done.flatMap(r => r.status === 'fulfilled' ? r.value.problems : []);
@@ -198,7 +242,7 @@ async function run(q, env, ctx, bank, who, spent) {
   if (q.task === 'translate') {
     const list = d.items.map((p, id) => ({ id, problem: str(p && p.problem, MAX_TEXT), given: str(p && p.given, MAX_TEXT), required: str(p && p.required, MAX_TEXT), construction: str(p && p.construction, MAX_TEXT), answer: str(p && p.answer, MAX_TEXT), steps: steps(p && p.steps) }));
     await take(0, list.length, 0);
-    const parts = await Promise.all(chunks(list, CHUNK).map(part => call({ model: HAIKU, effort: 'low', system: P.translate(l), content: [text(JSON.stringify(part))], schema: SCHEMA.translate },
+    const parts = await Promise.all(chunks(list, CHUNK).map(part => call({ model: HAIKU, effort: 'low', system: P.translate(l, cur), content: [text(JSON.stringify(part))], schema: SCHEMA.translate },
       o => Array.isArray(o.items) && part.every(p => o.items.some(x => x.id === p.id && x.steps.length === p.steps.length)))));
     return { items: parts.flatMap(p => p.items).sort((a, b) => a.id - b.id) };
   }
