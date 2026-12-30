@@ -41,7 +41,7 @@ const COUNTRY = {
   eg: { name: 'Egyptian', book: 'Egyptian Ministry of Education',
     terms: 'الجزء المقطوع من محور الصادات، المتتابعة، الوسط الحسابي، المعكوس الجمعي والضربي، العامل المشترك الأكبر (ع.م.أ)، قاعدة الجيب وقاعدة جيب التمام، الشكل الرباعي الدائري، الحدث، العجلة، التكامل المحدد، نظرية فيثاغورث، القانون العام، المميز',
     first: 'Pythagoras in preparatory 2; the quadratic formula in preparatory 3; matrices and vectors in secondary 1; logarithms, limits and derivatives in secondary 2; integrals, complex numbers and solid geometry with vectors in secondary 3',
-    open: () => 'س and ص, right to left' },
+    open: y => y && !/^sec/.test(y) ? 'x and y with 0-9, left to right' : 'س and ص with ٠-٩, right to left' }, // letters and digits per year: www/notation.js
   sa: { name: 'Saudi', book: 'Saudi Ministry of Education',
     terms: 'المقطع السيني والمقطع الصادي، المتتابعة، كثيرة الحدود، المتوسط الحسابي، النظير الجمعي والنظير الضربي، القاسم المشترك الأكبر (ق.م.أ)، قانون الجيوب وقانون جيوب التمام، الحادثة، التسارع، خط التقارب، البؤرتان، الرأسان، المحور القاطع والمحور المرافق، الاختلاف المركزي، التكامل المحدد، نظرية فيثاغورس، القانون العام، المميز',
     first: 'Pythagoras in intermediate 2; factoring and the quadratic formula in intermediate 3; circle theorems in secondary 1; matrices, complex numbers and the laws of sines and cosines in secondary 2; conic sections, vectors, logarithms, limits, derivatives and integrals in secondary 3',
@@ -49,7 +49,7 @@ const COUNTRY = {
   kw: { name: 'Kuwaiti', book: 'Kuwaiti Ministry of Education',
     terms: 'الجزء المقطوع من محور الصادات، المتتالية، الحدودية، المتوسط الحسابي، المعكوس الجمعي والنظير الضربي، العامل المشترك الأكبر (ع.م.أ)، قانون الجيوب وقانون جيوب التمام، الحدث، الخط المقارب، البؤرتان، المحور القاطع، الاختلاف المركزي، العجلة، التكامل المحدد، نظرية فيثاغورث، القانون العام، المميز',
     first: 'the quadratic formula, matrices and circle theorems in grade 10; logarithms, vectors, complex numbers and the laws of sines and cosines in grade 11 science; conic sections, limits, derivatives and integrals in grade 12 science',
-    open: y => /^g1/.test(y) ? 'x and y with 0-9, left to right' : 'س and ص with ٠-٩, right to left' },
+    open: y => /^g1(0|[12]s)/.test(y) ? 'x and y with 0-9, left to right' : 'س and ص with ٠-٩, right to left' },
   ae: { name: 'Emirati', book: 'UAE Ministry of Education',
     terms: 'المقطع من المحور y، المتتالية، كثيرة الحدود، المتوسط الحسابي، المعكوس الجمعي والمعكوس الضربي، العامل المشترك الأكبر، خط التقارب، البؤرتان، الاختلاف المركزي، التكامل المحدود، نظرية فيثاغورس، القانون العام، المميز',
     first: 'the quadratic formula, matrices, logarithms and trigonometric ratios in grade 10 advanced; conic sections, vectors, limits and the first derivatives in grade 11 advanced; integrals in grade 12 advanced; the general track reaches these later or not at all',
