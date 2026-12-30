@@ -127,9 +127,9 @@
         const L0 = out.length, sp1 = L0 && out[L0 - 1].k === 's' ? 1 : 0, u1 = sp1 && (out[L0 - 2] || {}).k === 'u' ? 1 : 0, f0 = out[L0 - 1 - sp1 - u1], fn = sp1 && f0 && f0.k === 't' && FN.test(f0.t), fd = FNB.exec(s.slice(i));
         if (fn && fd) run = out.splice(L0 - 2 - u1).concat(run);
         else if (fn && !(/π|°/.test(txt(run)) || run.every(n => n.n) && /^[٠-٩0-9]/.test(s.slice(i)))) { i = save + 1; run.push({ k: 't', t: '/', p: 1 }); flush(); continue; }
-        const sg = s[i] === '−' ? (i++, [{ k: 't', t: '−', p: 1 }]) : []; let d = [];
+        const BB = run.length === 1 && run[0].k === 'g', sg = s[i] === '−' ? (i++, [{ k: 't', t: '−', p: 1 }]) : []; let d = [];
         if (fd) { d = one(); while (s[i] === ' ') i++; d.push({ k: 's' }); if (s[i] === '−') { i++; d.push({ k: 't', t: '−' }); } }
-        while (i < s.length && !/[\s/]/.test(s[i])) { const at = i, n = one(); if (bad(n) || n[0].t === '|' && d.length && !d.some(q => q.t === '|')) { i = at; break; } d = d.concat(n); }
+        while (i < s.length && !/[\s/]/.test(s[i])) { if (!fd && d.length && (BB && d.length === 1 && d[0].k === 'g' && /[(A-Za-z\u0621-\u064Aπθ√]/.test(s[i]) || s[i] === '(' && d.every(q => q.n || q.k === 't' && /^[0-9٠-٩.٫]+$/.test(q.t)))) break; /* (1)/(2)(10) and 1/2(10) are one half times ten */ const at = i, n = one(); if (bad(n) || n[0].t === '|' && d.length && !d.some(q => q.t === '|')) { i = at; break; } d = d.concat(n); }
         if (!d.length || UN.test(txt(run)) && UD.test(txt(d).replace(/[²³]/g, ''))) { i = save + 1; run.push({ k: 't', t: '/', p: 1 }); flush(); continue; }
         run = [{ k: 'f', n: strip(run), d: strip(sg.concat(d)) }]; continue;
       }
@@ -243,7 +243,8 @@
   }
   const G1 = '\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)', DV = new RegExp('((?:[0-9٠-٩]*[A-Za-z]?' + G1 + '[²³]?)+)\\s*÷\\s*((?:[0-9٠-٩]*(?:[A-Za-z\u0621-\u064A]ـ?)?' + G1 + '[²³]?)+|√?[0-9٠-٩A-Za-z\u0621-\u064Aπ²³]+)', 'g');
   const one = x => { const m = /^\(([^]*)\)$/.exec(x); if (!m) return false; let d = 0; for (const h of m[1]) { if (h === '(') d++; if (h === ')' && --d < 0) return false; } return true; };
-  const pre = (t, cp) => { t = String(t == null ? '' : t).replace(/[ \u00a0]{3,}(?=\([1-9]\)\s*(?:\n|$))/g, ' … ').replace(/^([0-9٠-٩]+\) )?∴$/, (m, a) => (a || '') + (S && S.sl() === 'ar' ? 'إذن' : 'So')); if (t.indexOf('÷') >= 0) t = t.replace(DV, (m, a, b) => (one(a) ? a : '(' + a + ')') + '/' + (/[(]/.test(b) && !one(b) || cp && /[0-9٠-٩][^0-9٠-٩²³(]/.test(b) ? '(' + b + ')' : b));
+  const HX = /(^|[^0-9٠-٩A-Za-z.٫)\]²³^\s]\s?|[A-Za-zء-ي]\s)([0-9٠-٩]+(?:[.٫][0-9٠-٩]+)?)\s?[/÷]\s?([0-9٠-٩]+)(?![0-9٠-٩.٫])(?=[a-zπسصع√(])(?!(?:cm|mm|km|kg|m|g)(?![a-z]))/g; // 1/2x in a typed problem is worked out as (1/2) x: it is drawn that way
+  const pre = (t, cp) => { t = String(t == null ? '' : t).replace(/[ \u00a0]{3,}(?=\([1-9]\)\s*(?:\n|$))/g, ' … ').replace(/^([0-9٠-٩]+\) )?∴$/, (m, a) => (a || '') + (S && S.sl() === 'ar' ? 'إذن' : 'So')).replace(HX, '$1($2/$3)'); if (t.indexOf('÷') >= 0) t = t.replace(DV, (m, a, b) => (one(a) ? a : '(' + a + ')') + '/' + (/[(]/.test(b) && !one(b) || cp && /[0-9٠-٩][^0-9٠-٩²³(]/.test(b) ? '(' + b + ')' : b));
     t = t.replace(/∫\s*\[\s*([^,،\[\]]+?)\s*[,،]\s*([^\[\]]+?)\s*\]\s*/g, (m, a, b) => { const l = cp && sm(a, '₀₁₂₃₄₅₆₇₈₉₋'), u = cp && sm(b, '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'); return l && u ? '∫' + l + u + ' ' : cp ? m : '∫_{' + a + '}^{' + b + '} '; }); t = t.replace(/ ،[ \u00a0]{2,}(?=\S+\s*[=≈])/g, '\n'); return /[=≈<>≤≥][^]*\S[ \u00a0]{3,}\S[^]*[=≈<>≤≥]/.test(t) ? t.replace(/\s*[،,]?[ \u00a0]{3,}(?!\([1-9]\)\s*(?:\n|$))/g, '\n') : t; };
 
   // ---------- screen
