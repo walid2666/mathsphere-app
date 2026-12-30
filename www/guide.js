@@ -28,7 +28,7 @@
     if (!t) { const o = window.MWTools && MWTools.T[id.slice(3)]; if (!o) return null; ic = o.ic; t = o.name(); }
     return { id, ic, t, d: X(r[2]), who: r[3] };
   };
-  const forMe = id => { if ((id === 'photo' || id === 'homework') && window.MWPhoto && !MWPhoto()) return false; const w = (D.items[id] || [])[3]; return !w || (w === 'k') === isKid(); };
+  const forMe = id => { if ((id === 'photo' || id === 'homework' || id === 'widget') && window.MWPhoto && !MWPhoto()) return false; if (id === 'widget' && !(window.AndroidApp && AndroidApp.pinWidget)) return false; const w = (D.items[id] || [])[3]; return !w || (w === 'k') === isKid(); };
 
   // ---------- 1. where is each thing on the screen
   const homeB = c => () => inn('home', c);
@@ -145,7 +145,7 @@
     tabs: () => App.showHome(), search: () => MWSearch.open(''), type: solver(), photo: solver(() => Solver.pickPhoto()), board: solver(() => Solver.openBoard()), hint: solver(), rate: solver(), history: solver(() => Solver.showHistory()),
     homework: () => { adv('practice')(); Adv.homeworkPick(); }, learn: adv('learn'), models: adv('exam'), night: adv('exam'), mock: adv('exam'), practice: adv('practice'), daily: adv('daily'), mist: adv('mist'), plan: adv('plan'), duel: adv('duel'), cards: adv('cards'), focus: () => { adv('practice')(); Adv.focusMenu(); },
     ar: () => { adv('learn')(); const b = inn('adv', '.adv-ar'); if (b) b.click(); }, progress: adv('me'), kidlessons: () => App.kidLessons(), stories: tapTile(2), apples: tapTile(3), pizza: tapTile(4), games: () => MWGames.open(),
-    report: () => { adv('me')(); setTimeout(() => Adv.report(), 60); }, me: () => App.showProfile(), look: () => App.showSettings(), backup: () => { App.showSettings(); setTimeout(() => { const b = q('.bk-row'); if (b) b.scrollIntoView({ block: 'center' }); }, 80); }, exresume: adv('exam'), privacy: () => App.openPrivacy()
+    report: () => { adv('me')(); setTimeout(() => Adv.report(), 60); }, me: () => App.showProfile(), look: () => App.showSettings(), widget: () => App.showSettings(), backup: () => { App.showSettings(); setTimeout(() => { const b = q('.bk-row'); if (b) b.scrollIntoView({ block: 'center' }); }, 80); }, exresume: adv('exam'), privacy: () => App.openPrivacy()
   };
   const opener = id => id.startsWith('tl-') ? () => MWTools.open(id.slice(3)) : id.startsWith('gm-') ? () => { MWGames.open(); setTimeout(() => { MWGames.left() > 0 ? MWGames.open(id.slice(3)) : MWGames.timeUp && MWGames.timeUp(); }, 30); } : OPEN[id];
   const fold = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');

@@ -2237,3 +2237,7 @@ body[data-theme=light] .sv-rate-w textarea,body[data-theme=light] .sv-rate-w .sv
 
 /* web 462: Latin maths inside Arabic text is one block; the mark after it stays with it */
 .mx-in{display:inline-block;max-width:100%;white-space:normal}.mx-k{white-space:nowrap}
+
+/* web 465: home screen widgets in Settings */
+.mw-wdg-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #8883}
+.mw-wdg-p{display:block;height:auto;max-width:62%}.mw-wdg-r .mw-btn{flex:none;width:auto;min-width:92px}
