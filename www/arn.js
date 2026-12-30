@@ -280,7 +280,7 @@
     if (!sol || lang !== "ar" || !e || e.error || e.kind === "error") return e;
     if (Array.isArray(e.multi)) { var mh = memo.get(e); if (!mh) { mh = Object.assign({}, e, { multi: e.multi.map(function (x) { return window.MWNt.sol(x, lang); }) }); memo.set(e, mh); } return mh; }
     if (!Array.isArray(e.steps)) return e;
-    if (e.photo && window.MWMx && window.MWMx.latin(String(e.problem || ''))) return e; // the sheet's own x, y stay
+    var pq = String(e.problem || ''); if (e.photo && ((window.MWMx && window.MWMx.latin(pq)) || (/[0-9]/.test(pq) && !/[٠-٩]/.test(pq)))) return e; // the sheet's own x, y and 0-9 stay
     cur = true; if (!pend) { pend = true; setTimeout(function () { pend = false; if (cur && window.Solver) sups(window.Solver.out); }, 0); }
     if (e._nt) return e; var h = memo.get(e); if (h) return h;
     var c = Object.assign({}, e); ["problem", "given", "required", "construction"].forEach(function (k) { if (typeof e[k] === "string") c[k] = tr(e[k]); }); if (e.photo && typeof e.label === "string") c.label = dig(e.label); c.answer = tr(String(e.answer == null ? "" : e.answer)).replace(/(\S) {3}(?=\S)/g, "$1 ،  "); c.steps = e.steps.map(function (x) { var y = Object.assign({}, x); if (x.t) y.t = tr(x.t); if (x.m) y.m = tr(x.m); return y; });
