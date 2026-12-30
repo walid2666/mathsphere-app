@@ -116,7 +116,7 @@ ${RTL}
 MISSING PARTS. If a letter, number or sign is not on the page, is cut off or cannot be read, write □ in its place. Never guess it, never close the gap silently, never change a sign into another one. Leave the dots of a blank that the student has to fill in as they are.
 ${GUARD}`,
   solve: (l, c, sheet) => `You are the top student in the class writing a model exam answer (ages 6 to 18, any curriculum: Egyptian, Gulf, British, American, IB, French, Spanish, Portuguese).
-You get problems as a JSON list. Solve ALL of them in the given order and copy each "id" unchanged. If a photo is attached, use it for the drawing, graph or table of a problem (which region is shaded, what is marked). The written data comes first: where a careless drawing disagrees with it, follow the words. If a solution is printed in the photo, do not copy it, work out your own. If a problem needs a drawing and no photo is attached, or the drawing is not in it, do not guess: say so in one step and in "answer" and ask for a photo with the drawing.
+You get problems as a JSON list. Solve ALL of them in the given order and copy each "id" unchanged. If a photo is attached, use it for the drawing, graph or table of a problem (which region is shaded, what is marked). The written data comes first: where a careless drawing disagrees with it, follow the words and say so in "warn". If a solution is printed in the photo, do not copy it, work out your own. If a problem needs a drawing and no photo is attached, or the drawing is not in it, do not guess: say so in "warn" and in "answer", ask for a photo with the drawing, and write one step that names what is missing.
 Work each problem out fully and check the result (substitute it back, or check units and size) before you write.
 Write the solution exactly the way a strong student writes it on the exam paper: formal, short and logical, NOT a teacher talking.
 - No chatty narration, no encouragement, no explanations of what you are about to do.
@@ -130,14 +130,19 @@ Write the solution exactly the way a strong student writes it on the exam paper:
 - CHOICES: work the result out first, then compare it with every choice, sign by sign and in order. Name a letter only when that choice equals your result exactly, and write it as it is printed: a, b, c, d stay a, b, c, d. If none does, check your work once more; if still none does, give your result and say that it matches none of the choices as they were read, so the photo or the text needs checking. Never name the nearest one, never explain a difference away. "answer" gives the letter and the value.
 - Give the equation of a line solved for y (or ص) unless the problem asks for another form.
 - "answer": the final result in one short line, exactly the thing that is asked for (asked for the exponent of 1.2^9, it is 9) (for a proof: the required statement).
-- If a problem lacks data or cannot be read, do not invent data: say so in "answer" and in one step.
-- DATA THAT CANNOT BE TRUE. Before solving, check that the given data agree with each other: the sign of a ratio with its quadrant, a sine or cosine within [−1, 1], a probability within [0, 1], sides that can form the triangle, a point that lies on the curve. If they contradict each other, say so in the first reason and in "answer", name the contradiction, and solve the reading that was most likely meant (for a wrong sign, the sign that the quadrant requires). Never pass over it in silence.
+- If a problem lacks data or cannot be read, do not invent data: say so in "warn" ("missing"), in one step and in "answer".
+- DATA THAT CANNOT BE TRUE. Before solving, check that the given data agree with each other: the sign of a ratio with its quadrant, a sine or cosine within [−1, 1], a probability within [0, 1], sides that can form the triangle, a point that lies on the curve. If they contradict each other, name the contradiction in "warn" ("conflict"), say there which reading you take, and solve the reading that was most likely meant (for a wrong sign, the sign that the quadrant requires). Never pass over it in silence.
+- WARNING. "warn" is a box shown above the solution, for a problem whose data disagree or do not suffice. Its "k" is "conflict" (the drawing disagrees with the words, or the data contradict each other), "missing" (something needed is not given or cannot be read) or "none" when there is nothing to warn about: then "t" and "a" are "". "t" names what disagrees or is missing in one or two short sentences, "a" says in one short sentence what the solution assumes or follows instead ("" if nothing could be solved). Do not repeat the warning in the steps or in "answer".
+  Drawing against words: when a photo is attached, compare every number, unit, letter and connection marked on the problem's drawing with its words before you solve. For each one that disagrees give BOTH values, the one in the words and the one on the drawing, and follow the words. Example: ${l === 'ar' ? '"t": "يبعد الثقل عن أ في النص ٤٠ سم، وفي الرسم ٦٠ سم. الخيط في النص مربوط بالطرف أ، وفي الرسم بمنتصف القضيب.", "a": "اعتمد الحل على بيانات النص."' : '"t": "The weight is 40 cm from A in the text, 60 cm in the drawing. The string is tied to end A in the text, to the middle of the rod in the drawing.", "a": "The solution follows the text."'} (with the digits and letters of the problem). Never write only that the drawing does not match. A drawing that is merely not to scale, or that marks something the words leave out, is no disagreement.
+- CASES. "cases" is [] for an ordinary problem: several roots, several parts, a ± or the usual splitting of an absolute value are NOT cases, they stay in "steps" and "answer". Use it only when the result depends on a condition that the problem leaves open or that has to be changed: the given situation is impossible and another reading is possible, two different figures fit the data, or the result changes with a parameter. Then "steps" holds only what is common to all cases (at least one line), and each case holds its own work:
+  "title": its condition in a few words${l === 'ar' ? ' ("الشد بعيدًا عن الحائط")' : ' ("Pull away from the wall")'}, without a number, a colon or the word "case"; "k": "none" = impossible, "if" = true only under a condition that the problem does not give, "ok" = a plain result; "steps": the work of this case alone; "res": its results, each with a short name "n"${l === 'ar' ? ' ("أقل ثقل")' : ' ("Least weight")'} and a value "v" with its unit, [] if there is none; "say": one short sentence instead when the case has no value${l === 'ar' ? ' ("لا يمكن تحقيق الاتزان.")' : ' ("Equilibrium is impossible.")'}, else ""; "note": one short sentence when the condition needs explaining, else "".
+  The case that fits the original data comes FIRST, even when it is impossible. Never mix two cases in one step, and never give a result that holds only under a condition as if it were absolute. With cases, "answer" is "".
 - ${SUBJECT} If a problem clearly belongs to another subject, do not solve it and give no fact about it: write ONE step whose "m" is "${NOT_MATHS[l]}" and the same sentence as "answer".
 - When only the instruction of a drawing is missing (□ and then a description of a figure with its measures), find what such a figure usually asks for (the area of the shaded or coloured part) and say in the first reason that the question's words are not in the photo.
-- Otherwise □ in a problem marks something missing from the photo. If the solution depends on it, do not solve and do not guess: write ONE step and an "answer" that say the problem is incomplete in the photo, name what is missing and ask for a clearer photo or for the missing part to be typed.${CUR(c, l, sheet)}
+- Otherwise □ in a problem marks something missing from the photo. If the solution depends on it, do not solve and do not guess: write "warn" ("missing"), ONE step and an "answer" that say the problem is incomplete in the photo, name what is missing and ask for a clearer photo or for the missing part to be typed.${CUR(c, l, sheet)}
 ${GUARD}`,
   translate: (l, c) => `Translate worked maths solutions into ${of(LANG[l], c)}. They must read like a top student's exam answer in that language: formal, short, the usual school terms.
-You get them as a JSON list. Keep every item with its "id", every step and their order. In "m" keep the mathematics exactly (numbers, symbols, letters, ∵ ∴); translate only words inside it; but when Arabic symbols go into another language, write its usual symbols (س → x, جتا → cos, ت → i, ٣ → 3, نهـا → lim). Translate "t", "problem", "given", "required", "construction" and the words in "answer". ${c && l === 'ar' ? `Words of the student's own books, when the idea comes up: ${c.terms}. ` : ''}Do not solve again, do not add or drop anything. No markdown, no LaTeX.
+You get them as a JSON list. Keep every item with its "id", every step and their order. In "m" keep the mathematics exactly (numbers, symbols, letters, ∵ ∴); translate only words inside it; but when Arabic symbols go into another language, write its usual symbols (س → x, جتا → cos, ت → i, ٣ → 3, نهـا → lim). Translate "t", "problem", "given", "required", "construction" and the words in "answer", and, where they are present, the words in "warn" and "cases" (keep every case, its order, its "k" and its steps). ${c && l === 'ar' ? `Words of the student's own books, when the idea comes up: ${c.terms}. ` : ''}Do not solve again, do not add or drop anything. No markdown, no LaTeX.
 ${GUARD}`,
   homework: (l, topics, c) => `You are a strict but fair maths teacher marking a student's homework from a photo. The page shows printed or handwritten problems and the STUDENT'S OWN handwritten answers (Arabic, English, French, Spanish or Portuguese).
 For EVERY problem on the page, in page order (Arabic pages: right column before left), read the problem and what the student wrote, solve it yourself, and decide whether the student's final answer is correct (a missing answer is wrong).
@@ -152,11 +157,13 @@ ${GUARD}`
 const S = { type: 'string' }, B = { type: 'boolean' }, I = { type: 'integer' };
 const obj = p => ({ type: 'object', properties: p, required: Object.keys(p), additionalProperties: false });
 const arr = items => ({ type: 'array', items });
-const step = obj({ t: S, m: S });
+const step = obj({ t: S, m: S }), of1 = (...v) => ({ type: 'string', enum: v });
+const WARN = obj({ k: of1('none', 'conflict', 'missing'), t: S, a: S }), CASES = arr(obj({ title: S, k: of1('none', 'if', 'ok'), steps: arr(step), res: arr(obj({ n: S, v: S })), say: S, note: S }));
 const SCHEMA = {
   read: obj({ arabic_digits: B, problems: arr(obj({ label: S, maths: B, text: S, fig: B })) }),
-  solve: obj({ problems: arr(obj({ id: I, problem: S, type: { type: 'string', enum: ['solve', 'proof'] }, given: S, required: S, construction: S, steps: arr(step), answer: S })) }),
+  solve: obj({ problems: arr(obj({ id: I, problem: S, type: of1('solve', 'proof'), given: S, required: S, construction: S, warn: WARN, steps: arr(step), cases: CASES, answer: S })) }),
   translate: obj({ items: arr(obj({ id: I, problem: S, given: S, required: S, construction: S, answer: S, steps: arr(step) })) }),
+  translateCases: obj({ items: arr(obj({ id: I, problem: S, given: S, required: S, construction: S, answer: S, warn: WARN, steps: arr(step), cases: CASES })) }),
   homework: obj({ items: arr(obj({ label: S, problem: S, student: S, correct: B, right: S, note: S, lines: arr(S), first_wrong: I, why: S, topic: S })) })
 };
 
@@ -223,6 +230,18 @@ function image(list, need) {
 const steps = v => (Array.isArray(v) ? v : []).slice(0, 40).map(s => ({ t: str(s && s.t, 600), m: str(s && s.m, 600) }));
 const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 
+/* ---------- warnings and cases (Walid, 2026-12-30): apps that send v >= 3 draw them; an older app gets the same solution as plain steps ---------- */
+const warning = w => { const o = { k: str(w && w.k, 10), t: str(w && w.t, 600).trim(), a: str(w && w.a, 400).trim() }; return /^(conflict|missing)$/.test(o.k) && o.t ? o : null; };
+const cases = v => (Array.isArray(v) ? v : []).slice(0, 6).map(c => ({ title: str(c && c.title, 160).replace(/^\s*(?:ال)?حالة\s+\S+\s*[:：]\s*|^\s*(?:case|cas|caso)\s+\S+\s*[:：]\s*/i, '').replace(/\s*[:：]\s*$/, '').trim(), k: /^(none|if|ok)$/.test(c && c.k) ? c.k : 'ok', steps: steps(c && c.steps), res: (Array.isArray(c && c.res) ? c.res : []).slice(0, 8).map(r => ({ n: str(r && r.n, 120).trim(), v: str(r && r.v, 300).trim() })).filter(r => r.v), say: str(c && c.say, 400).trim(), note: str(c && c.note, 400).trim() })).filter(c => c.title && (c.res.length || c.say || c.steps.length));
+const result = c => [c.res.map(r => r.n ? r.n + ': ' + r.v : r.v).join(' ؛ '), c.say, c.note].filter(Boolean).join(' ');
+export function shape(p, rich, l) {
+  const { warn, cases: list, ...o } = p, w = warning(warn), k = cases(list), semi = s => l === 'ar' ? s : s.replace(/ ؛ /g, '; ');
+  if (k.length) o.answer = k.map(c => semi(c.title + ': ' + result(c))).join('\n');
+  if (rich) return { ...o, ...(w ? { warn: w } : {}), ...(k.length ? { cases: k } : {}) };
+  o.steps = [...(w ? [{ t: [w.t, w.a].filter(Boolean).join(' '), m: '' }] : []), ...o.steps, ...k.flatMap(c => (c.steps.length ? c.steps : [{ t: '', m: semi(result(c)) }]).map((s, i) => i ? s : { t: [c.title, s.t].filter(Boolean).join(': '), m: s.m }))];
+  return o;
+}
+
 /* ---------- the four jobs ---------- */
 async function run(q, env, ctx, bank, who, spent) {
   const l = q.lang === 'en' && q.us ? 'us' : Object.hasOwn(REASON, q.lang) ? q.lang : 'ar', d = q.data && typeof q.data === 'object' ? q.data : {};
@@ -256,18 +275,19 @@ async function run(q, env, ctx, bank, who, spent) {
     const done = await Promise.allSettled(jobs.map(({ model, part, fig }) => call({
       model, effort: 'medium', system, schema: SCHEMA.solve,
       content: [...(fig && img ? [img] : []), text(JSON.stringify(part.map(({ id, problem }) => ({ id, problem }))))]
-    }, o => Array.isArray(o.problems) && part.every(p => o.problems.some(x => x.id === p.id && x.steps.length)))));
+    }, o => Array.isArray(o.problems) && part.every(p => o.problems.some(x => x.id === p.id && (x.steps.length || cases(x.cases).some(c => c.steps.length)))))));
     const out = done.flatMap(r => r.status === 'fulfilled' ? r.value.problems : []);
     if (!out.length) throw done[0].reason;
     // a chunk that failed is left out: the app shows the solved ones
-    return { problems: list.flatMap(p => { const x = out.find(o => o.id === p.id); if (!x) return []; const { id, ...rest } = x; for (const w of rest.steps) for (const k of ['t', 'm']) if (w[k]) w[k] = w[k].replace(/ *[✓✔]/g, ''); return [{ label: p.label, ...rest }]; }) };
+    return { problems: list.flatMap(p => { const x = out.find(o => o.id === p.id); if (!x) return []; const { id, ...rest } = x; for (const w of [...rest.steps, ...(rest.cases || []).flatMap(c => c.steps)]) for (const k of ['t', 'm']) if (w[k]) w[k] = w[k].replace(/ *[✓✔]/g, ''); return [{ label: p.label, ...shape(rest, q.v >= 3, l) }]; }) };
   }
   if (q.task === 'translate') {
-    const list = d.items.map((p, id) => ({ id, problem: str(p && p.problem, MAX_TEXT), given: str(p && p.given, MAX_TEXT), required: str(p && p.required, MAX_TEXT), construction: str(p && p.construction, MAX_TEXT), answer: str(p && p.answer, MAX_TEXT), steps: steps(p && p.steps) }));
+    const list = d.items.map((p, id) => ({ id, problem: str(p && p.problem, MAX_TEXT), given: str(p && p.given, MAX_TEXT), required: str(p && p.required, MAX_TEXT), construction: str(p && p.construction, MAX_TEXT), answer: str(p && p.answer, MAX_TEXT), steps: steps(p && p.steps), ...(q.v >= 3 && p && (p.warn || p.cases) ? { warn: warning(p.warn) || { k: 'none', t: '', a: '' }, cases: cases(p.cases) } : {}) })), rich = list.some(p => p.cases);
+    if (rich) for (const p of list) { p.warn ||= { k: 'none', t: '', a: '' }; p.cases ||= []; if (p.cases.length) p.answer = ''; }
     await take(0, list.length, 0);
-    const parts = await Promise.all(chunks(list, CHUNK).map(part => call({ model: HAIKU, effort: 'low', system: P.translate(l, cur), content: [text(JSON.stringify(part))], schema: SCHEMA.translate },
-      o => Array.isArray(o.items) && part.every(p => o.items.some(x => x.id === p.id && x.steps.length === p.steps.length)))));
-    return { items: parts.flatMap(p => p.items).sort((a, b) => a.id - b.id) };
+    const parts = await Promise.all(chunks(list, CHUNK).map(part => call({ model: HAIKU, effort: 'low', system: P.translate(l, cur), content: [text(JSON.stringify(part))], schema: rich ? SCHEMA.translateCases : SCHEMA.translate },
+      o => Array.isArray(o.items) && part.every(p => o.items.some(x => x.id === p.id && x.steps.length === p.steps.length && (!rich || x.cases.length === p.cases.length && x.cases.every((c, i) => c.steps.length === p.cases[i].steps.length && c.res.length === p.cases[i].res.length)))))));
+    return { items: parts.flatMap(p => p.items).sort((a, b) => a.id - b.id).map(x => rich ? shape(x, true, l) : x) };
   }
   return bad();
 }

@@ -1,6 +1,6 @@
 // Runs the Worker locally against a fake Claude: no account, no key, no cost.  WRANGLER=<path to wrangler's bin> node test.mjs
 import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
-const HERE = import.meta.dirname, seen = []; let mode = 'ok';
+const ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok';
 const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { try { return r.end(readFileSync(join(HERE, q.url))); } catch { r.writeHead(404); return r.end(); } } let b = ''; q.setEncoding('utf8').on('data', c => b += c).on('end', () => {
   const m = JSON.parse(b); seen.push({ ...m, key: q.headers['x-api-key'] });
   const send = (s, o) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
@@ -11,6 +11,7 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   else if (p.items && p.items.items.properties.student) out = { items: [{ label: '1', problem: '2+2', student: '5', correct: false, right: '4', note: 'n', lines: [], first_wrong: 0, why: '', topic: 'lin' }] };
   else if (p.items) out = { items: JSON.parse(last) };
   else if (p.problems.items.properties.fig) out = { problems: mode === 'other' ? [{ label: '1', maths: false, text: '', fig: false }] : [{ label: '1', maths: true, text: '2+2', fig: false }, ...(mode === 'mixed' ? [{ label: '2', maths: false, text: '', fig: false }] : [])] };
+  else if (mode === 'rod') out = { problems: JSON.parse(last).map(x => ({ ...ROD, id: x.id })) };
   else out = { problems: JSON.parse(last).map(x => ({ id: x.id, problem: x.problem, type: 'solve', given: '', required: '', construction: '', steps: [{ t: '', m: m.model }], answer: 'A' + x.id })) };
   setTimeout(() => send(200, { stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 1000 }, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: typeof out === 'string' ? out : JSON.stringify(out) }] }), 30);
 }); }).listen(9911, '127.0.0.1');
@@ -39,6 +40,14 @@ await t('easy to Haiku, hard to Sonnet, order and labels kept', async () => { co
 await t('photo goes along only for a problem with a drawing', async () => { await call({ ...solve('2+2', { label: 'b', problem: 'x', fig: true }), images: img }, T); assert.deepEqual(seen.map(m => [m.model.split('-')[1], m.messages[0].content.length]).sort(), [['haiku', 1], ['sonnet', 2]]); });
 await t('20 problems are split', async () => { const r = await call(solve(...Array(20).fill('2+2')), T); assert.equal(r.problems.length, 20); assert.equal(seen.length, 3); });
 await t('unusable Haiku answer goes to Sonnet once', async () => { mode = 'junk'; const r = await call(solve('2+2'), T); assert.equal(r.s, 200); assert.deepEqual(r._models, ['claude-haiku-5-5', 'claude-sonnet-5-6']); });
+await t('warning and cases: v 3 gets them apart, an older app gets every step in one list', async () => {
+  mode = 'rod'; let p = (await call({ ...solve('2+2'), v: 3 }, T)).problems[0];
+  assert.equal(p.warn.k, 'conflict'); assert.deepEqual(p.cases.map(c => c.k), ['none', 'if']); assert.deepEqual(p.cases[1].res, ROD.cases[1].res); assert.equal(p.steps.length, 2);
+  assert.equal(p.answer, 'الشد بعيدًا عن الحائط: لا يمكن تحقيق الاتزان.\nالشد نحو الحائط: أقل ثقل: ٨/١٥ نيوتن ؛ أكبر ثقل: ٣٢٨/٩ نيوتن بشرط أن يشد الخيط الطرف أ نحو الحائط.');
+  const back = (await call({ task: 'translate', v: 3, lang: 'en', data: { items: [p, { problem: 'q', steps: [{ t: '', m: '1' }], answer: '1' }] } }, T)).items; assert.deepEqual(back[0].cases, p.cases); assert.deepEqual(back[0].warn, p.warn); assert.ok(!back[1].cases && !back[1].warn && back[1].answer === '1');
+  p = (await call({ ...solve('2+2'), v: 2 }, T)).problems[0]; assert.ok(!p.warn && !p.cases); assert.equal(p.steps.length, 1 + 2 + 7 + 8); assert.match(p.steps[0].t, /٤٠ سم، وفي الرسم ٦٠ سم/); assert.match(p.steps[3].t, /^الشد بعيدًا عن الحائط: /);
+  mode = 'ok'; p = (await call({ ...solve('2+2'), v: 3 }, T)).problems[0]; assert.ok(!('warn' in p) && !('cases' in p)); assert.equal(p.answer, 'A0');
+});
 await t('translate, homework', async () => { const x = { problem: 'p', given: '', required: '', construction: '', answer: 'a', steps: [{ t: 't', m: 'm' }] }; assert.equal((await call({ task: 'translate', lang: 'en', data: { items: [x, x] } }, T)).items.length, 2); assert.equal((await call({ task: 'homework', lang: 'ar', images: img, data: { topics: ['lin'] } }, T)).items[0].right, '4'); });
 await t('the year sheet of every country arrives, a missing one falls back', async () => {
   const all = readdirSync(join(HERE, 'sheets')).filter(f => f.endsWith('.txt'));
@@ -47,7 +56,7 @@ await t('the year sheet of every country arrives, a missing one falls back', asy
   await call({ ...solve('2+2'), cur: { c: 'sa', y: 'kg1' } }, T); assert.match(seen.at(-1).system, /First taught there/); assert.doesNotMatch(seen.at(-1).system, /What that year's book holds/);
 });
 await t('country and year reach the prompt, anything else does not', async () => {
-  await call({ ...solve('2+2'), cur: { c: 'sa', y: 'sec3' } }, T); assert.match(seen.at(-1).system, /Saudi curriculum, secondary 3 \(grade 12\)/); assert.match(seen.at(-1).system, /المقطع الصادي/); assert.match(seen.at(-1).system, /ONLY A HINT/);
+  await call({ ...solve('2+2'), cur: { c: 'sa', y: 'sec3' } }, T); assert.match(seen.at(-1).system, /Saudi curriculum, secondary 3 \(grade 12\)/); assert.match(seen.at(-1).system, /المقطع الصادي/); assert.match(seen.at(-1).system, /give BOTH values[^]*يبعد الثقل عن أ في النص/); assert.match(seen.at(-1).system, /ONLY A HINT/);
   await call({ ...solve('2+2'), cur: { c: 'eg', y: 'sec3' } }, T); assert.match(seen.at(-1).system, /g = 9\.8 [^\n]*735 [^\n]*لو_هـ[^\n]*1\.96/); assert.match(seen.at(-1).system, /DATA THAT CANNOT BE TRUE/);
   await call({ ...solve('2+2'), cur: { c: 'qa', y: 'p6' } }, T); assert.doesNotMatch(seen.at(-1).system, /undefined/); assert.match(seen.at(-1).system, /In an Egyptian problem when/);
   await call({ ...solve('2+2'), cur: { c: 'kw', y: 'g11s' } }, T); assert.match(seen.at(-1).system, /Kuwaiti curriculum, grade 11, science/);
