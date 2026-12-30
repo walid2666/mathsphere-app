@@ -1,6 +1,6 @@
 // Runs the Worker locally against a fake Claude: no account, no key, no cost.  WRANGLER=<path to wrangler's bin> node test.mjs
 import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
-const ELL = JSON.parse(readFileSync(join(import.meta.dirname, 'ellipse.json'), 'utf8')), ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', slow = 1;
+const ELL = JSON.parse(readFileSync(join(import.meta.dirname, 'ellipse.json'), 'utf8')), ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', slow = 1, sheet = null, fill = () => [];
 const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { try { return r.end(readFileSync(join(HERE, q.url))); } catch { r.writeHead(404); return r.end(); } } let b = ''; q.setEncoding('utf8').on('data', c => b += c).on('end', () => {
   const m = JSON.parse(b); seen.push({ ...m, key: q.headers['x-api-key'] });
   const send = (s, o) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
@@ -8,11 +8,12 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   if (mode === '401') return send(401, { error: { type: 'authentication_error' } });
   const p = m.output_config.format.schema.properties, last = m.messages[0].content.at(-1).text; let out;
   if (mode === 'junk' && m.model.includes('haiku')) out = 'not json';
-  else if (p.answer && !p.text) out = { answer: '1) k = 4 ، B(2, 1)\n2) MN = 1\n3) A = (2)/(3)' };
+  else if (p.results) out = { results: fill(JSON.parse(last)) };
   else if (p.text) out = { k: /خطأ/.test(JSON.parse(last).question) ? 'fixed' : 'answer', text: 'لأن\n= ٢', steps: [{ t: 'a', m: 'b' }], answer: '7' };
   else if (p.items && p.items.items.properties.student) out = { items: [{ label: '1', problem: '2+2', student: '5', correct: false, right: '4', note: 'n', lines: [], first_wrong: 0, why: '', topic: 'lin' }] };
   else if (p.items) out = { items: JSON.parse(last) };
   else if (p.problems.items.properties.fig) out = { problems: mode === 'other' ? [{ label: '1', maths: false, text: '', fig: false }] : [{ label: '1', maths: true, text: '2+2', fig: false }, ...(mode === 'mixed' ? [{ label: '2', maths: false, text: '', fig: false }] : [])] };
+  else if (sheet) out = { problems: JSON.parse(last).map(x => ({ type: 'solve', given: '', required: '', construction: '', problem: x.problem, warn: { k: 'none', t: '', a: '' }, cases: [], answer: 'old', ...structuredClone(sheet), id: x.id })) };
   else if (mode === 'ellipse') out = { problems: JSON.parse(last).map(x => ({ ...ELL, id: x.id })) };
   else if (mode === 'rod') out = { problems: JSON.parse(last).map(x => ({ ...ROD, id: x.id })) };
   else out = { problems: JSON.parse(last).map(x => ({ id: x.id, problem: x.problem, type: 'solve', given: '', required: '', construction: '', steps: [{ t: '', m: m.model }], answer: 'A' + x.id })) };
@@ -83,9 +84,49 @@ await t('a broken stream or a busy Claude ends with an error, and the same numbe
   mode = 'break'; const b = { ...solve('2+2'), job: 'job-00000000000003' }; assert.equal((await job(b)).err, 'failed'); mode = '429'; assert.equal((await job(b)).L.at(-1).status, 429); mode = 'ok'; assert.equal((await job(b)).end.problems[0].answer, 'A0'); assert.equal((await usage()).held, 0);
   const r = await job({ task: 'read', lang: 'ar', images: img, job: 'job-00000000000004' }); assert.equal(r.end.problems[0].text, '2+2');
 });
-await t('every numbered part has its result in the answer, an answer that has them all is left alone', async () => {
-  const q = 'f(x) = 5 − x^2: 1) k and B. 2) MN. 3) the area.', r = await call(solve(q), T); assert.match(r.problems[0].answer, /k = 4.*\n2\) MN = 1\n3\)/); assert.match(seen.at(-1).model, /haiku/); assert.match(seen.at(-1).system, /leaves some parts out/);
-  const n = seen.length; await call(solve('2+2 = 1) 4'), T); assert.equal(seen.length, n + 1);
+const A = (ref, part, n) => ({ ref, part, n }), R = (ref, v, n = '') => ({ ref, n, v, x: '', y: '' }), PT = (ref, x, y, n = '') => ({ ref, n, v: '', x, y });
+const QATAR = { q: 'f(x) = 5 − x^2:\n1) قيمة الثابت k، وإحداثيي B.\n2) أكبر طول MN.\n3) مساحة R.\n4) حجم الجسم.', asks: [A('1.1', '1', 'قيمة الثابت'), A('1.2', '1', 'النقطة B'), A('2.1', '2', 'أكبر طول'), A('3.1', '3', 'المساحة'), A('4.1', '4', 'الحجم')],
+  steps: [{ t: 'المطلوب 1: بالتعويض', m: 'g(1) = 4\n∴ k = 4' }, { t: 'بالتعويض', m: '∴ B(2, 1)' }, { t: 'المطلوب 2: الطول', m: 'h(√2) = 5 − 2 − 2 = 1' }, { t: 'المطلوب 3: المساحة', m: 'A_R = (28)/(3) − (26)/(3) = (2)/(3)' }, { t: 'المطلوب 4: الحلقات', m: 'V = (16π)/(5)' }],
+  results: [R('1.1', 'k = 4'), PT('1.2', '2', '1'), R('2.1', 'MN = 1 وحدة'), R('3.1', '(2)/(3) وحدة مربعة'), R('4.1', '(16π)/(5) وحدة مكعبة')] };
+const FIVE = ['k = 4', '(2, 1)', 'MN = 1 وحدة', '(2)/(3) وحدة مربعة', '(16π)/(5) وحدة مكعبة'], vals = p => p.items.flatMap(i => i.rows.map(r => r.v));
+const go = async (S, v = 3) => { sheet = { asks: S.asks, steps: S.steps, results: S.results, ...(S.cases ? { cases: S.cases } : {}), ...(S.type ? { type: S.type } : {}), ...(S.answer ? { answer: S.answer } : {}) }; try { return (await call({ ...solve(S.q), v }, T)).problems[0]; } finally { sheet = null; } };
+await t('acceptance: the problem of Qatar shows all five results, in order, from one list', async () => {
+  const n = seen.length, p = await go(QATAR); assert.deepEqual(vals(p), FIVE); assert.deepEqual(p.items.map(i => [i.n, i.rows.length]), [['المطلوب 1', 2], ['المطلوب 2', 1], ['المطلوب 3', 1], ['المطلوب 4', 1]]); assert.equal(p.all, 1); assert.equal(seen.length, n + 1);
+  assert.equal(p.answer, '1) قيمة الثابت: k = 4 ، النقطة B: (2, 1)\n2) أكبر طول: MN = 1 وحدة\n3) المساحة: (2)/(3) وحدة مربعة\n4) الحجم: (16π)/(5) وحدة مكعبة'); assert.ok(!p.asks && !p.results);
+  const old = await go(QATAR, 2); assert.equal(old.answer, p.answer); assert.ok(!old.items && !old.all);
+});
+await t('results left out, given twice, out of order or against the steps are put right from the steps', async () => {
+  fill = d => d.fill.flatMap(f => QATAR.results.filter(r => r.ref === f.ref || f.ref === 'p' + r.ref[0]).map(r => ({ ...r, ref: f.ref, n: f.n ? r.n : 'اسم' })));
+  let p = await go({ ...QATAR, results: [QATAR.results[1]] }); assert.deepEqual(vals(p), FIVE); assert.match(seen.at(-1).model, /haiku/); // only the point, as it came to Walid
+  p = await go({ ...QATAR, results: [...QATAR.results].reverse().concat(QATAR.results[0]) }); assert.deepEqual(vals(p), FIVE);
+  p = await go({ ...QATAR, results: QATAR.results.map(r => r.ref === '3.1' ? R('3.1', '(7)/(3)') : r) }); assert.deepEqual(vals(p), FIVE);
+  p = await go({ ...QATAR, asks: QATAR.asks.slice(0, 3), results: QATAR.results.slice(0, 3) }); assert.equal(vals(p).length, 5); assert.deepEqual(p.items.map(i => i.n), ['المطلوب 1', 'المطلوب 2', 'المطلوب 3', 'المطلوب 4']); // the list itself forgot two parts
+  fill = d => d.fill.map(f => R(f.ref, '99'));
+  p = await go({ ...QATAR, results: QATAR.results.slice(0, 4) }); assert.equal(p.items[0].rows[0].v, 'الإجابة غير مكتملة'); assert.equal(vals(p).at(-1), 'لم يُحلّ'); assert.match(p.answer, /^الإجابة غير مكتملة\n1\)[^]*4\) الحجم: لم يُحلّ$/); fill = () => [];
+});
+// the sector problem of the Emirates: a relation to prove that holds only for one order of the points, and a result that is nothing without its name
+const SECTOR = { q: "في الشكل الهندسي الموضح أدناه، يمثل OAB قطاعاً دائرياً مركزه O ونصف قطره r = 10 cm، وقياس زاويته المركزية θ حيث 0 < θ < (π)/(2)، تقع النقطة C على نصف القطر O̅A̅ بحيث OC = 6 cm، ويقطع المستقيم المار بالنقطتين C و B ارتفاع القطاع العمودي النازل من B على O̅A̅ في النقطة D.\n1) أثبت أن مساحة المثلث BCD تُعطى بالعلاقة: Area(BCD) = 50 sinθ cosθ − 30 sinθ\n2) إذا كانت مساحة المثلث BCD تساوي (7)/(25) من مساحة المثلث OAB، فأوجد القيمة الدقيقة لـ cosθ و sinθ، ثم احسب θ بالراديان لأقرب ثلاث منازل عشرية.\n3) أوجد القيمة الدقيقة للمقدار: K = tan(2θ) + csc((θ)/(2))\n4) إذا تزايدت θ بمعدل 0.2 rad/s، فأوجد معدل تغير مساحة القطعة الدائرية الصغرى عند θ = (π)/(3).", asks: [A('1.1', '1', 'العلاقة المطلوب إثباتها'), A('2.1', '2', 'القيمة الدقيقة لـ cosθ'), A('2.2', '2', 'القيمة الدقيقة لـ sinθ'), A('2.3', '2', 'قياس الزاوية θ'), A('3.1', '3', 'قيمة المقدار K'), A('4.1', '4', 'معدل تغير مساحة القطعة')],
+  steps: [{"t": "المطلوب 1: في △OBD القائم الزاوية في D", "m": "BD = 10 sinθ"}, {"t": "من النسب المثلثية", "m": "OD = 10 cosθ"}, {"t": "شرط وقوع D على يمين C (الرسم لا يكفي لإثباته)", "m": "OD ≥ OC\n10 cosθ ≥ 6\ncosθ ≥ (3)/(5)"}, {"t": "بهذا الشرط؛ وفي الحالة العامة CD = |10 cosθ − 6|", "m": "CD = OD − OC\n= 10 cosθ − 6"}, {"t": "مساحة المثلث القائم الزاوية", "m": "Area(BCD) = (1)/(2) × CD × BD = 50 sinθ cosθ − 30 sinθ"}, {"t": "المطلوب 2: مساحة المثلث OAB", "m": "Area(OAB) = (1)/(2)(10)(10) sinθ = 50 sinθ"}, {"t": "sinθ ≠ 0 ∵ لأن 0 < θ < (π)/(2)", "m": "cosθ = (22)/(25)"}, {"t": "تتحقق من الشرط", "m": "(22)/(25) ≥ (3)/(5)"}, {"t": "من المتطابقة sin²θ + cos²θ = 1، و θ في الربع الأول", "m": "sinθ = (√141)/(25)"}, {"t": "باستخدام معكوس جيب التمام", "m": "θ ≈ 0.495 rad"}, {"t": "المطلوب 3: من قانون ضعف الزاوية", "m": "K = (44√141)/(343) + (5√6)/(3)"}, {"t": "المطلوب 4: مساحة القطعة الدائرية الصغرى", "m": "(dA)/(dt) = 5 cm²/s"}],
+  results: [{ ...R('1.1', 'Area(BCD) = 50 sinθ cosθ − 30 sinθ'), c: 'cosθ ≥ (3)/(5)' }, R('2.1', 'cosθ = (22)/(25)'), R('2.2', 'sinθ = (√141)/(25)'), R('2.3', 'θ ≈ 0.495 rad'), R('3.1', 'K = (44√141)/(343) + (5√6)/(3)'), R('4.1', '(dA)/(dt) = 5 cm²/s')] };
+await t('sector problem: six named results, the relation is marked as proved and carries its condition', async () => {
+  const n = seen.length; let p = await go(SECTOR); assert.equal(seen.length, n + 1); assert.deepEqual(p.items.map(i => i.rows.map(r => r.n)), [['تم إثبات العلاقة', 'بشرط'], ['القيمة الدقيقة لـ cosθ', 'القيمة الدقيقة لـ sinθ', 'قياس الزاوية θ'], ['قيمة المقدار K'], ['معدل تغير مساحة القطعة']]); assert.equal(vals(p)[1], 'cosθ ≥ (3)/(5)'); assert.ok(p.items.every(i => i.rows.every(r => !('c' in r)))); assert.match(p.answer, /^1\) تم إثبات العلاقة: Area[^\n]+ \(cosθ ≥ \(3\)\/\(5\)\)\n2\)/);
+  p = await go({ ...SECTOR, results: SECTOR.results.slice(1) }); assert.deepEqual(p.items[1].rows[0], { n: 'العلاقة المطلوب إثباتها', v: 'لم يُحلّ' }); // not proved, not marked as proved
+  const sys = seen.find(q => /ORDER OF POINTS/.test(q.system || '')).system; assert.match(sys, /CD = \|10 cosθ − 6\|/); assert.match(sys, /never ∵ together with «لأن»/); assert.match(sys, /always "العلاقة المطلوب إثباتها"/);
+  // the numbers themselves
+  const f = c => Math.abs(50 * c - 30); assert.ok([22, 8].every(k => Math.abs(f(k / 25) - 14) < 1e-9)); const th = Math.acos(22 / 25), h = 1e-6, seg = x => 50 * (x - Math.sin(x)); assert.ok(22 / 25 >= 3 / 5 && 8 / 25 < 3 / 5); assert.equal(th.toFixed(3), '0.495'); assert.ok(Math.abs(Math.tan(2 * th) + 1 / Math.sin(th / 2) - (44 * Math.sqrt(141) / 343 + 5 * Math.sqrt(6) / 3)) < 1e-9); assert.ok(Math.abs((seg(Math.PI / 3 + h) - seg(Math.PI / 3 - h)) / 2 / h * 0.2 - 5) < 1e-6);
+});
+await t('1, 3, 5 and 10 parts, some with several results', async () => {
+  for (const n of [1, 3, 5, 10]) { const asks = [], steps = [], results = []; let q = 'س:';
+    for (let i = 1; i <= n; i++) { q += `\n${i}) أوجد`; steps.push({ t: `المطلوب ${i}: `, m: `a_${i} = ${i * 7}` }); asks.push(A(i + '.1', n > 1 ? '' + i : '', 'أ')); results.push(R(i + '.1', `a = ${i * 7}`)); if (i % 2 === 0) { asks.push(A(i + '.2', '' + i, 'المماس')); steps.push({ t: '', m: `m = ${i}\ny = ${i}x + 3` }); results.push(R(i + '.2', '' + i, 'الميل'), R(i + '.2', `y = ${i}x + 3`, 'المعادلة')); } }
+    const k = seen.length, p = await go({ q, asks, steps, results, answer: 'a = 7' }); assert.equal(seen.length, k + 1);
+    if (n === 1) { assert.equal(p.answer, 'a = 7'); assert.ok(!p.items); continue; }
+    assert.deepEqual(vals(p), results.map(r => r.v)); assert.equal(p.answer.split('\n').length, n); }
+});
+await t('answer list: cases keep their own results, a refusal and a proof stay as they are', async () => {
+  const cases = [['وفق النص', '٣'], ['وفق الرسم', '٥']].map(([title, v]) => ({ title, k: 'ok', steps: [{ t: '', m: 'ح = ' + v }], res: [{ ...R('2.1', v), n: 'الحجم' }], say: '', note: '' })), k = seen.length;
+  let p = await go({ q: 'x: 1) a 2) b', asks: [A('1.1', '1', 'أ'), A('2.1', '2', 'الحجم')], steps: [{ t: 'المطلوب 1: ', m: 'أ = ٤' }], results: [R('1.1', '٤')], cases }); assert.equal(seen.length, k + 1); assert.deepEqual(vals(p), ['٤']); assert.deepEqual(p.cases.map(c => c.res[0].v), ['٣', '٥']); assert.equal(p.base, '1) أ: ٤');
+  p = await go({ q: 'x', asks: [A('1', '', 'x')], steps: [{ t: '', m: 'هذه ليست مسألة رياضيات' }], results: [], answer: 'هذه ليست مسألة رياضيات' }); assert.equal(p.answer, 'هذه ليست مسألة رياضيات'); assert.ok(!p.items);
+  p = await go({ q: 'x', type: 'proof', asks: [A('1', '', 'x')], steps: [{ t: '', m: 'a' }, { t: '', m: 'b' }], results: [], answer: 'a = b' }); assert.equal(p.answer, 'a = b'); assert.equal(seen.length, k + 3);
 });
 await t('translate, homework', async () => { const x = { problem: 'p', given: '', required: '', construction: '', answer: 'a', steps: [{ t: 't', m: 'm' }] }; assert.equal((await call({ task: 'translate', lang: 'en', data: { items: [x, x] } }, T)).items.length, 2); assert.equal((await call({ task: 'homework', lang: 'ar', images: img, data: { topics: ['lin'] } }, T)).items[0].right, '4'); });
 await t('the year sheet of every country arrives, a missing one falls back', async () => {
