@@ -1,5 +1,5 @@
 // Runs the Worker locally against a fake Claude: no account, no key, no cost.  WRANGLER=<path to wrangler's bin> node test.mjs
-import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
+import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
 const HERE = import.meta.dirname, seen = []; let mode = 'ok';
 const fake = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c).on('end', () => {
   const m = JSON.parse(b); seen.push({ ...m, key: q.headers['x-api-key'] });
@@ -87,7 +87,15 @@ await t('usage: junk is refused, the numbers need the code', async () => { for (
 await t('usage: daily limit, and ratings have their own store', async () => { let s = 200; for (let i = 0; i < 60 && s === 200; i++) s = await use(phone(report('many' + i + 'x'))); assert.equal(s, 429); assert.equal(await rate({ id: 'e'.repeat(20), n: 5, q: '' }), 200); });
 await stop();
 
-stop = await start({ OPEN: '1', DAY_USD: '0.05', IP_DAY: '9999' });
+stop = await start({ OPEN: '1', DAY_USD: '0.05', RAISED: '', IP_DAY: '9999' });
 await t('30 requests at once cannot pass the money limit', async () => { const r = await Promise.all(Array.from({ length: 30 }, (_, i) => call(solve('1'), { 'x-device': 'many-dev-' + i }))); const ok = r.filter(x => x.s === 200).length; assert.ok(ok >= 1 && ok < 30, 'served ' + ok); assert.ok(r.every(x => x.s === 200 || x.error === 'paused')); await new Promise(f => setTimeout(f, 300)); const u = await usage(); assert.ok(u.spend[0].usd <= 0.05); assert.equal(u.held, 0); });
 await t('Sonnet does not fit in this budget', async () => assert.equal((await call(solve('prove that a=a'))).error, 'paused'));
+await stop();
+
+stop = await start({ OPEN: '1', DAY_USD: '9', MONTH_USD: '0.05', IP_DAY: '9999' });
+await t('the month limit stops the service, also on a day with room', async () => { const r = await Promise.all(Array.from({ length: 30 }, (_, i) => call(solve('1'), { 'x-device': 'many-dev-' + i }))); const ok = r.filter(x => x.s === 200).length; assert.ok(ok >= 1 && ok < 30, 'served ' + ok); assert.ok(r.every(x => x.s === 200 || x.error === 'paused')); await new Promise(f => setTimeout(f, 300)); const u = await usage(); assert.ok(u.spend[0].usd <= 0.05); });
+await t('the raised day limit ends by itself', async () => {
+  const src = readFileSync(join(HERE, 'worker.js'), 'utf8'), a = src.indexOf('const num ='), L = new Function('const bankDay = () => "x";' + src.slice(a, src.indexOf('/* ---------- prompts')).replace('export ', '') + 'return limits')();
+  assert.deepEqual(['2026-12-30', '2027-01-31', '2027-02-01', '2027-12-30'].map(d => L({ DAY_USD: '5', MONTH_USD: '150' }, d)).map(x => [x.dayUsd, x.monthUsd]), [[15, 150], [15, 150], [5, 150], [5, 150]]);
+});
 const log = await stop(); assert.doesNotMatch(log, /prove that|device-0/); console.log('ok  nothing private in the log'); console.log(n + 1 + ' passed'); fake.close(); process.exit(0);
