@@ -42,7 +42,7 @@
     if (me) {
       const u = { f: me.f, a: me.a, l: App.lang, r: ['mother', 'father'].includes(p.role) ? 'parent' : !p.role || p.role === 'student' ? 'student' : 'other' }; c.u.push(u);
       const ids = App.profiles.map(x => x.id); Object.keys(st.seen).forEach(k => { if (k !== '$' && !ids.includes(k)) delete st.seen[k]; });
-      try { const y = App.yearInfo && await App.yearInfo(p); if (y) { u.y = y.year; u.g = y.stage; } } catch (e) {}
+      if (u.r !== 'student') u.y = u.g = 'ليس طالبًا'; else try { const y = App.yearInfo && await App.yearInfo(p); if (y) { u.y = y.year; u.g = y.stage.split(':')[0].trim(); } } catch (e) {}
     }
     if (me || ph) save();
     if (me || ph || (st.q && st.q.length)) later(12000);
