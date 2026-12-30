@@ -1,6 +1,6 @@
 // Runs the Worker locally against a fake Claude: no account, no key, no cost.  WRANGLER=<path to wrangler's bin> node test.mjs
 import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
-const ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', slow = 1;
+const ELL = JSON.parse(readFileSync(join(import.meta.dirname, 'ellipse.json'), 'utf8')), ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', slow = 1;
 const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { try { return r.end(readFileSync(join(HERE, q.url))); } catch { r.writeHead(404); return r.end(); } } let b = ''; q.setEncoding('utf8').on('data', c => b += c).on('end', () => {
   const m = JSON.parse(b); seen.push({ ...m, key: q.headers['x-api-key'] });
   const send = (s, o) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
@@ -11,6 +11,7 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   else if (p.items && p.items.items.properties.student) out = { items: [{ label: '1', problem: '2+2', student: '5', correct: false, right: '4', note: 'n', lines: [], first_wrong: 0, why: '', topic: 'lin' }] };
   else if (p.items) out = { items: JSON.parse(last) };
   else if (p.problems.items.properties.fig) out = { problems: mode === 'other' ? [{ label: '1', maths: false, text: '', fig: false }] : [{ label: '1', maths: true, text: '2+2', fig: false }, ...(mode === 'mixed' ? [{ label: '2', maths: false, text: '', fig: false }] : [])] };
+  else if (mode === 'ellipse') out = { problems: JSON.parse(last).map(x => ({ ...ELL, id: x.id })) };
   else if (mode === 'rod') out = { problems: JSON.parse(last).map(x => ({ ...ROD, id: x.id })) };
   else out = { problems: JSON.parse(last).map(x => ({ id: x.id, problem: x.problem, type: 'solve', given: '', required: '', construction: '', steps: [{ t: '', m: m.model }], answer: 'A' + x.id })) };
   if (m.stream) { // the same answer in small pieces, as Claude streams it
@@ -48,11 +49,18 @@ await t('20 problems are split', async () => { const r = await call(solve(...Arr
 await t('unusable Haiku answer goes to Sonnet once', async () => { mode = 'junk'; const r = await call(solve('2+2'), T); assert.equal(r.s, 200); assert.deepEqual(r._models, ['claude-haiku-5-5', 'claude-sonnet-5-6']); });
 await t('warning and cases: v 3 gets them apart, an older app gets every step in one list', async () => {
   mode = 'rod'; let p = (await call({ ...solve('2+2'), v: 3 }, T)).problems[0];
-  assert.equal(p.warn.k, 'conflict'); assert.deepEqual(p.cases.map(c => c.k), ['none', 'if']); assert.deepEqual(p.cases[1].res, ROD.cases[1].res); assert.equal(p.steps.length, 2);
+  assert.equal(p.warn.k, 'conflict'); assert.deepEqual(p.cases.map(c => c.k), ['none', 'if']); assert.deepEqual(p.cases[1].res, ROD.cases[1].res.map(({ n, v }) => ({ n, v }))); assert.equal(p.steps.length, 2);
   assert.equal(p.answer, 'الشد بعيدًا عن الحائط: لا يمكن تحقيق الاتزان.\nالشد نحو الحائط: أقل ثقل: ٨/١٥ نيوتن ؛ أكبر ثقل: ٣٢٨/٩ نيوتن بشرط أن يشد الخيط الطرف أ نحو الحائط.');
   const back = (await call({ task: 'translate', v: 3, lang: 'en', data: { items: [p, { problem: 'q', steps: [{ t: '', m: '1' }], answer: '1' }] } }, T)).items; assert.deepEqual(back[0].cases, p.cases); assert.deepEqual(back[0].warn, p.warn); assert.ok(!back[1].cases && !back[1].warn && back[1].answer === '1');
   p = (await call({ ...solve('2+2'), v: 2 }, T)).problems[0]; assert.ok(!p.warn && !p.cases); assert.equal(p.steps.length, 1 + 2 + 7 + 8); assert.match(p.steps[0].t, /٤٠ سم، وفي الرسم ٦٠ سم/); assert.match(p.steps[3].t, /^الشد بعيدًا عن الحائط: /);
   mode = 'ok'; p = (await call({ ...solve('2+2'), v: 3 }, T)).problems[0]; assert.ok(!('warn' in p) && !('cases' in p)); assert.equal(p.answer, 'A0');
+});
+await t('drawing against words: both regions, points as pairs, tangent and normal apart', async () => {
+  mode = 'ellipse'; const p = (await call({ ...solve({ label: '', problem: 'x', fig: true }), images: img, v: 3 }, T)).problems[0];
+  assert.ok(!('region' in p)); assert.deepEqual(p.cases.map(c => c.res[0].v), ['٣٣π/٢ وحدة مكعبة', '١٨π وحدة مكعبة']); assert.equal(p.base, ELL.answer); assert.deepEqual(p.answer.split('\n').slice(-2).map(x => x.split(':')[0]), ['المطلوب 3 وفق نص المسألة', 'المطلوب 3 وفق الرسم']);
+  assert.deepEqual(p.items[0].rows[1], { n: 'ق_٢', v: '(−√٧ ، ٠)', x: '−√٧', y: '٠' }); assert.deepEqual(p.items.slice(2).map(i => [i.n, i.rows.length]), [['المماس', 2], ['العمودي', 2]]);
+  const b = (await call({ task: 'translate', v: 3, lang: 'en', data: { items: [p] } }, T)).items[0]; assert.deepEqual([b.items, b.cases, b.base, b.answer], [p.items, p.cases, p.base, p.answer]);
+  assert.match(seen[0].system, /SHADED REGION[^]*never two answers for one region/);
 });
 const job = async (body, dev = 'device-0001', stopAfter, h = T) => { // reads the lines; stopAfter = leaves after so many
   const c = new AbortController(), r = await fetch('http://127.0.0.1:9912/v1/ai', { method: 'POST', signal: c.signal, headers: { 'content-type': 'application/json', 'x-device': dev, ...h }, body: JSON.stringify({ v: 3, ...body }) });

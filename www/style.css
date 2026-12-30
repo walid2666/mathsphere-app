@@ -2284,3 +2284,9 @@ body[data-theme=light] .sv-rate-w textarea,body[data-theme=light] .sv-rate-w .sv
 .mx-in.mx-in.pr{display:inline;white-space:normal;max-width:none}
 .sv-hq-card .sv-m{padding-inline-start:0}
 .mx-in[dir=rtl],.mx-in [dir=rtl]{word-spacing:.08em}.mx-in[dir=rtl] .mx-f{word-spacing:.16em}
+/* steps shown while the solution is being written; the button after a cut connection */
+.sv-live{display:contents}
+.sv-live .sv-new{animation:svlive .35s ease both}
+.sv-cut{display:grid;gap:12px;justify-items:center;text-align:center}.sv-cut p{margin:0}
+@keyframes svlive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sv-live .sv-new{animation:none}}
