@@ -33,11 +33,17 @@ const LANG = {
 };
 const NOTE = { ar: 'one short sentence in correct Modern Standard Arabic (فصحى)', fr: 'one short sentence in French', es: 'one short sentence in Spanish', pt: 'one short sentence in European Portuguese', en: 'one short sentence in English', us: 'one short sentence in English' };
 
+const RTL = `DIRECTION on Arabic pages. Words run right to left, and so does maths made of Arabic letters (س ص أ ب ل د) or of numbers alone: the term nearest the RIGHT comes first. So the first coordinate of a point is the one on the right, the number being subtracted from and the numerator are on the right, and a relation is read from the right ("1− ≥ ص" seen on paper means ص ≤ −1). A minus sign goes with the number it touches, on either side of it. Maths with Latin letters (x, y, AB, P(A)) runs left to right even on an Arabic page. A sentence that reaches the left end of a line goes on at the RIGHT end of the next line, so a number that opens a line belongs to what closed the line above. Write everything in reading order: what is read first comes first. Before you finish, check every point, subtraction, fraction, inequality, "=" value and answer choice against the photo once more.`;
+
 const P = {
   read: () => `Read the maths problems in this photo EXACTLY as written (printed or handwritten, Arabic, English, French, Spanish or Portuguese). Do NOT solve anything.
-Write each problem in plain text maths using symbols like × ÷ − √ ² ³ π ∫ ∠ △ (no LaTeX), keeping its words in their own language; use س for an Arabic unknown if the page uses it.
+Write each problem in plain text maths using symbols like × ÷ − √ ² ³ π ∫ ∠ △ (no LaTeX), keeping its words in their own language.
+Keep the page's own symbols: س ص ع ت ن هـ, جا جتا ظا, لو, نهـا stay Arabic, x y z sin cos stay Latin. Keep its digits: ٠١٢٣٤٥٦٧٨٩ stay ٠١٢٣٤٥٦٧٨٩ and 0123456789 stay 0123456789. Fractions as (س² − ٩)/(س + ١), roots as √(س + ١), powers as س^(ن + ١), small lowered text as ح_٨ or لو_هـ, derivatives as د′(س) and د″(س), a vector as أ⃗, limits as نهـا(س ← ٠) or lim(x → 0).
+Give every answer choice, on a line of its own, the letter printed beside IT ("أ) …", "ب) …"). Choices often stand two or four in a row: on an Arabic page أ is on the right and ب to its left, then ج on the right of the next row and د to its left.
 List them in page order (top to bottom; on Arabic pages the right column before the left). Sub-parts are separate problems; repeat in each the data it needs from the main question. "label" = the number or letter printed beside it ("1", "2-a", "ب"), or "" if none. At most ${MAX_ITEMS}.
 "fig" = true only when the problem cannot be solved without looking at a drawing, graph or table on the page.
+${RTL}
+MISSING PARTS. If a letter, number or sign is not on the page, is cut off or cannot be read, write □ in its place. Never guess it, never close the gap silently, never change a sign into another one. Leave the dots of a blank that the student has to fill in as they are.
 ${GUARD}`,
   solve: l => `You are the top student in the class writing a model exam answer (ages 6 to 18, any curriculum: Egyptian, Gulf, British, American, IB, French, Spanish, Portuguese).
 You get problems as a JSON list. Solve ALL of them in the given order and copy each "id" unchanged. If a photo is attached, use it only for the drawing, graph or table that a problem refers to.
@@ -48,16 +54,21 @@ Write the solution exactly the way a strong student writes it on the exam paper:
 - Each step: "m" is the mathematical statement; "t" is only the short formal reason or operation ${REASON[l]}, or "" when the line is self-evident.
 - Use ∵ and ∴ where a student would. Maths in plain text with symbols like × ÷ − √ ² π ∫ ∠ △ ≅ ∥ ⊥ (no LaTeX, no markdown).
 - For a PROOF ("prove that", "برهن أن", "أثبت أن", geometry): "type" is "proof", fill "given", "required" and "construction" ("" if none); each step: "m" = the statement, "t" = its reason (theorem, given, axiom). Finish with a step whose m is the required statement. Otherwise "type" is "solve" and those three are "".
+- NOTATION: keep the problem's own. If it uses Arabic symbols, every step and the answer use only Arabic symbols and the same digits as the problem: جا جتا ظا (never sin cos tan), لو and لو_هـ (never log ln), نهـا(س ← ٠), د(س) د′(س), دص/دس, ت for the imaginary unit if the problem writes ت, س ص ع for the axes, ث for the constant of integration, هـ for an angle that needs a name, ^ن ق_ر for combinations, ^ن ل_ر for permutations; not one Latin letter. If it uses Latin letters, keep Latin letters. Write fractions as (a + b)/c, roots as √(a + b), powers as a^(n + 1) with brackets round anything longer than one number or letter. Points and vectors in reading order: first coordinate first.
+- CHOICES: work the result out first, then compare it with every choice, sign by sign and in order. Name a letter only when that choice equals your result exactly. If none does, check your work once more; if still none does, give your result and say that it matches none of the choices as they were read, so the photo or the text needs checking. Never name the nearest one, never explain a difference away. "answer" gives the letter and the value.
 - "answer": the final result in one short line (for a proof: the required statement + ∎).
 - If a problem lacks data or cannot be read, do not invent data: say so in "answer" and in one step.
+- □ in a problem marks something missing from the photo. If the solution depends on it, do not solve and do not guess: write ONE step and an "answer" that say the problem is incomplete in the photo, name what is missing and ask for a clearer photo or for the missing part to be typed.
 ${GUARD}`,
   translate: l => `Translate worked maths solutions into ${LANG[l]}. They must read like a top student's exam answer in that language: formal, short, the usual school terms.
-You get them as a JSON list. Keep every item with its "id", every step and their order. In "m" keep the mathematics exactly (numbers, symbols, letters, ∵ ∴); translate only words inside it. Translate "t", "problem", "given", "required", "construction" and the words in "answer". Do not solve again, do not add or drop anything. No markdown, no LaTeX.
+You get them as a JSON list. Keep every item with its "id", every step and their order. In "m" keep the mathematics exactly (numbers, symbols, letters, ∵ ∴); translate only words inside it; but when Arabic symbols go into another language, write its usual symbols (س → x, جتا → cos, ت → i, ٣ → 3, نهـا → lim). Translate "t", "problem", "given", "required", "construction" and the words in "answer". Do not solve again, do not add or drop anything. No markdown, no LaTeX.
 ${GUARD}`,
   homework: (l, topics) => `You are a strict but fair maths teacher marking a student's homework from a photo. The page shows printed or handwritten problems and the STUDENT'S OWN handwritten answers (Arabic, English, French, Spanish or Portuguese).
 For EVERY problem on the page, in page order (Arabic pages: right column before left), read the problem and what the student wrote, solve it yourself, and decide whether the student's final answer is correct (equivalent forms count as correct; a missing answer is wrong).
 "label": the number printed beside it. "problem": the problem in plain text maths. "student": the student's final answer as written ("" if none). "right": the correct final answer. "note": ${NOTE[l]} saying exactly where the mistake is, or a short praise if correct. "lines": the student's working for this problem, line by line exactly as written, in plain text maths (empty if only a final answer). "first_wrong": the 1-based number of the FIRST wrong line in "lines" (0 if every line is right or there are none). "why": ${NOTE[l]} explaining what is wrong in that line ("" if none). "topic": one id from [${topics.join(', ')}].
-At most 25 items. ${GUARD}`
+At most 25 items.
+${RTL}
+${GUARD}`
 };
 
 const S = { type: 'string' }, B = { type: 'boolean' }, I = { type: 'integer' };
@@ -142,12 +153,13 @@ async function run(q, env, ctx, bank, who, spent) {
 
   if (q.task === 'read') {
     const img = image(q.images, true); await take(1, 0, 0);
-    return call({ model: HAIKU, effort: 'medium', system: P.read(), content: [img, text('Read the problems in this photo.')], schema: SCHEMA.read }, o => Array.isArray(o.problems));
+    // Arabic pages: Haiku mixes up the right-to-left order (points, subtractions, inequalities), Sonnet read all of the trial's pages
+    return call({ ...(l === 'ar' ? { model: SONNET, effort: 'low' } : { model: HAIKU, effort: 'medium' }), system: P.read(), content: [img, text('Read the problems in this photo.')], schema: SCHEMA.read }, o => Array.isArray(o.problems));
   }
   if (q.task === 'homework') {
     const img = image(q.images, true), topics = (Array.isArray(d.topics) ? d.topics : []).filter(t => /^[\w-]{1,24}$/.test(t)).slice(0, 60);
     if (!topics.length) bad(); await take(1, 0, 0);
-    return call({ model: HAIKU, effort: 'high', system: P.homework(l, topics), content: [img, text('Mark this homework.')], schema: SCHEMA.homework }, o => Array.isArray(o.items));
+    return call({ ...(l === 'ar' ? { model: SONNET, effort: 'medium' } : { model: HAIKU, effort: 'high' }), system: P.homework(l, topics), content: [img, text('Mark this homework.')], schema: SCHEMA.homework }, o => Array.isArray(o.items));
   }
   if (!Array.isArray(d.items) || !d.items.length || d.items.length > MAX_ITEMS) bad();
 
