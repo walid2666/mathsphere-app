@@ -257,7 +257,7 @@
     ['answer', 'given', 'required', 'construction'].forEach(k => { if (h[k]) h[k] = f(h[k]); }); h.steps.forEach(x => { x.t = f(x.t); x.m = f(x.m); });
   }
   function marks(e) { if (!e || e._num) return; e._num = 1; ['problem', 'q', 'answer', 'given', 'required', 'construction'].forEach(k => { if (typeof e[k] === 'string') e[k] = num(e[k]); }); (e.steps || []).forEach(x => { if (x.t) x.t = num(x.t); if (x.m) x.m = num(x.m); });  }
-  const of = e => e && e.photo && (marks(e), 1) && Array.isArray(e.steps) && !(e.check === 'engine' || e.check === 'fixed') ? { ind: indOf(e), r: rtlOf(e) && /[\u0621-\u064A]/.test(e.steps.map(x => x.m + x.t).join('')) } : null;
+  const of = e => e && e._arx ? { ind: !!e._arx.d, r: true } : e && e._ar && window.MWNt && !e.error && S && S.sl() === 'ar' ? { ind: !!e._ar.d, r: true } : e && e.photo && (marks(e), 1) && Array.isArray(e.steps) && !(e.check === 'engine' || e.check === 'fixed') ? { ind: indOf(e), r: rtlOf(e) && /[\u0621-\u064A]/.test(e.steps.map(x => x.m + x.t).join('')) } : null;
   window.MWMx = { num, dom, lines, draw, fix, page, lang, plain, of, parse, rtl, rows };
   const S = window.Solver;
   if (S) ['_render', 'renderHints'].forEach(k => { const f = S[k]; if (f) S[k] = function (e) { const old = cur; cur = of(e); hold = k === 'renderHints' ? cur : null; try { return f.apply(this, arguments); } finally { cur = old; } }; });
