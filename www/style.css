@@ -2226,5 +2226,5 @@ body[data-theme=light] .sv-rate{background:#fff;border-color:#dfe5ee;color:#1b24
 .sv-rate-w .sv-rate-m:not(:empty){margin-top:8px}
 body[data-theme=light] .sv-rate-w textarea,body[data-theme=light] .sv-rate-w .sv-rate-who{background:#f6f8fb}
 
-/* web 461: Latin maths inside Arabic text is one block; the mark after it stays with it */
+/* web 462: Latin maths inside Arabic text is one block; the mark after it stays with it */
 .mx-in{display:inline-block;max-width:100%;white-space:normal}.mx-k{white-space:nowrap}
