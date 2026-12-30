@@ -24,12 +24,23 @@
   // web 454: signs beside the phone keyboard, one tap each, without leaving it
   const QS = ['x²', 'xʸ', '√', '÷', '×', '( )', '=', 'π', 'θ', '°', '≤', '≥', '≠', '|x|', '∛', '∫', '∞', 'sin', 'cos', 'tan', 'log', 'ln', '↵'];
   const INS = { log: 'log(', lim: 'lim x→', 'xʸ': '^', '( )': '()', 'sin⁻¹': 'sin⁻¹(', 'cos⁻¹': 'cos⁻¹(', 'tan⁻¹': 'tan⁻¹(', ln: 'ln(', '∛': '∛(', '|x|': '||', '[ ]': '[]', '↵': '\n', ',': ', ' };
+  // web 457 (Walid): the same calculator in Arabic or English signs; one switch turns every key, in its own place
+  const AF = { '.': '٫', x: 'س', y: 'ص', z: 'ع', n: 'ن', a: 'أ', b: 'ب', e: 'هـ', 'x²': 'س²', 'xʸ': 'س<sup>ص</sup>', sin: 'جا', cos: 'جتا', tan: 'ظا', log: 'لو', ln: 'لو<sub>هـ</sub>', lim: 'نهـا', 'd/dx': 'ء/ءس', 'sin⁻¹': 'جا<sup>−١</sup>', 'cos⁻¹': 'جتا<sup>−١</sup>', 'tan⁻¹': 'ظا<sup>−١</sup>', '|x|': '|س|', '%': '٪', ',': '،' };
+  const AI = { '.': '٫', x: 'س', y: 'ص', z: 'ع', n: 'ن', a: 'أ', b: 'ب', e: 'هـ', sin: 'جا(', cos: 'جتا(', tan: 'ظا(', log: 'لو(', ln: 'لو_هـ(', lim: 'نهـا س←', 'd/dx': 'ء/ءس(', 'sin⁻¹': 'جا⁻¹(', 'cos⁻¹': 'جتا⁻¹(', 'tan⁻¹': 'ظا⁻¹(', '%': '٪', ',': '، ' };
+  const ard = d => '٠١٢٣٤٥٦٧٨٩'[d], sa = () => window.MWArk && MWArk.cc() === 'sa';
+  const face = k => /^\d$/.test(k) ? ard(k) : k === 'π' && sa() ? 'ط' : AF[k] || k, put = k => /^\d$/.test(k) ? ard(k) : k === 'π' && sa() ? 'ط' : AI[k];
+  S.keyAr = function () {
+    if (!window.MWArk || this.lang !== 'ar' && this._kar == null) return false;
+    if (this._kar == null) { try { this._kar = JSON.parse(localStorage.getItem('mwk.calcAr')); } catch (e) { } }
+    return this._kar == null ? MWArk.book() : !!this._kar;
+  };
   const mk = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 
   const key0 = S.key;
   S.key = function (k) {
-    if (!(k in INS)) return key0.call(this, k);
-    const t = this.input, v = t.value, a = t.selectionStart ?? v.length, b = t.selectionEnd ?? v.length, s = INS[k];
+    const A = this.keyAr() ? put(k) : null;
+    if (!A && !(k in INS)) return key0.call(this, k);
+    const t = this.input, v = t.value, a = t.selectionStart ?? v.length, b = t.selectionEnd ?? v.length, s = A || INS[k];
     t.value = v.slice(0, a) + s + v.slice(b);
     const c = a + (/^(\( \)|\|x\||\[ \])$/.test(k) ? 1 : s.length); t.setSelectionRange(c, c);
     window.Sound && Sound.op && Sound.op();
@@ -50,6 +61,9 @@
     // web 449: three pages of one keyboard, always in sight: numbers · letters (the phone's own keyboard) · signs
     this.kbTabs = mk('div', 'sv2-tabs');
     ['abc', 'num', 'sym'].forEach(k => { const b = mk('button', 'sv2-tab'); b.type = 'button'; b.dataset.k = k; b.onclick = e => { e.stopPropagation(); me.kbPage(k); }; this.kbTabs.appendChild(b); });
+    this.flipBtn = mk('button', 'sv2-flip', '<i>عربي</i><i>EN</i>'); this.flipBtn.type = 'button'; this.kbTabs.appendChild(this.flipBtn);
+    this.flipBtn.onclick = e => { e.stopPropagation(); me._kar = !me.keyAr(); try { localStorage.setItem('mwk.calcAr', JSON.stringify(me._kar)); } catch (x) { } if (window.MWNew) MWNew.seen('solvear'); if (me._arn) { me._arn.remove(); me._arn = null; } me.paintTools(); };
+    this.kbTabs.addEventListener('mousedown', e => { if (e.target.closest('.sv2-flip')) e.preventDefault(); });
     // web 454 (Walid): the phone keyboard is the main one. A tap on the box opens it, unless the numbers or signs page is in use
     this.input.addEventListener('click', () => { if (me.kbMode !== 'sys' && (!me.input.value || me.pad.classList.contains('collapsed'))) me.kbPage('abc'); });
     { // the phone keyboard was closed with Back: the box lets go, so the tab bar comes back and a tap opens it again
@@ -63,13 +77,13 @@
     // keypad: maths functions row + numbers
     this.pad.innerHTML = '';
     const fk = mk('div', 'sv2-fk'), kp = mk('div', 'sv2-kp');
-    FN.forEach(k => { const b = mk('button', 'sv-key fn' + (k === '⌫' ? ' del' : '')); b.type = 'button'; b.textContent = k; b.onclick = () => { me.key(k); me.fitIn(); }; fk.appendChild(b); });
-    KP.forEach(k => { const b = mk('button', 'sv-key' + (/^[0-9.]$/.test(k) ? ' num' : ' op')); b.type = 'button'; b.textContent = k; b.onclick = () => { me.key(k); me.fitIn(); }; kp.appendChild(b); });
+    FN.forEach(k => { const b = mk('button', 'sv-key fn' + (k === '⌫' ? ' del' : '')); b.type = 'button'; b.dataset.k = k; b.onclick = () => { me.key(k); me.fitIn(); }; fk.appendChild(b); });
+    KP.forEach(k => { const b = mk('button', 'sv-key' + (/^[0-9.]$/.test(k) ? ' num' : ' op')); b.type = 'button'; b.dataset.k = k; b.onclick = () => { me.key(k); me.fitIn(); }; kp.appendChild(b); });
     const s1 = mk('div', 'sv2-fk sy'), s2 = mk('div', 'sv2-kp sy');
-    [[S1, s1], [S2, s2]].forEach(([A, box]) => A.forEach(k => { const b = mk('button', 'sv-key ' + (k === '⌫' ? 'fn del' : box === s1 ? 'fn' : k === '↵' ? 'op nl' : 'op')); b.type = 'button'; b.dataset.s = k; b.textContent = k; b.onclick = () => { me.key(k); me.fitIn(); if (k === '↵') me.input.scrollTop = 1e6; }; box.appendChild(b); }));
+    [[S1, s1], [S2, s2]].forEach(([A, box]) => A.forEach(k => { const b = mk('button', 'sv-key ' + (k === '⌫' ? 'fn del' : box === s1 ? 'fn' : k === '↵' ? 'op nl' : 'op')); b.type = 'button'; b.dataset.s = b.dataset.k = k; b.onclick = () => { me.key(k); me.fitIn(); if (k === '↵') me.input.scrollTop = 1e6; }; box.appendChild(b); }));
     this.pad.append(fk, kp, s1, s2);
     this.quick = mk('div', 'sv2-quick');
-    QS.forEach(k => { const b = mk('button', 'sv-key'); b.type = 'button'; b.dataset.s = k; b.textContent = k; b.onclick = e => { e.stopPropagation(); me.key(k); me.fitIn(); me.wipeSee(); if (k === '↵') me.input.scrollTop = 1e6; }; this.quick.appendChild(b); });
+    QS.forEach(k => { const b = mk('button', 'sv-key'); b.type = 'button'; b.dataset.s = b.dataset.k = k; b.onclick = e => { e.stopPropagation(); me.key(k); me.fitIn(); me.wipeSee(); if (k === '↵') me.input.scrollTop = 1e6; }; this.quick.appendChild(b); });
     // the box keeps the cursor (and the phone keyboard stays up) while a key is tapped
     [this.pad, this.quick].forEach(z => z.addEventListener('mousedown', e => e.preventDefault()));
     this.pad.addEventListener('click', () => me.wipeSee());
@@ -94,7 +108,6 @@
     new MutationObserver(() => { me.fitIn(); me.wipeSee(); }).observe(host, { attributes: true, attributeFilter: ['class'] }); // empty page ↔ solution
   };
   S.kbPage = function (k) {
-    if (this._kbn && window.MWNew && k !== 'abc') { MWNew.seen('solvekb2'); this._kbn.remove(); this._kbn = null; }
     this.pad.classList.toggle('sym', k === 'sym');
     if (k === 'abc') { this.setKb('sys', true); setTimeout(() => { if (this.kbMode === 'sys' && document.activeElement === this.input) document.body.classList.add('mw-typing'); }, 160); return; }
     if (this.kbMode === 'sys') this.setKb('calc', true);
@@ -126,10 +139,10 @@
   };
   S.fitIn = function () {
     const t = this.input; if (!t) return;
-    const v = t.value, long = Math.max(...v.split('\n').map(s => s.length)), n = Math.max(long, v.length / 2), words = /[\u0621-\u064A]{3,}/.test(v);
+    const v = t.value, long = Math.max(...v.split('\n').map(s => s.length)), n = Math.max(long, v.length / 2), words = /[\u0621-\u064A]{3,}/.test(v.replace(/جتا|ظتا|قتا|نه[ـ]*ا|لو_هـ/g, '')), rt = /[\u0621-\u064A\u0660-\u0669]/.test(v) && !/[A-Za-z]/.test(v);
     t.style.fontSize = n > 40 || words && v.length > 30 ? '20px' : n > 24 || /\n/.test(v) || words ? '24px' : '';
     // a line that starts with Arabic words goes right to left, a line of maths stays left to right
-    t.style.unicodeBidi = words ? 'plaintext' : ''; t.style.textAlign = words ? 'start' : '';
+    t.style.direction = rt ? 'rtl' : ''; t.style.unicodeBidi = words && !rt ? 'plaintext' : ''; t.style.textAlign = words || rt ? 'start' : '';
     // after solving, the box is as tall as the problem: no line is cut in half (up to a third of the screen, then it scrolls)
     t.style.height = ''; t.style.paddingBottom = ''; t.style.maxHeight = ''; t.style.flex = '';
     if (v && this.host && !this.host.classList.contains('sv-empty')) { const m = Math.max(150, Math.round(innerHeight * .34)); t.style.maxHeight = m + 'px'; t.style.flex = '0 0 auto'; t.style.height = 'auto'; const need = t.scrollHeight + 2, c = getComputedStyle(t), lh = parseFloat(c.lineHeight) || parseFloat(c.fontSize) * 1.35, top = parseFloat(c.paddingTop) || 0; if (need <= m) t.style.height = need + 'px'; else { t.style.paddingBottom = '0px'; t.style.height = Math.round(top + Math.floor((m - top - 2) / lh) * lh + 2) + 'px'; } }
@@ -143,19 +156,20 @@
   };
   S.paintTools = function () {
     if (!this.kbTabs) return;
-    // new-feature badge on the title (Walid's standing rule); home.js (MWNew) loads after this file
-    if (!this._nbDone && window.MWNew) { this._nbDone = 1; const b = MWNew.badge('solveparts'); if (b.nodeType === 1) this._nb = b; }
-    if (this._nb && this._nb.parentNode !== this.titleEl) this.titleEl.appendChild(this._nb);
+    const ar = this.keyAr(), flip = ar || this.lang === 'ar' || /^(eg|sa|kw|ae|qa)$/.test(window.MWArk ? MWArk.cc() : '');
+    [this.pad, this.quick].forEach(z => { z.classList.toggle('ar', ar); z.querySelectorAll('[data-k]').forEach(b => { b.innerHTML = ar ? face(b.dataset.k) : b.dataset.k.replace('<', '&lt;'); b.dir = ar ? 'rtl' : 'ltr'; }); });
+    this.flipBtn.hidden = !flip; this.flipBtn.firstChild.className = ar ? 'on' : ''; this.flipBtn.children[1].className = ar ? '' : 'on';
+    this.flipBtn.setAttribute('aria-label', L(['قلب المفاتيح بين العربية والإنجليزية', 'Switch the keys between Arabic and English', 'Passer les touches en arabe ou en anglais', 'Cambiar las teclas entre árabe e inglés', 'Mudar as teclas entre árabe e inglês']));
+    if (!this._ard && window.MWNew) { this._ard = 1; const b = MWNew.badge('solvear'); if (b.nodeType === 1) this._arn = b; }
+    if (this._arn) this.flipBtn.appendChild(this._arn);
     this.photoBtn.innerHTML = svg(IC.cam) + '<span>' + L(['صوّر', 'Photo', 'Photo', 'Foto', 'Foto']) + '</span>';
     this.boardBtn.innerHTML = svg(IC.board) + '<span>' + L(['السبورة', 'Whiteboard', 'Tableau', 'Pizarra', 'Quadro']) + '</span>';
     const now = this.kbMode === 'sys' ? 'abc' : this.pad.classList.contains('sym') ? 'sym' : 'num';
-    const TB = { num: ['123', L(['أرقام', 'Numbers', 'Chiffres', 'Números', 'Números'])], abc: [this.lang === 'ar' ? 'أ ب ج' : 'ABC', L(['حروف', 'Letters', 'Lettres', 'Letras', 'Letras'])], sym: ['θ ≤ y', L(['رموز', 'Signs', 'Signes', 'Signos', 'Sinais'])] };
+    const TB = { num: [ar ? '١٢٣' : '123', L(['أرقام', 'Numbers', 'Chiffres', 'Números', 'Números'])], abc: [this.lang === 'ar' ? 'أ ب ج' : 'ABC', L(['حروف', 'Letters', 'Lettres', 'Letras', 'Letras'])], sym: [ar ? 'س ≤ θ' : 'θ ≤ y', L(['رموز', 'Signs', 'Signes', 'Signos', 'Sinais'])] };
     this.kbTabs.querySelectorAll('.sv2-tab').forEach(b => { const k = b.dataset.k; b.innerHTML = '<b>' + TB[k][0] + '</b><span>' + TB[k][1] + '</span>'; b.classList.toggle('on', k === now); b.setAttribute('aria-pressed', k === now); });
     this.wipeBtn.innerHTML = svg(IC.wipe) + '<span>' + L(WIPE) + '</span>';
     if (!this._wpd && window.MWNew) { this._wpd = 1; const b = MWNew.badge('solvewipe'); if (b.nodeType === 1) this._wpn = b; }
     if (this._wpn) this.wipeBtn.appendChild(this._wpn);
-    if (!this._kbd && window.MWNew) { this._kbd = 1; const b = MWNew.badge('solvekb2'); if (b.nodeType === 1) this._kbn = b; }
-    if (this._kbn) this.kbTabs.children[2].appendChild(this._kbn);
     const nl = this.pad.querySelector('.nl'); if (nl) nl.textContent = '↵ ' + L(['سطر جديد', 'New line', 'Ligne', 'Línea', 'Linha']);
     this.goBtn.innerHTML = svg(IC.spark) + '<span>' + L(['حلّ بالخطوات', 'Solve', 'Résoudre', 'Resolver', 'Resolver']) + '</span>';
     this.hintBtn.innerHTML = svg(IC.bulb) + '<span>' + this.T().hintMode + '</span>';
@@ -171,7 +185,7 @@
   const ex0 = S.showExamples;
   S.showExamples = function () { ex0.call(this); if (this.wipeBtn) setTimeout(() => this.wipeSee(), 0); };
   const run0 = S.run;
-  S.run = function () { if (this._nb && window.MWNew) { MWNew.seen('solveparts'); this._nb.remove(); this._nb = null; } if (this.kbTabs && this.input.value.trim()) { this.input.blur(); if (this.kbMode !== 'sys') this.setKb('sys', false); } const r = run0.apply(this, arguments); setTimeout(() => { this.fitIn(); this.wipeSee(); }, 0); return r; };
+  S.run = function () { if (this.kbTabs && this.input.value.trim()) { this.input.blur(); if (this.kbMode !== 'sys') this.setKb('sys', false); } const r = run0.apply(this, arguments); setTimeout(() => { this.fitIn(); this.wipeSee(); }, 0); return r; };
   const open0 = S.open;
 S.open = function () {
     if (this.kbTabs) { this.pad.classList.remove('sym'); this.setKb('sys', false); }
