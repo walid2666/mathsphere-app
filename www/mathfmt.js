@@ -14,6 +14,7 @@
   const UL = 'km|m|cm|mm|dm|kg|g|mg|N|L|ml|mL|J|W|Pa|rad|rev|mol|mi|ft|in|h|hr|s|min|sec|gm|kgm|cm²|m²|km²|cm³|m³|mm²|mm³|QR|SR|KD|AED|EGP|SAR|bits?';
   const UA = 'م|كم|سم|مم|دسم|جم|كجم|ث\\.?كجم|ثقل|داين|نيوتن|جول|وات|واط|لتر|مل|ل|ث|ثانية|س|ساعة|د|دقيقة|يوم|رطل|جنيه|ريال|دينار|درهم|درجة';
   const NU = new RegExp('^(' + UL + '|' + UA + '|kN|MJ|kJ|kW|كيلومتر|متر|rad|mol|لترًا|جم\\.م|كجم\\.م)$'), DU = new RegExp('^(h|hr|s|min|sec|L|m|cm|cm³|m³|m²|cm²|mL|kg|g|N|ث|ثانية|س|ساعة|د|دقيقة|لتر|ل|م|سم|سم³|م³|سم²|م²|يوم|كجم|hour|day|week)$');
+  const WU = /^(?:نيوتن|جول|وات|واط|لتر|ثانية|ساعة|دقيقة|يوم|رطل|جنيه|ريال|دينار|درهم|درجة)$/; // units that are whole words
   const UNIT = new RegExp('^(' + UL + '|' + UA + ')$');
   const AD = '٠١٢٣٤٥٦٧٨٩', VF = { '½': '12', '⅓': '13', '⅔': '23', '¼': '14', '¾': '34', '⅕': '15', '⅖': '25', '⅗': '35', '⅘': '45', '⅙': '16', '⅚': '56', '⅛': '18', '⅜': '38', '⅝': '58', '⅞': '78' };
   // digits, decimal point and thousands mark in Arabic form; the order of the characters never changes
@@ -47,6 +48,7 @@
       return b + (hd && f ? hd : hd) + f(pn + N.join(' '), sl, pd + D.join(' ')) + tl; }); };
   // ---------- reader: one expression → nodes (see svmath.js for the kinds)
   function read(src, o) { // o.r: right to left, o.ind: ٣٢١ digits
+    src = String(src).replace(/ ~ /g, ' ∼ ');
     const s = src, r = o.r; let i = 0;
     const dg = x => o.ind ? ad(x) : x, dg2 = x => dg(num(x)), one1 = x => ({ k: 't', t: x });
     const close = a => { let n = 0; for (let j = a; j < s.length; j++) { if (OPEN.indexOf(s[j]) >= 0) n++; else if (CLOSE.indexOf(s[j]) >= 0 && !--n) return j; } return -1; };
@@ -250,6 +252,7 @@
   const hasA = /[\u0621-\u064A]/;
   // text → [{ s: prose }, { m: mathematics, r: right to left }]
   function split(s, o) {
+    s = s.replace(/ ~ /g, ' ∼ '); // one sign for «is similar to» and «is distributed as», so that it is read as a relation
     if (o.ar) s = segs(s, (n, b, d) => n.replace(/ /g, '\u00a0') + b + d.replace(/ /g, '\u00a0')); // no-break spaces keep a segment in one piece
     const ar = o.ar, arn = o.arn, K = tokens(s, ar, arn), out = []; let i = 0, pr = '';
     const NAME = /(?:رمز|علام[ةات]+|[إا]شار[ةات]+|رموز|معنى|تعني|نكتب|نضع|أو|و|بين|من|إلى)\s*(?:[≤≥<>∈∉⊂⊄⊆∼≅≈]\s*(?:و|أو|،)?\s*)*[«(]?$/;
@@ -275,6 +278,7 @@
       if (words) { // = and × between a word and a formula belong to the sentence
         while (a < e && (K[a].c === 'w' || K[a].c === 'x' && (REL.test(K[a].t) && !/[∥⊥]/.test('') || BIN.test(K[a].t) && K[a + 1] && K[a + 1].c === 'w'))) { prose(K[a].t); a++; }
         let z = e; while (z > a && (K[z - 1].c === 'w' || K[z - 1].c === 'x' && (REL.test(K[z - 1].t) || BIN.test(K[z - 1].t)))) z--;
+        if (ar && !arn && z - a > 2 && WU.test(K[z - 1].t) && !(K[z] && K[z].t === '.' && K[z + 1] && K[z + 1].c === 'r') && K.slice(a, z - 1).some(k => k.c === 'l' || k.c === 'x' && REL.test(k.t)) && !K.slice(a, z - 1).some(k => k.c === 'r')) { z--; while (z > a && K[z - 1].c === 'w') z--; } // «إذن t = 2 ساعة»: the unit is a word of the sentence and stands after the formula, on its left
         if (a < z) { end(); push(a, z, tx(a, z)); } for (let q = z; q < e; q++) prose(K[q].t);
       } else { while (a < e && K[a].c === 'w') { prose(K[a].t); a++; } if (a < e) { end(); push(a, e, tx(a, e)); } }
       i = Math.max(e, i + 1);
