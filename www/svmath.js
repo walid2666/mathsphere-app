@@ -1,0 +1,247 @@
+/* Drawn maths for AI solutions: stacked fractions, a root whose bar covers its number, raised and lowered text, vectors.
+   A problem written in Arabic symbols (س، جتا، ٣٢١) is laid out from right to left, exactly as on the exam paper; a problem in
+   Latin letters keeps running from left to right. One reader (parse) feeds the screen (dom) and the pages for PDF, Word and
+   sharing (lines, draw). Must parse on Chromium 80. */
+(function () {
+  'use strict';
+  const AR = '\u0621-\u064A\u066E-\u06D3\u0640', DG = '0-9\u0660-\u0669', MK = '\u0300-\u036f\u20d0-\u20ff', HK = '\u064B-\u0652\u0670';
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁽⁾ⁿˣ', SUPT = '0123456789+−()nx', SUB = '₀₁₂₃₄₅₆₇₈₉₊₋ₙ', SUBT = '0123456789+−n';
+  const VF = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
+  const FN = /^(جا|جتا|ظا|قا|قتا|ظتا|لو|نه[ـ]*ا|sin|cos|tan|sec|csc|cot|log|ln|lim|exp)$/;
+  const UN = /^(م|كم|سم|مم|جم|كجم|نيوتن|جول|m|km|cm|mm|kg|g|N|J)$/, UD = /^(ث|ثانية|ساعة|دقيقة|س|لتر|سم|م|s|h|min|L|m|cm)$/;
+  const ad = s => String(s).replace(/(\d)\.(?=\d)/g, '$1٫').replace(/(\d),(?=\d{3}(?!\d))/g, '$1٬').replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]).replace(/%/g, '٪');
+  const nobr = s => String(s || '').replace(/(^|[\s(])(?:[أابجده]|جـ|هـ|[a-eA-E])\s?\)/g, '$1 ').replace(/https?:\S+/g, '');
+
+  // is this problem written in Arabic symbols?
+  const LET = new RegExp('(^|[^' + AR + HK + '])(جا|جتا|ظا|قا|قتا|ظتا|لو|نه[ـ]*ا|[' + AR + ']ـ?)(?=[\\s' + DG + '²³⁴^_()=+−×،,.⃗′″]|$)');
+  function rtl(p) { const s = nobr(p); if (/[٠-٩]/.test(s)) return true; return /[\u0621-\u064A]/.test(s) && !/[A-Za-z]/.test(s) && LET.test(s.replace(/(^|\s)و(?=\s)/g, ' ')); }
+
+  // a problem in words only ("أوجد مساحة المربع") says nothing about the notation: then its solution decides
+  function rtlOf(e) {
+    const p = nobr(e.problem || e.q); if (rtl(p)) return true; if (!/[\u0621-\u064A]/.test(p) || /[A-Za-z]/.test(p)) return false;
+    const m = (e.steps || []).map(x => x.m || '').concat(e.answer || '').join(' '); return !/[A-Za-z]/.test(m.replace(/(sin|cos|tan|sec|csc|cot|ln|log|lim)/g, '')) && rtl(m);
+  }
+  const indOf = e => { const p = nobr(e.problem || e.q); return /[٠-٩]/.test(p) || !/[0-9]/.test(p) && /[٠-٩]/.test((e.steps || []).map(x => x.m || '').join('')); };
+  // ---------- reader: text → nodes. k: t text · s space · f fraction · r root · u raised/lowered · g brackets · o arrow or bar over · l limit
+  const RT = new RegExp('^[' + AR + ']+[' + AR + HK + MK + ']*'), RL = new RegExp('^[A-Za-z\u0370-\u03ff][' + MK + ']*(?:[A-Za-z][' + MK + ']*)*'), RN = new RegExp('^[' + DG + ']+(?:[.٫][' + DG + ']+|[,٬][' + DG + ']{3}(?![' + DG + ']))*');
+  let ind = false; // ٣٢١ digits, also in the small raised and lowered numbers
+  const FNB = /^(جا|جتا|ظا|قا|قتا|ظتا|لو|sin|cos|tan|sec|csc|cot|log|ln)(_[^\s_^/]+|\^[^\s_^/(]+|[²³])? (?=\S)/;
+  function parse(src) {
+    let s = String(src).replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (c, i, z) => (new RegExp('[' + DG + ']').test(z[i - 1] || '') ? ' ' : '') + VF[c]).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u00a0/g, ' ')
+      .replace(/(^|[^\u0621-\u064A])([دقرو])\s?\/\/\s?(?=\()/g, '$1$2″').replace(/(^|[^\u0621-\u064A])د\s?\/\s?(?=\([^()]{1,3}\))/g, '$1د′').replace(/(^|[^\u0621-\u064A])د\/\//g, '$1د″')
+      .replace(/(^|[^\u0621-\u064A\u0640\u064B-\u0652_^])([ثحعكجف])(?=[0-9٠-٩]{1,2}(?![0-9٠-٩]))/g, '$1$2_') // ث١ is ث with a small lowered ١
+      .replace(/-/g, '−').replace(/'/g, '′').replace(/′′/g, '″');
+    let i = 0; const D = ind ? ad : x => x;
+    const close = (a, o, c) => { let n = 0; for (let j = a; j < s.length; j++) { if (s[j] === o) n++; else if (s[j] === c && !--n) return j; } return -1; };
+    const sub = t => { const S = s, I = i; const r = parse(t); s = S; i = I; return r; };
+    const strip = l => l.length === 1 && l[0].k === 'g' ? l[0].x : l;
+    function arg() { // what stands after ^ _ √
+      const c = s[i];
+      if (c === '(' || c === '{') { const e = close(i, c, c === '(' ? ')' : '}'); if (e > 0) { const r = sub(s.slice(i + 1, e)); i = e + 1; return r; } }
+      const sg = c === '−' || c === '+' ? (i++, c) : '', m = RN.exec(s.slice(i)) || /^[∞π]/.exec(s.slice(i)) || RL.exec(s.slice(i)) || RT.exec(s.slice(i));
+      if (!m) return sg ? [{ k: 't', t: sg }] : [];
+      i += m[0].length; const r = letters(m[0]); return sg ? [{ k: 't', t: sg }].concat(r) : r;
+    }
+    function letters(w) {
+      if (!new RegExp('[' + MK + ']').test(w)) return [{ k: 't', t: w }];
+      const out = []; const re = new RegExp('([^' + MK + ']*)([^' + MK + '])([' + MK + ']+)|([^' + MK + ']+)', 'g'); let m;
+      while ((m = re.exec(w))) { if (m[4]) { out.push({ k: 't', t: m[4] }); continue; } if (/[\u20d6\u20d7\u0304\u0305]/.test(m[3])) out.push({ k: 'o', bar: !/[\u20d6\u20d7]/.test(m[3]), x: [{ k: 't', t: m[1] + m[2] }] }); else out.push({ k: 't', t: m[0] }); }
+      return out;
+    }
+    function one() { // one thing with its raised and lowered marks
+      const c = s[i], r = s.slice(i), i0 = i; let n, m;
+      if (/[√∛∜]/.test(c)) { i++; while (s[i] === ' ') i++; n = [{ k: 'r', c, x: arg() }]; }
+      else if ((m = /^(lim|نه[ـ]*ا)\s?_?([({])/.exec(r)) && (() => { const a = i + m[0].length - 1, e = close(a, m[2], m[2] === '(' ? ')' : '}'); return e > 0 && /[→←]/.test(s.slice(a, e)); })()) { const a = i + m[0].length - 1, e = close(a, m[2], m[2] === '(' ? ')' : '}'); n = [{ k: 'l', t: m[1], x: sub(s.slice(a + 1, e)) }]; i = e + 1; }
+      else if (c === '^' && (m = /^\^(\([^()]*\)|[^\s()^_]{1,3}?)\s?(?=(ق|ل|C|P)\s?_)/.exec(r))) { // combinations and permutations: one unit
+        const w = m[2]; i++; const h = arg(); while (s[i] !== w) i++; i++; while (s[i] === ' ') i++; n = [{ k: 'u', u: h, l: null, pre: 1 }, { k: 't', t: w }];
+      }
+      else if ((c === '[' || c === '|') && (() => { const e = c === '[' ? close(i, '[', ']') : s.indexOf('|', i + 1); return e > 0 && /[;؛]/.test(s.slice(i, e)); })()) { // [٢ ، ١ ؛ ٣ ، ٤] is a matrix, |…| a determinant
+        const e = c === '[' ? close(i, '[', ']') : s.indexOf('|', i + 1);
+        n = [{ k: 'm', d: c === '|', x: s.slice(i + 1, e).split(/[;؛]/).map(q => { const o = ['']; let z = 0; for (const h of q.trim()) { if (h === '(') z++; if (h === ')') z--; if (!z && /[،,]/.test(h)) o.push(''); else o[o.length - 1] += h; } return (o.length < 2 ? q.trim().split(/\s+/) : o).map(y => sub(y.trim())); }) }]; i = e + 1;
+      }
+      else if (c === '(') { const e = close(i, '(', ')'); if (e < 0) { i++; n = [{ k: 't', t: c }]; } else { n = [{ k: 'g', x: sub(s.slice(i + 1, e)) }]; i = e + 1; } }
+      else if ((m = RN.exec(r))) { n = [{ k: 't', t: m[0], n: 1 }]; i += m[0].length; }
+      else if ((m = RL.exec(r) || RT.exec(r))) { n = letters(m[0]); i += m[0].length; }
+      else if (SUP.indexOf(c) >= 0 || SUB.indexOf(c) >= 0 || c === '^' || c === '_') n = [];
+      else { i++; n = [{ k: 't', t: c, p: 1 }]; }
+      let up = '', lo = '', u = null, l = null;
+      for (;;) {
+        const h = s[i]; if (!h) break;
+        if (SUP.indexOf(h) >= 0) { up += SUPT[SUP.indexOf(h)]; i++; continue; }
+        if (SUB.indexOf(h) >= 0) { lo += SUBT[SUB.indexOf(h)]; i++; continue; }
+        if (h === '^' && !u) { i++; u = arg(); continue; }
+        if (h === '_' && !l) { i++; l = arg(); continue; }
+        if (h === '′' || h === '″') { n.push({ k: 't', t: h }); i++; continue; }
+        break;
+      }
+      if (up) u = [{ k: 't', t: D(up) }]; if (lo) l = [{ k: 't', t: D(lo) }];
+      if (c === '∑' && l) n = [{ k: 'l', t: c, x: l, up: u }];
+      else if (u || l) n.push({ k: 'u', u, l });
+      else if (n.length === 1 && n[0].k === 'g' && n[0].x.length === 1 && n[0].x[0].k === 'f') { // (١/٢)س needs no brackets; د(١/٢) and ٣(١/٢) do
+        const b = s.slice(0, i0).replace(/\s+$/, ''); if (!b || /[=+−×÷∴∵⇒،,:<>≤≥[]$/.test(b)) n = n[0].x;
+      }
+      return n;
+    }
+    const bad = l => !l.length || l.some(n => n.k === 't' && (n.p && !/[|∞°!%٪]/.test(n.t) || new RegExp('^[' + AR + HK + ']{3,}$|^[A-Za-z]{3,}$').test(n.t) && !FN.test(n.t)));
+    const txt = l => l.map(n => n.k === 'm' ? '[' : n.t || (n.x ? txt(n.x) : '')).join('');
+    const out = []; let run = [];
+    const flush = () => { for (const n of run) out.push(n); run = []; };
+    while (i < s.length) {
+      if (/\s/.test(s[i])) { const j = i; while (/\s/.test(s[i] || '')) i++; if (s[i] === '/' && s[i + 1] !== '/' && !bad(run)) continue; void j; flush(); out.push({ k: 's' }); continue; }
+      if (s[i] === '/' && !bad(run)) {
+        // a sign or a bracket before the numerator is not part of it
+        const save = i; i++; while (s[i] === ' ') i++;
+        // جتا س/جا س is (جتا س)/(جا س); جتا π/٣ is جتا(π/٣); جتا س/٢ could be either, so it stays on one line as written
+        const L0 = out.length, sp1 = L0 && out[L0 - 1].k === 's' ? 1 : 0, u1 = sp1 && (out[L0 - 2] || {}).k === 'u' ? 1 : 0, f0 = out[L0 - 1 - sp1 - u1], fn = sp1 && f0 && f0.k === 't' && FN.test(f0.t), fd = FNB.exec(s.slice(i));
+        if (fn && fd) run = out.splice(L0 - 2 - u1).concat(run);
+        else if (fn && !(/π|°/.test(txt(run)) || run.every(n => n.n) && /^[٠-٩0-9]/.test(s.slice(i)))) { i = save + 1; run.push({ k: 't', t: '/', p: 1 }); flush(); continue; }
+        const sg = s[i] === '−' ? (i++, [{ k: 't', t: '−', p: 1 }]) : []; let d = [];
+        if (fd) { d = one(); while (s[i] === ' ') i++; d.push({ k: 's' }); if (s[i] === '−') { i++; d.push({ k: 't', t: '−' }); } }
+        while (i < s.length && !/[\s/]/.test(s[i])) { const at = i, n = one(); if (bad(n) || n[0].t === '|' && d.length && !d.some(q => q.t === '|')) { i = at; break; } d = d.concat(n); }
+        if (!d.length || UN.test(txt(run)) && UD.test(txt(d).replace(/[²³]/g, ''))) { i = save + 1; run.push({ k: 't', t: '/', p: 1 }); flush(); continue; }
+        run = [{ k: 'f', n: strip(run), d: strip(sg.concat(d)) }]; continue;
+      }
+      const at = i, n = one(); if (i === at) { i++; continue; }
+      if (bad(n)) { flush(); for (const q of n) out.push(q); } else run = run.concat(n);
+    }
+    flush(); return out;
+  }
+  const tall = l => l.some(n => n.k === 'f' || n.k === 'l' || n.k === 'm' || n.k === 'r' && tall(n.x) || n.k === 'g' && tall(n.x) || n.k === 'o' && tall(n.x));
+  const len = l => l.reduce((a, n) => a + (n.k === 'm' ? n.x[0].reduce((b, y) => b + len(y) + 1, 0) : n.t ? n.t.length : n.x ? len(n.x) + 2 : n.k === 'f' ? Math.max(len(n.n), len(n.d)) : 1), 0);
+  // what stays together: everything between two spaces, and a sign with the number after it
+  function words(l) { const o = [[]]; l.forEach(n => { if (n.k === 's') { if (o[o.length - 1].length) o.push([]); } else o[o.length - 1].push(n); }); if (!o[o.length - 1].length) o.pop();
+    for (let j = o.length - 2; j >= 0; j--) if (o[j].length === 1 && /^[=≈≠<>≤≥+−×÷∴∵]$/.test(o[j][0].t || '')) o.splice(j, 2, o[j].concat({ k: 's' }, o[j + 1])); return o; }
+
+  // ---------- the parts of one line: prose and maths. In Latin notation the app's own splitter finds the maths inside Arabic prose
+  function parts(t, r) {
+    t = String(t);
+    if (r || !/[\u0621-\u064A]/.test(t) || !window.MWSeg) return [{ r: !!r, l: parse(t) }];
+    return MWSeg(t).map(q => q.ltr ? { r: false, l: parse(q.s), in: 1 } : { raw: q.s });
+  }
+  // a problem with choices: every choice on its own line
+  const rows = t => String(t == null ? '' : t).replace(/^المطلوب:\s*(?=المعطيات)/, '').replace(/\s*\n\s*/g, '\n').replace(/[ \t]*[،,؛;]?[ \t]+(?=[2-9٢-٩]\)\s)/g, (m, i, z) => /^\s*∴?\s*[1١]\)\s/.test(z) ? '\n' : m).replace(/[ \t؛;]+(?=\(?(?:أ|ا|ب|ج|جـ|د|هـ|[a-eA-E])\)\s)/g, (m, i, z) => /(?:^|\s)\(?(?:أ|ا|a|A)\)\s/.test(z) && /(?:^|\s)\(?(?:ب|b|B)\)\s/.test(z) ? '\n' : m).split('\n').filter(x => x.trim());
+
+  // ---------- screen
+  const el = (c, t) => { const e = document.createElement('span'); e.className = c; if (t != null) e.textContent = t; return e; };
+  function put(l, box, r) {
+    l.forEach(n => {
+      let e;
+      if (n.k === 's') { box.appendChild(document.createTextNode(' ')); return; }
+      if (n.k === 't') e = /^[\u0621-\u064A\u064B-\u0652\u0640]+$/.test(n.t) ? document.createTextNode(n.t) : el(n.t === '°' ? 'mx-a dg' : 'mx-a', n.t);
+      else if (n.k === 'f') { e = el('mx-f'); const a = el(''), b = el(''); put(n.n, a, r); put(n.d, b, r); e.append(a, b); }
+      else if (n.k === 'r') { e = el('mx-r' + (tall(n.x) ? ' tl' : '')); const a = el(''); put(n.x, a, r); if (r && n.c !== '√') e.append(el('mx-x', n.c === '∛' ? '٣' : '٤')); e.append(el('mx-i', r ? '√' : n.c), a); }
+      else if (n.k === 'u') { e = el('mx-u' + (n.u && n.l ? ' two' : n.u ? ' up' : ' lo')); if (n.u) { const a = el('a'); put(n.u, a, r); e.append(a); } if (n.l) { const b = el('b'); put(n.l, b, r); e.append(b); } }
+      else if (n.k === 'o') { e = el('mx-o' + (n.bar ? ' bar' : '')); put(n.x, e, r); }
+      else if (n.k === 'l') { e = el('mx-l' + (n.t === '∑' ? ' sum' : '')); const a = el('', n.t), b = el('b'); put(n.x, b, r); if (n.up) { const u = el('b'); put(n.up, u, r); e.append(u); } e.append(a, b); }
+      else if (n.k === 'm') { e = el('mx-m' + (n.d ? ' det' : '')); e.style.gridTemplateColumns = 'repeat(' + Math.max(...n.x.map(q => q.length)) + ',auto)'; n.x.forEach(q => q.forEach(y => { const a = el(''); put(y, a, r); e.append(a); })); }
+      else { e = el('mx-g' + (tall(n.x) ? ' tl' : '') + (len(n.x) > 26 ? ' br' : '')); const a = el(''); put(n.x, a, r); e.append(el('mx-p', '('), a, el('mx-p', ')')); }
+      box.appendChild(e);
+    });
+  }
+  let cur = null, hold = null; // the result that is being drawn: { r: right to left }
+  function dom(e, t) {
+    const now = cur || (window.App && App.screen === 'solver' ? hold : null); if (!now) return false; t = String(t == null ? '' : t); if (!t) return false;
+    const r = now.r; ind = now.ind; e.textContent = ''; e.classList.add('mx');
+    const L = rows(t); L.forEach((x, i) => {
+      const h = el(L.length > 1 ? 'mx-row' : 'mx-one'); e.appendChild(h);
+      parts(x, r).forEach(p => { if (p.raw != null) return h.appendChild(document.createTextNode(p.raw)); const w = p.in ? el('mx-in') : h; if (p.in) { w.dir = 'ltr'; h.appendChild(w); }
+        words(p.l).forEach((g, j) => { if (j) w.appendChild(document.createTextNode(' ')); const b = g.length > 1 ? el('mx-w') : w; put(g, b, p.r); if (b !== w) w.appendChild(b); }); });
+    });
+    e.dir = r || /[\u0621-\u064A]/.test(t) ? 'rtl' : 'ltr'; return true;
+  }
+
+  // ---------- pages: boxes { w, a: above the line, d: below it, draw(x, y) } measured and drawn on the canvas
+  let c = null; // the page being drawn on: a new page may start between measuring and drawing
+  function boxes(font) {
+    const fs = +(/([\d.]+)px/.exec(font) || [0, 36])[1], F = z => font.replace(/[\d.]+px/, z.toFixed(1) + 'px');
+    const T = (t, z, r, o) => { o = o || {}; c.font = F(z); const w = c.measureText(t).width; return { w, a: z * .78, d: z * .24, draw(x, y) { c.save(); c.font = F(z); c.textAlign = 'left'; c.direction = r ? 'rtl' : 'ltr'; c.translate(x, y - (o.up || 0)); if (o.flip) { c.translate(w, 0); c.scale(-1, 1); } if (o.sy) { c.translate(0, o.oy); c.scale(1, o.sy); } c.fillText(t, 0, 0); c.restore(); } }; };
+    const ln = (x1, y1, x2, y2, z) => { c.save(); c.strokeStyle = c.fillStyle; c.lineWidth = Math.max(1.4, z * .055); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.restore(); };
+    function seq(l, z, r) {
+      const B = []; l.forEach((n, i) => { const b = node(n, z, r); if (n.k === 't' && /^[=≈≠<>≤≥+×÷∪∩→←⇒⇐]$/.test(n.t) && l[i - 1] && l[i - 1].k !== 's') { b.pl = b.pr = 0; } B.push(b); });
+      const w = B.reduce((s, b) => s + b.w, 0);
+      return { w, a: Math.max(z * .78, ...B.map(b => b.a)), d: Math.max(z * .24, ...B.map(b => b.d)), draw(x, y) { let p = r ? x + w : x; B.forEach(b => { if (r) { p -= b.w; b.draw(p, y); } else { b.draw(p, y); p += b.w; } }); } };
+    }
+    function node(n, z, r) {
+      if (n.k === 's') return { w: z * .28, a: 0, d: 0, draw() {} };
+      if (n.k === 't') return T(n.t, z, r, { flip: r && /^[∫∑]$/.test(n.t) });
+      const ax = z * .3; // height of the fraction bar above the line
+      if (n.k === 'f') { const q = Math.max(z * .84, fs * .5), A = seq(n.n, q, r), D = seq(n.d, q, r), g = z * .1, w = Math.max(A.w, D.w) + z * .3; return { w: w + z * .16, a: ax + g + A.d + A.a, d: g + D.a + D.d - ax, draw(x, y) { x += z * .08; ln(x, y - ax, x + w, y - ax, z); A.draw(x + (w - A.w) / 2, y - ax - g - A.d); D.draw(x + (w - D.w) / 2, y - ax + g + D.a); } }; }
+      if (n.k === 'r') {
+        const X = seq(n.x, z, r), k = z * .52, tp = X.a + z * .12, w = k + X.w + z * .1, ix = n.c === '√' ? null : T(r ? (n.c === '∛' ? '٣' : '٤') : (n.c === '∛' ? '3' : '4'), z * .5, r);
+        return { w: w + z * .06, a: tp + z * .06, d: X.d, draw(x, y) { const m = v => r ? x + w - v : x + v; c.save(); c.strokeStyle = c.fillStyle; c.lineWidth = Math.max(1.6, z * .06); c.lineJoin = 'round'; c.beginPath(); c.moveTo(m(z * .04), y - z * .28); c.lineTo(m(z * .16), y - z * .36); c.lineTo(m(z * .3), y + X.d * .7); c.lineTo(m(k - z * .04), y - tp); c.lineTo(m(w), y - tp); c.stroke(); c.restore(); X.draw(r ? x + w - k - X.w : x + k, y); if (ix) ix.draw(r ? x + w - ix.w : x, y - z * .5); } };
+      }
+      if (n.k === 'u') { const q = z * .66, U = n.u && seq(n.u, q, r), L = n.l && seq(n.l, q, r), w = Math.max(U ? U.w : 0, L ? L.w : 0) + z * .06; return { w, a: U ? z * .4 + U.a : 0, d: L ? z * .18 + L.d : 0, draw(x, y) { if (U) U.draw(r ? x + w - U.w : x, y - z * .4); if (L) L.draw(r ? x + w - L.w : x, y + z * .2); } }; }
+      if (n.k === 'o') { const X = seq(n.x, z, r), h = z * .92; return { w: X.w, a: h + z * .14, d: X.d, draw(x, y) { X.draw(x, y); ln(x, y - h, x + X.w, y - h, z); if (!n.bar) { const t = r ? x : x + X.w, s = r ? 1 : -1; ln(t, y - h, t + s * z * .14, y - h - z * .1, z); ln(t, y - h, t + s * z * .14, y - h + z * .1, z); } } }; }
+      if (n.k === 'l') { const g = n.t === '∑' ? 1.35 : 1, A = T(n.t, z * g, r, { flip: r && g > 1 }), X = seq(n.x, z * .6, r), U = n.up ? seq(n.up, z * .6, r) : null, w = Math.max(A.w, X.w, U ? U.w : 0) + z * .1; return { w, a: A.a + (U ? U.a + U.d + z * .1 : 0), d: z * .3 + X.a + X.d, draw(x, y) { A.draw(x + (w - A.w) / 2, y); X.draw(x + (w - X.w) / 2, y + z * .3 + X.a); if (U) U.draw(x + (w - U.w) / 2, y - A.a - U.d - z * .06); } }; }
+      if (n.k === 'm') {
+        const M = n.x.map(q => q.map(y => seq(y, z * .92, r))), C = Math.max(...M.map(q => q.length)), W = [], g = z * .5, H = M.map(q => ({ a: Math.max(...q.map(b => b.a)), d: Math.max(...q.map(b => b.d)) })), gy = z * .16, pd = z * .26;
+        for (let k = 0; k < C; k++) W.push(Math.max(...M.map(q => q[k] ? q[k].w : 0))); const h = H.reduce((t, q) => t + q.a + q.d, 0) + gy * (M.length - 1), w = W.reduce((t, v) => t + v, 0) + g * (C - 1) + pd * 2, tp = ax + h / 2;
+        return { w: w + z * .16, a: tp + z * .06, d: h - tp + z * .06, draw(x, y) {
+          x += z * .08; const t0 = y - tp - z * .04, b0 = y - tp + h + z * .04, e = n.d ? 0 : z * .14; ln(x, t0, x, b0, z); ln(x + w, t0, x + w, b0, z); if (e) { ln(x, t0, x + e, t0, z); ln(x, b0, x + e, b0, z); ln(x + w, t0, x + w - e, t0, z); ln(x + w, b0, x + w - e, b0, z); }
+          let Y = y - tp; M.forEach((q, i) => { Y += H[i].a; let p = pd; q.forEach((b, k) => { const cx = p + (W[k] - b.w) / 2; b.draw(r ? x + w - cx - b.w : x + cx, Y); p += W[k] + g; }); Y += H[i].d + gy; });
+        } };
+      }
+      const X = seq(n.x, z, r), big = tall(n.x), sy = big ? (X.a + X.d) / (z * 1.02) : 1, oy = big ? X.d - z * .24 * sy : 0, P = T('(', z, r, big ? { sy, oy } : null), Q = T(')', z, r, big ? { sy, oy } : null);
+      return { w: X.w + P.w + Q.w, a: X.a, d: X.d, draw(x, y) { (r ? Q : P).draw(x, y); X.draw(x + (r ? Q.w : P.w), y); (r ? P : Q).draw(x + X.w + (r ? Q.w : P.w), y); } };
+    }
+    return { seq, T, fs };
+  }
+  // the block b (its text and its notation b.mx) → drawn rows no wider than max; null = the old way of drawing is enough
+  function lines(ctx, b, max) {
+    if (!b.mx || !b.t) return null;
+    ind = b.mx.ind; c = ctx; const M = boxes(c.font), out = [], gap = M.fs * .28;
+    rows(b.t).forEach(t => {
+      const R = b.mx.r || /[\u0621-\u064A]/.test(t);
+      const W = []; // units: { box, glue: no space before }
+      parts(t, b.mx.r).forEach(p => {
+        if (p.raw != null) { let sp = false; p.raw.split(/(\s+)/).forEach(x => { if (!x) return; if (/^\s+$/.test(x)) sp = true; else { W.push({ b: M.T(x, M.fs, true), sp }); sp = false; } }); W.sp = sp; return; }
+        const g = words(p.l); if (!g.length) return;
+        if (p.in) { // a short run of maths stays whole, from left to right
+          const whole = M.seq(p.l.filter((n, i, a) => n.k !== 's' || i && i < a.length - 1), M.fs, false);
+          if (whole.w <= max) { W.push({ b: whole, sp: W.sp !== false || p.l[0].k === 's' }); W.sp = undefined; return; }
+        }
+        g.forEach((x, i) => { W.push({ b: M.seq(x, M.fs, p.r), sp: i > 0 || W.sp !== false, L: !!p.in }); }); W.sp = undefined;
+      });
+      let row = [], w = 0; const end = () => { if (row.length) out.push(line(row, w, R, gap)); row = []; w = 0; };
+      W.forEach(u => { const add = (row.length && u.sp ? gap : 0) + u.b.w; if (row.length && u.sp && w + add > max) { end(); w = u.b.w; } else w += add; row.push(u); }); end();
+    });
+    out.forEach(L => { if (L.w > max) L.k = max / L.w; });
+    return out.length ? out : null;
+  }
+  function line(row, w, R, gap) {
+    if (R) for (let i = 0; i < row.length; i++) { // Latin words inside an Arabic line keep their own order
+      let j = i; while (row[j] && row[j].L) j++; if (j - i < 2) { if (j > i) i = j - 1; continue; }
+      const q = row.slice(i, j), sp = q.map(u => u.sp); row.splice(i, j - i, ...q.reverse().map((u, k, a) => ({ b: u.b, sp: k ? sp[a.length - k] : sp[0] }))); i = j - 1;
+    }
+    return { w, a: Math.max(...row.map(u => u.b.a)), d: Math.max(...row.map(u => u.b.d)), k: 1, draw(x, y) { let p = R ? x + w : x; row.forEach((u, i) => { const g = i && u.sp ? gap : 0; if (R) { p -= g + u.b.w; u.b.draw(p, y); } else { p += g; u.b.draw(p, y); p += u.b.w; } }); } };
+  }
+  // draws one row with its start (right edge in Arabic) at x
+  function draw(ctx, L, x, y, right) { c = ctx; c.save(); c.translate(right ? x - L.w * L.k : x, y); if (L.k !== 1) c.scale(L.k, L.k); L.draw(0, 0); c.restore(); }
+
+  // ---------- the answer as it arrives: digits like the question's, no leftover sin/cos
+  const LF = { sin: 'جا', cos: 'جتا', tan: 'ظا', sec: 'قا', csc: 'قتا', cot: 'ظتا', ln: 'لو_هـ', log: 'لو', lim: 'نهـا' };
+  const LT = { x: 'س', y: 'ص', z: 'ع', n: 'ن', r: 'ر', 'θ': 'هـ' };
+  const prime = t => t.replace(/([\u0621-\u064A]ـ?)\/\/\//g, '$1‴').replace(/([\u0621-\u064A]ـ?)\/\//g, '$1″').replace(/(^|[^\u0621-\u064A])([\u0621-\u064A]ـ?)\/(?=\s?\()/g, '$1$2′');
+  // a page just read: the reader sometimes writes 48 for a printed ٤٨, but it also says which digits the page has
+  function page(L, dg) {
+    L = (Array.isArray(L) ? L : []).filter(a => a && a.text); const all = L.map(a => a.text).join(' '), on = dg || dg == null && /[٠-٩]/.test(all);
+    L.forEach(a => { const s = String(a.text); if (/[\u0621-\u064A]/.test(s) && !/[A-Za-z]/.test(nobr(s))) { a.text = prime(s); if (on) { a.text = ad(a.text); a.label = ad(a.label || ''); } } });
+  }
+  // an Arabic sheet is answered in Arabic and an English one in English; the language buttons above the answer still translate it
+  function lang(L, own) {
+    const s = L.map(a => a.text || '').join(' '), a = (s.match(/[\u0621-\u064A]{3,}/g) || []).length, b = (s.replace(/(sin|cos|tan|log|lim)/g, '').match(/[A-Za-zÀ-ÿ]{3,}/g) || []).length;
+    return a > b ? 'ar' : b && own === 'ar' ? 'en' : own;
+  }
+  // the app's own engine may only solve or correct a bare sum or equation: choices, words and Arabic symbols it can misread
+  const plain = t => { t = String(t || '').trim(); return !/\n/.test(t) && rows(t).length < 2 && !rtl(t) && t.length < 90 && (t.replace(/(sin|cos|tan|log|lim)/g, '').match(/[\u0621-\u064AA-Za-z]{3,}/g) || []).length < 4; };
+  function fix(h) {
+    if (!h || !h.steps || !rtlOf(h)) return; const ind = indOf(h);
+    const own = !/[A-Za-zθ]/.test(nobr(h.problem));
+    const f = t => { t = prime(String(t || '')); if (own) t = t.replace(/(^|[^A-Za-z\\])([xyznrθ])(?![A-Za-z′])/g, (m, a, l) => a + LT[l]); if (own && !/π/.test(h.problem)) t = t.replace(/π/g, 'ط'); t = t.replace(/ أ،(?= [س-ي] =)/g, ' أو'); t = t.replace(/(^|[^A-Za-z])(sin|cos|tan|sec|csc|cot|ln|log|lim)(?![A-Za-z])/g, (m, a, w) => a + LF[w]); return ind ? ad(t) : t; };
+    ['answer', 'given', 'required', 'construction'].forEach(k => { if (h[k]) h[k] = f(h[k]); }); h.steps.forEach(x => { x.t = f(x.t); x.m = f(x.m); });
+  }
+  const of = e => e && e.photo && Array.isArray(e.steps) && !(e.check === 'engine' || e.check === 'fixed') ? { ind: indOf(e), r: rtlOf(e) && /[\u0621-\u064A]/.test(e.steps.map(x => x.m + x.t).join('')) } : null;
+  window.MWMx = { dom, lines, draw, fix, page, lang, plain, of, parse, rtl, rows };
+  const S = window.Solver;
+  if (S) ['_render', 'renderHints'].forEach(k => { const f = S[k]; if (f) S[k] = function (e) { const old = cur; cur = of(e); hold = k === 'renderHints' ? cur : null; try { return f.apply(this, arguments); } finally { cur = old; } }; });
+})();
