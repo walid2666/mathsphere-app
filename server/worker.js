@@ -209,8 +209,8 @@ async function run(q, env, ctx, bank, who, spent) {
 const PRIVATE = /[^\s@]+@[^\s@]+\.[^\s@]+|https?:\/\/\S+|www\.\S+|\+?[0-9٠-٩]{9,}|\+?[0-9٠-٩]{3,5}[ -][0-9٠-٩]{3,4}[ -][0-9٠-٩]{3,4}(?![0-9٠-٩])/g; // e-mail, link, phone number
 const VIEW = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>تقييمات الحلول</title>
 <style>body{margin:0 auto;max-width:720px;padding:20px 16px 60px;font:16px/1.7 system-ui;background:#07090d;color:#f3efe6}h1{font-size:22px;margin:0 0 4px}.big{font-size:44px;font-weight:800;color:#d9b46a;line-height:1.2}.bar{display:grid;grid-template-columns:28px 1fr 48px;gap:10px;align-items:center;font-size:14px}.bar i{display:block;height:12px;border-radius:6px;background:#d9b46a;min-width:2px}button{font:700 15px system-ui;padding:10px 16px;margin:20px 0 6px 8px;border-radius:12px;border:1.5px solid #d9b46a;background:none;color:inherit}button.on{background:#d9b46a;color:#1a1206}.r{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:12px 0;border-top:1px solid #2a2e36}.r b{font-size:22px;color:#d9b46a;text-align:center}.r p{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.r .c{margin:6px 0;padding:8px 12px;border-radius:10px;background:#1b1f27}.r small{opacity:.7}</style>
-<h1>تقييمات الحلول</h1><div id="o">جارٍ التحميل…</div><script>
-const o=document.getElementById('o'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+<h1>تقييمات الحلول</h1><p><a id="s" href="/stats" style="color:#d9b46a">إحصاءات الاستخدام</a></p><div id="o">جارٍ التحميل…</div><script>
+document.getElementById('s').href='/stats'+location.hash;const o=document.getElementById('o'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 fetch('/v1/ratings',{headers:{'x-code':location.hash.slice(1)}}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{o.textContent='';
 if(!d.count){o.append('لم تصل تقييمات بعد.');return}
 o.append(el('div','big',d.avg.toFixed(1)+' من 10'),el('p','','متوسط '+d.count+' تقييم'));
@@ -218,8 +218,9 @@ const mx=Math.max(...d.dist);for(let n=10;n>0;n--){const b=el('div','bar'),i=el(
 const list=el('div'),tabs=[['التقييمات الضعيفة (5 فأقل)',d.low],['ملاحظات الطلاب',d.said],['الأحدث',d.last]].map(([t,a],k,all)=>{const b=el('button','',t);b.onclick=()=>{o.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));list.textContent='';if(!a.length)list.append('لا يوجد.');a.forEach(r=>{const w=el('div','r'),x=el('div'),p=el('p','',r.q||'(بلا نص)');p.dir='auto';x.append(p);if(r.c){const c=el('p','c','✍️ '+r.c);c.dir='auto';x.append(c)}x.append(el('small','',r.day+(r.w?' · '+r.w:'')));w.append(el('b','',r.n),x);list.append(w)})};return b});
 o.append(...tabs,list);tabs[0].click()}).catch(()=>{o.textContent='تعذّر فتح التقييمات. استخدم الرابط الكامل كما وصلك.'});
 </script></html>`;
+const PAGE = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'" };
 async function ratings(req, env, url, bank) {
-  if (url.pathname === '/ratings') return new Response(VIEW, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'" } });
+  if (url.pathname === '/ratings') return new Response(VIEW, { headers: PAGE });
   if (url.pathname === '/v1/ratings') return env.RATE_HASH && await hash(req.headers.get('x-code') || '') === env.RATE_HASH ? reply(await bank.ratings()) : reply({ error: 'not_found' }, 404);
   if (req.method !== 'POST') return reply({ error: 'bad_request' }, 405);
   if (+(req.headers.get('content-length') || 0) > 8000) return reply({ error: 'too_big' }, 413);
@@ -227,6 +228,79 @@ async function ratings(req, env, url, bank) {
   if (!r || typeof r !== 'object' || !/^[\w-]{16,40}$/.test(r.id) || !Number.isInteger(r.n) || r.n < 1 || r.n > 10) return reply({ error: 'bad_request' }, 400);
   const ip = await hash((env.TRIAL_CODE || '') + bankDay() + (req.headers.get('cf-connecting-ip') || ''));
   return await bank.rate(ip, String(r.id), r.n, str(r.q, 500).replace(PRIVATE, '…').trim(), r.c == null ? null : str(r.c, 300).replace(PRIVATE, '…').replace(/@[\w.]{3,}/g, '…').trim(), r.w == null ? null : str(r.w, 24).replace(PRIVATE, '').replace(/[^\p{L}\p{M} '’-]/gu, '').trim(), num(env, 'RATES_DAY', 5000), limits(env).ipDay) ? reply({ ok: true }) : reply({ error: 'daily_limit' }, 429);
+}
+
+/* ---------- usage statistics: totals only. No name, no number of a phone or person, no address is ever stored ---------- */
+const DIMS = ['year', 'stage', 'role', 'lang', 'co', 'reg', 'make', 'os', 'app'], PERIODS = ['day', 'yday', 'week', 'month', 'pmonth', 'all'];
+const plain = (v, n) => str(v, 200).replace(PRIVATE, '').replace(/[^\p{L}\p{M}\p{N} ·.,،:؛()\[\]'’«»/+×÷=%²³√π_-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
+const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : null;
+// one request = the reports waiting on one phone. Returns null when it is not ours; anything unknown inside is dropped.
+export function readUse(b, cf) {
+  if (!b || typeof b !== 'object' || !Array.isArray(b.r) || !b.r.length || b.r.length > 10) return null;
+  const co = /^[A-Z]{2}$/.test(cf.country || '') ? cf.country : '??', today = Date.parse(bankDay());
+  const where = { co, reg: cf.regionCode || cf.region ? co + '-' + plain(cf.regionCode, 6) + '|' + plain(cf.region, 40) : co + '-|', make: plain(b.b, 14) || '?', os: int(b.o, 4, 60) ? 'Android ' + b.o : '?', app: (/^\d[\d.]{0,11}$/.test(b.v) ? b.v : '?') + ' / ' + (int(b.w, 0, 99999) ?? 0) };
+  const F = (f, x) => typeof f === 'string' && f.includes(x), out = [];
+  for (const r of b.r) {
+    const t = r && /^\d{4}-\d\d-\d\d$/.test(r.d) ? Date.parse(r.d) : NaN; if (!(t >= today - 9 * 864e5 && t <= today + 864e5) || !/^[\w-]{16,40}$/.test(r.id)) continue;
+    const c = {}; for (const [k, n] of Object.entries(r.c && typeof r.c === 'object' ? r.c : {}).slice(0, 80)) { const m = /^(solve|photo|exam|mock|part|lesson|tool|game)(?::(.+))?$/s.exec(k), l = m && m[2] ? plain(m[2], 70) : ''; if (m && int(n, 1, 500)) c[l ? m[1] + ':' + l : m[1]] = n; }
+    const people = (Array.isArray(r.u) ? r.u : []).slice(0, 12).filter(u => u && typeof u.f === 'string').map(u => ({ f: u.f, a: int(u.a, 0, 9999) ?? 0, dims: { year: plain(u.y, 70) || '?', stage: plain(u.g, 40) || '?', role: ['student', 'parent'].includes(u.r) ? u.r : 'other', lang: /^(ar|en|fr|es|pt)$/.test(u.l) ? u.l : '?' } }));
+    const w = new Date(t); w.setUTCDate(w.getUTCDate() - (w.getUTCDay() + 1) % 7);
+    out.push({ id: r.id, day: r.d, week: w.toISOString().slice(0, 10), s: int(r.s, 0, 43200) ?? 0, h: (Array.isArray(r.h) ? r.h : []).slice(0, 24).filter(h => int(h, 0, 23) != null), c, people, phone: r.p && typeof r.p.f === 'string' ? { f: r.p.f, dims: where } : null, has: F });
+  }
+  return out.map(({ has, ...x }) => x);
+}
+const STATS_VIEW = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>إحصاءات الاستخدام</title>
+<style>
+body{margin:0 auto;max-width:1080px;padding:20px 16px 60px;font:16px/1.6 system-ui;background:#07090d;color:#f3efe6}h1{font-size:24px;margin:0}h2{font-size:18px;margin:0 0 10px}a{color:#d9b46a}p{margin:4px 0}.m{color:#a8a59c;font-size:14px}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}.c{background:#10141b;border:1px solid #232832;border-radius:14px;padding:16px;min-width:0}.k b{display:block;font-size:34px;line-height:1.2}
+.t{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}button{font:600 15px system-ui;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid #4a4334;background:none;color:inherit;cursor:pointer}button.on{background:#d9b46a;border-color:#d9b46a;color:#1a1206}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}.h{font-size:20px;margin:28px 0 12px}.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:9px 0;font-size:15px}.r span{overflow-wrap:anywhere}.r i{grid-column:1/-1;height:8px;display:block}.r i u{display:block;height:8px;background:#d9b46a;border-radius:4px 0 0 4px;min-width:2px}.r em{font-style:normal;color:#d5d1c6}
+.d{display:flex;align-items:flex-end;gap:2px;height:150px;direction:ltr;border-bottom:1px solid #3a3f49}.d button{flex:1;min-width:0;min-height:0;height:100%;padding:0;border:0;border-radius:0;display:flex;align-items:flex-end}.d u{display:block;width:100%;background:#d9b46a;border-radius:4px 4px 0 0}.d button:hover u,.d button:focus u{background:#f6dda6}.x{display:flex;justify-content:space-between;direction:ltr;font-size:13px;color:#a8a59c;margin-top:4px}.s{min-height:26px}details{margin-top:8px}summary{cursor:pointer;color:#d9b46a;min-height:32px}
+</style>
+<h1>إحصاءات الاستخدام</h1><p class="m" id="sub"></p><p><a id="rt" href="/ratings">تقييمات الحلول</a></p><div id="o" aria-live="polite">جارٍ التحميل…</div>
+<script>
+const o=document.getElementById('o'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},N=n=>Number(n).toLocaleString('en');
+document.getElementById('rt').href='/ratings'+location.hash;
+const CN=new Intl.DisplayNames(['ar'],{type:'region'}),cn=c=>{if(c==='??'||c==='T1'||c==='XX')return'غير معروفة';try{return CN.of(c)}catch(e){return c}};
+const RG={EG:{C:'القاهرة',GZ:'الجيزة',ALX:'الإسكندرية',ASN:'أسوان',AST:'أسيوط',BA:'البحر الأحمر',BH:'البحيرة',BNS:'بني سويف',DK:'الدقهلية',DT:'دمياط',FYM:'الفيوم',GH:'الغربية',IS:'الإسماعيلية',JS:'جنوب سيناء',KB:'القليوبية',KFS:'كفر الشيخ',KN:'قنا',LX:'الأقصر',MN:'المنيا',MNF:'المنوفية',MT:'مطروح',PTS:'بورسعيد',SHG:'سوهاج',SHR:'الشرقية',SIN:'شمال سيناء',SUZ:'السويس',WAD:'الوادي الجديد'},SA:{'01':'الرياض','02':'مكة المكرمة','03':'المدينة المنورة','04':'المنطقة الشرقية','05':'القصيم','06':'حائل','07':'تبوك','08':'الحدود الشمالية','09':'جازان','10':'نجران','11':'الباحة','12':'الجوف','14':'عسير'},KW:{KU:'العاصمة',HA:'حولي',FA:'الفروانية',AH:'الأحمدي',JA:'الجهراء',MU:'مبارك الكبير'},AE:{AZ:'أبوظبي',DU:'دبي',SH:'الشارقة',AJ:'عجمان',UQ:'أم القيوين',RK:'رأس الخيمة',FU:'الفجيرة'},QA:{DA:'الدوحة',RA:'الريان',WA:'الوكرة',KH:'الخور والذخيرة',US:'أم صلال',ZA:'الظعاين',MS:'الشمال',SH:'الشيحانية'}};
+const reg=k=>{const c=k.slice(0,2),r=k.slice(3).split('|');return cn(c)+' · '+((RG[c]||{})[r[0]]||r[1]||r[0]||'غير محددة')};
+const L={role:{student:'طالب',parent:'أب أو أم',other:'قريب أو غيره'},lang:{ar:'العربية',en:'الإنجليزية',fr:'الفرنسية',es:'الإسبانية',pt:'البرتغالية'},
+act:{solve:'حلول ظهرت للطالب',photo:'ضغط على تصوير مسألة',exam:'نماذج امتحانات اكتملت',mock:'امتحانات تجريبية اكتملت'},
+part:{solve:'حلّ مسألة',learn:'المنهج والدروس',exam:'الامتحانات',practice:'التمارين',cards:'القوانين',daily:'تحدي اليوم',duel:'المبارزة',mist:'بنك الأخطاء',plan:'خطة المذاكرة',me:'المستوى والتقرير',tools:'الأدوات',games:'الاستراحة',story:'حكايات الأطفال',board:'السبورة',sim:'العرض المجسّم',ar:'الواقع المعزز'},
+tool:{basic:'الآلة الحاسبة البسيطة',sci:'الآلة العلمية',adv:'الآلة المتقدمة',ruler:'المسطرة',prot:'المنقلة',level:'ميزان الاستواء',units:'تحويل الوحدات',fx:'العملات',graph:'رسم الدوال',eq:'المعادلات',pct:'النسبة المئوية',age:'حساب العمر',dice:'النرد والعملة',times:'جدول الضرب'},
+game:{xo:'إكس أو',c4:'أربعة في صف',dama:'الداما',race:'سباق جدول الضرب',target:'اصنع العدد',memory:'بطاقات الذاكرة',sudoku:'سودوكو',g2048:'2048',chess:'الشطرنج',ludo:'ليدو',snake:'السلّم والثعبان'}};
+const name=(g,k)=>k==='?'?'غير محدد':g==='co'?cn(k):g==='reg'?(k==='أخرى'?k:reg(k)):(L[g]||{})[k]||k;
+function bars(t,g,rows,note){const c=el('section','c');c.append(el('h2','',t));if(note)c.append(el('p','m',note));if(!rows||!rows.length){c.append(el('p','m','لا توجد بيانات بعد.'));return c}
+const mx=Math.max(1,...rows.map(r=>r[1])),row=r=>{const w=el('div','r'),i=el('i'),u=el('u');u.style.width=(r[1]?100*r[1]/mx:0)+'%';i.append(u);w.append(el('span','',name(g,r[0])),el('em','',r[1]?N(r[1]):'أقل من 5'),i);return w};
+rows.slice(0,8).forEach(r=>c.append(row(r)));if(rows.length>8){const d=el('details');d.append(el('summary','','عرض الباقي ('+(rows.length-8)+')'));rows.slice(8).forEach(r=>d.append(row(r)));c.append(d)}return c}
+function cols(t,vals,lab,ends,note){const c=el('section','c'),s=el('p','s m',note),d=el('div','d'),mx=Math.max(1,...vals);c.append(el('h2','',t),s);vals.forEach((v,i)=>{const b=el('button'),u=el('u'),say=()=>{s.textContent=lab(i)};b.type='button';b.setAttribute('aria-label',lab(i));u.style.height=v?Math.max(2,100*v/mx)+'%':'0';b.append(u);b.onmouseenter=b.onfocus=b.onclick=say;d.append(b)});const x=el('div','x');ends.forEach(e=>x.append(el('span','',e)));c.append(d,x);return c}
+const P=[['day','اليوم'],['yday','أمس'],['week','هذا الأسبوع'],['month','هذا الشهر'],['pmonth','الشهر الماضي'],['all','منذ البداية']];let turn=0;
+function load(p){const me=++turn;fetch('/v1/stats?p='+p,{headers:{'x-code':location.hash.slice(1)}}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(me===turn)draw(d)}).catch(()=>{if(me===turn)o.textContent='تعذّر فتح الإحصاءات. استخدم الرابط الكامل كما وصلك.'})}
+function draw(d){o.textContent='';document.getElementById('sub').textContent=d.first?'العدّ بدأ يوم '+d.first+'. لا يشمل من لم يحدّث التطبيق أو أوقف الإحصاءات، ومن كان يستخدمه قبل ذلك يُحسب جديدًا أول مرة.':'لم تصل بيانات بعد. يبدأ العدّ عندما يفتح أول مستخدم التحديث الجديد ويوافق على الشروط.';
+const k=el('div','k'),tile=(n,t,s)=>{const c=el('div','c');c.append(el('span','m',t),el('b','',n),el('span','m',s||''));k.append(c)};
+tile(N(d.now.day.users),'مستخدمو اليوم','منهم '+N(d.now.day.fresh)+' جدد');tile(N(d.now.week.users),'هذا الأسبوع','منهم '+N(d.now.week.fresh)+' جدد');tile(N(d.now.month.users),'هذا الشهر','منهم '+N(d.now.month.fresh)+' جدد');tile(N(d.now.all),'كل المستخدمين','على '+N(d.now.phones)+' هاتف');o.append(k);
+if(d.reports>15000)o.append(el('p','','تنبيه: اقترب عدد التقارير اليوم من حدّ الخادم المجاني، وقد لا يُحسب بعض المستخدمين.'));
+const t=el('div','t');P.forEach(([v,x])=>{const b=el('button',v===d.p?'on':'',x);b.setAttribute('aria-pressed',v===d.p);b.onclick=()=>load(v);t.append(b)});o.append(t);
+const sec=(h,...a)=>{o.append(el('h2','h',h));const g=el('div','g');g.append(...a);o.append(g)},D=d.dims,all=d.p==='all';
+sec('من يستخدم التطبيق؟',bars('السنة الدراسية','year',D.year),bars('المرحلة','stage',D.stage),bars('الصفة','role',D.role),bars('جديد أم عائد','x',all?[['جدد',d.fresh]]:[['عائدون',d.users-d.fresh],['جدد',d.fresh]].filter(r=>r[1])),bars('لغة التطبيق','lang',D.lang));
+sec('أين هم؟',bars('الدولة','co',D.co,'بعدد الهواتف'),bars('المحافظة أو المنطقة','reg',D.reg,'تقريبية من اتصال الإنترنت، وقد تظهر محافظة أخرى'));
+const avg=d.userDays?d.secs/d.userDays/60:0,mx=Math.max(...d.hours);
+sec('متى وكم؟',cols('المستخدمون في آخر 30 يومًا',d.days.map(x=>x[1]),i=>d.days[i][0]+': '+N(d.days[i][1])+' مستخدم، منهم '+N(d.days[i][2])+' جدد',[d.days[0][0].slice(5),d.days[29][0].slice(5)],'اضغط على أي عمود لترى يومه'),
+cols('ساعات الاستخدام',d.hours,i=>'الساعة '+i+':00، '+N(d.hours[i])+' مرة',['0:00','12:00','23:00'],mx?'أكثر ساعة: '+d.hours.indexOf(mx)+':00 بتوقيت المستخدم':'لا توجد بيانات بعد.'),
+(()=>{const c=el('section','c');c.append(el('h2','','الوقت والعودة'));const r=(a,b)=>{const w=el('div','r');w.append(el('span','',a),el('em','',b));c.append(w)};r('متوسط الاستخدام في اليوم لكل مستخدم',avg?avg.toFixed(1)+' دقيقة':'لا يوجد بعد');d.ret.forEach(([n,a,b])=>r(n===1?'عادوا في اليوم التالي':n===7?'عادوا بعد 7 أيام':'عادوا بعد 30 يومًا',b>=10?Math.round(100*a/b)+'%':'العدد قليل بعد'));return c})());
+sec('ماذا يستخدمون؟',bars('الأقسام المفتوحة','part',d.tops.part),bars('ما أنجزوه','act',d.tops.act),bars('أكثر الدروس فتحًا','lesson',d.tops.lesson),bars('الأدوات','tool',d.tops.tool),bars('الألعاب','game',d.tops.game));
+sec('الهواتف والإصدارات',bars('نوع الهاتف','make',D.make),bars('إصدار أندرويد','os',D.os),bars('إصدار التطبيق / المحتوى','app',D.app))}
+load('month');
+</script></html>`;
+async function stats(req, env, url) {
+  if (url.pathname === '/stats') return new Response(STATS_VIEW, { headers: PAGE });
+  const box = env.BANK.get(env.BANK.idFromName('stats')); // its own store, apart from the money counters
+  if (url.pathname === '/v1/stats') return env.RATE_HASH && await hash(req.headers.get('x-code') || '') === env.RATE_HASH ? reply(await box.stats(PERIODS.includes(url.searchParams.get('p')) ? url.searchParams.get('p') : 'month')) : reply({ error: 'not_found' }, 404);
+  if (req.method !== 'POST') return reply({ error: 'bad_request' }, 405);
+  if (+(req.headers.get('content-length') || 0) > 60000) return reply({ error: 'too_big' }, 413);
+  const list = readUse(await req.json().catch(() => null), req.cf || {}); if (!list) return reply({ error: 'bad_request' }, 400);
+  const ip = await hash((env.TRIAL_CODE || '') + bankDay() + (req.headers.get('cf-connecting-ip') || '')); // only in memory, against floods
+  return await box.use(ip, list, num(env, 'USE_DAY', 20000), num(env, 'USE_IP', 3000)) ? reply({ ok: true }) : reply({ error: 'daily_limit' }, 429);
 }
 
 /* ---------- the door ---------- */
@@ -241,6 +315,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (url.pathname === '/health') return reply({ ok: true, open: env.OPEN === '1', ready: !!env.ANTHROPIC_API_KEY });
     if (['/ratings', '/v1/ratings', '/v1/rate'].includes(url.pathname)) return ratings(req, env, url, env.BANK.get(env.BANK.idFromName('main')));
+    if (['/stats', '/v1/stats', '/v1/use'].includes(url.pathname)) return stats(req, env, url);
     if (url.pathname !== '/v1/ai' && url.pathname !== '/v1/usage') return reply({ error: 'not_found' }, 404);
     const trial = !!env.TRIAL_CODE && await same(req.headers.get('x-trial') || '', env.TRIAL_CODE);
     const bank = env.BANK.get(env.BANK.idFromName('main'));
@@ -314,6 +389,44 @@ export class Bank extends DurableObject {
     const dist = Array(10).fill(0); this.sql.exec('SELECT n, COUNT(*) AS c FROM rating GROUP BY n').toArray().forEach(r => { dist[r.n - 1] = r.c; });
     const count = dist.reduce((a, b) => a + b, 0), list = w => this.sql.exec('SELECT day, n, q, c, w FROM rating ' + w + ' ORDER BY rowid DESC LIMIT 200').toArray();
     return { count, avg: count ? dist.reduce((a, c, i) => a + c * (i + 1), 0) / count : 0, dist, low: list('WHERE n <= 5'), said: list("WHERE c <> '' OR w <> ''"), last: list('') };
+  }
+  // usage totals: one row of JSON for each day, week and month, so a report costs very few writes
+  docs() { if (!this.ready) { this.ready = true; this.sql.exec('CREATE TABLE IF NOT EXISTS doc(k TEXT PRIMARY KEY, j TEXT NOT NULL) WITHOUT ROWID'); this.sql.exec('CREATE TABLE IF NOT EXISTS got(id TEXT PRIMARY KEY, day TEXT NOT NULL) WITHOUT ROWID'); } }
+  doc(k) { const r = this.one('SELECT j FROM doc WHERE k = ?', k); return r ? JSON.parse(r.j) : {}; }
+  use(ip, list, most, ipDay) {
+    this.docs(); const today = bankDay(); if (this.ipsDay !== today) { this.ipsDay = today; this.ips = new Map(); this.sql.exec('DELETE FROM got WHERE day < ?', new Date(Date.now() - 11 * 864e5).toISOString().slice(0, 10)); this.sql.exec("DELETE FROM doc WHERE substr(k, 3) < ?", new Date(Date.now() - 730 * 864e5).toISOString().slice(0, 7)); }
+    const n = (this.ips.get(ip) || 0) + 1, D = new Map(), get = k => { if (!D.has(k)) D.set(k, this.doc(k)); return D.get(k); }, all = get('d:' + today); if (n > ipDay || (all.r || 0) + list.length > most) return false; this.ips.set(ip, n);
+    const up = (o, k, x = 1) => { o[k] = (o[k] || 0) + x; }, inc = (o, g, k, x = 1, cap = 600) => { const t = o[g] ||= {}; up(t, Object.hasOwn(t, k) || Object.keys(t).length < cap ? k : 'أخرى', x); };
+    let news = 0;
+    for (const r of list) {
+      if (this.one('SELECT 1 AS x FROM got WHERE id = ?', r.id)) continue; // it came twice
+      this.sql.exec('INSERT INTO got VALUES(?,?)', r.id, r.day); news++;
+      const d = get('d:' + r.day), at = [['d', 'd:' + r.day], ['w', 'w:' + r.week], ['m', 'm:' + r.day.slice(0, 7)]];
+      if (r.s) up(d, 's', r.s); for (const h of r.h) inc(d, 'h', h); for (const k in r.c) inc(d, 'c', k, r.c[k], 3000);
+      for (const [who, tot, fresh] of [...r.people.map(p => [p, 'u', 'un']), ...(r.phone ? [[r.phone, 'p', 'pn']] : [])]) {
+        for (const [f, k] of at) if (who.f.includes(f)) { const o = get(k); up(o, tot); for (const g in who.dims) inc(o, g, who.dims[g]); if (f === 'd' && tot === 'u') inc(o, 'age', who.a); }
+        if (who.f.includes('n')) for (const [f, k] of at) { const o = get(k); up(o, fresh); if (f === 'm') for (const g in who.dims) inc(o, 'n_' + g, who.dims[g]); }
+      }
+    }
+    if (news) { up(all, 'r', news); for (const [k, o] of D) this.sql.exec('INSERT INTO doc VALUES(?,?) ON CONFLICT(k) DO UPDATE SET j = excluded.j', k, JSON.stringify(o)); }
+    return true;
+  }
+  stats(p) {
+    this.docs(); const today = bankDay(), back = (d, n) => new Date(Date.parse(d) - n * 864e5).toISOString().slice(0, 10), w = back(today, (new Date(today).getUTCDay() + 1) % 7), m = today.slice(0, 7), pm = back(m + '-01', 1).slice(0, 7);
+    const days = {}; this.sql.exec("SELECT k, j FROM doc WHERE k >= 'd:' AND k < 'e'").toArray().forEach(r => { days[r.k.slice(2)] = JSON.parse(r.j); });
+    const months = this.sql.exec("SELECT k, j FROM doc WHERE k >= 'm:' AND k < 'n'").toArray().map(r => [r.k.slice(2), JSON.parse(r.j)]);
+    const sum = (os, g) => os.reduce((a, o) => { for (const k in o[g] || {}) a[k] = (a[k] || 0) + o[g][k]; return a; }, {}), tot = (os, k) => os.reduce((a, o) => a + (o[k] || 0), 0);
+    const inP = { day: d => d === today, yday: d => d === back(today, 1), week: d => d >= w && d <= today, month: d => d.startsWith(m), pmonth: d => d.startsWith(pm), all: () => true }[p], used = Object.keys(days).filter(inP).map(d => days[d]);
+    const main = p === 'all' ? months.map(x => x[1]) : [p === 'day' ? days[today] || {} : p === 'yday' ? days[back(today, 1)] || {} : this.doc(p === 'week' ? 'w:' + w : 'm:' + (p === 'month' ? m : pm))], pre = p === 'all' ? 'n_' : '';
+    // groups of people under five are not told apart: the number is left out (0)
+    const dims = Object.fromEntries(DIMS.map(g => [g, Object.entries(sum(main, pre + g)).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, n < 5 ? 0 : n])]));
+    const tops = {}; for (const [k, n] of Object.entries(sum(used, 'c'))) { const i = k.indexOf(':'), g = i < 0 ? 'act' : k.slice(0, i); (tops[g] ||= []).push([i < 0 ? k : k.slice(i + 1), n]); } for (const g in tops) tops[g] = tops[g].sort((a, b) => b[1] - a[1]).slice(0, 25);
+    // came back exactly 1, 7, 30 days after the first time, out of those who could have
+    const ret = [1, 7, 30].map(n => { let of = 0, came = 0; for (let i = n + 1; i <= n + 60; i++) { of += (days[back(today, i)] || {}).un || 0; came += ((days[back(today, i - n)] || {}).age || {})[n] || 0; } return [n, came, of]; });
+    const span = o => ({ users: o.u || 0, fresh: o.un || 0 }), first = Object.keys(days).sort()[0] || null;
+    return { p, today, first, now: { day: span(days[today] || {}), week: span(this.doc('w:' + w)), month: span(this.doc('m:' + m)), all: tot(months.map(x => x[1]), 'un'), phones: tot(months.map(x => x[1]), 'pn') },
+      users: p === 'all' ? tot(main, 'un') : tot(main, 'u'), fresh: tot(main, 'un'), secs: tot(used, 's'), userDays: tot(used, 'u'), dims, tops, hours: Array.from({ length: 24 }, (_, h) => sum(used, 'h')[h] || 0),
+      days: Array.from({ length: 30 }, (_, i) => back(today, 29 - i)).map(d => [d, (days[d] || {}).u || 0, (days[d] || {}).un || 0]), ret, reports: (days[today] || {}).r || 0 };
   }
   usage() { const day = bankDay(); return { day, spend: this.sql.exec('SELECT * FROM spend WHERE day LIKE ? ORDER BY day', day.slice(0, 7) + '%').toArray(), held: this.one('SELECT COALESCE(SUM(usd), 0) AS s FROM held').s, devices: this.one("SELECT COUNT(*) AS n FROM used WHERE day = ? AND who LIKE 'd:%'", day).n }; }
 }

@@ -66,6 +66,27 @@ await t('ratings: junk is refused, the list needs the code', async () => { for (
 await t('ratings: daily limit', async () => { for (let i = 0; i < 3; i++) assert.equal(await rate({ id: 'c'.repeat(16) + i, n: 5, q: '' }), 200); assert.equal(await rate({ id: 'd'.repeat(20), n: 5, q: '' }), 429); });
 await stop();
 
+stop = await start({ RATE_HASH: createHash('sha256').update('view-code').digest('hex').slice(0, 24), USE_DAY: '60' });
+const use = async b => (await fetch(U + '/v1/use', { method: 'POST', body: typeof b === 'string' ? b : JSON.stringify(b) })).status, seeS = async (p = 'month', c = 'view-code') => { const r = await fetch(U + '/v1/stats?p=' + p, { headers: { 'x-code': c } }); return r.ok ? r.json() : r.status; };
+const D0 = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10), person = (o = {}) => ({ f: 'ndwm', a: 0, l: 'ar', r: 'student', y: 'مصر · الصف الثالث الإعدادي', g: 'المرحلة الإعدادية', ...o });
+const report = (id, o = {}) => ({ id: id.padEnd(20, '0'), d: D0, s: 600, h: [18], u: [person()], p: { f: 'ndwm', a: 0 }, c: { solve: 3, 'lesson:نظرية فيثاغورس': 1, 'part:learn': 2 }, ...o }), phone = (...r) => ({ v: '1.9.209', w: 460, o: 14, b: 'Samsung', r });
+await t('usage: totals add up, a report that comes twice counts once', async () => {
+  for (let i = 0; i < 6; i++) assert.equal(await use(phone(report('phone' + i))), 200);
+  assert.equal(await use(phone(report('phone0'))), 200); // again
+  assert.equal(await use(phone(report('later0', { u: [], p: null, h: [], s: 60, c: { solve: 2, 'tool:fx': 1 } }))), 200);
+  const d = await seeS('day'); assert.deepEqual([d.users, d.fresh, d.now.all, d.now.phones, d.secs, d.hours[18]], [6, 6, 6, 6, 3660, 6]);
+  assert.deepEqual(d.dims.year, [['مصر · الصف الثالث الإعدادي', 6]]); assert.deepEqual(d.dims.make, [['Samsung', 6]]); assert.deepEqual(d.tops.act, [['solve', 20]]); assert.deepEqual(d.tops.lesson, [['نظرية فيثاغورس', 6]]); assert.equal(d.days[29][1], 6);
+  for (const p of ['week', 'month', 'all']) assert.equal((await seeS(p)).users, 6); });
+await t('usage: small groups are not told apart, private or unknown things are dropped', async () => {
+  assert.equal(await use({ ...phone(report('odd', { u: [person({ y: 'أحمد a@b.co 01012345678 <b>', r: 'king', l: 'xx', name: 'Omar' })], c: { solve: 1e9, 'evil:x': 5, 'lesson:<script>': 1 } })), name: 'Omar', b: 'SM-A155F/very long name' }), 200);
+  const d = await seeS('day'), s = JSON.stringify(d); assert.equal(d.users, 7); assert.equal(d.dims.year.find(x => x[0].startsWith('أحمد'))[1], 0); assert.doesNotMatch(s, /Omar|a@b|0101234|<|evil|127\.0/); assert.deepEqual(d.tops.act, [['solve', 20]]); });
+await t('usage: someone who comes back', async () => { const y = new Date(Date.parse(D0) - 864e5).toISOString().slice(0, 10), y2 = new Date(Date.parse(D0) - 2 * 864e5).toISOString().slice(0, 10);
+  assert.equal(await use(phone(report('b1', { d: y2 }), report('b2', { d: y, u: [person({ f: 'd', a: 1 })], p: { f: 'd', a: 1 } }))), 200); const d = await seeS('day'); assert.deepEqual(d.ret[0], [1, 1, 1]); assert.equal((await seeS('yday')).fresh, 0); assert.equal((await seeS('yday')).users, 1); });
+await t('usage: junk is refused, the numbers need the code', async () => { for (const b of ['{', 'null', {}, { r: [] }, { r: Array(11).fill(report('x')) }]) assert.equal(await use(b), 400); assert.equal(await use('x'.repeat(70000)), 413); assert.equal(await use(phone(report('old', { d: '2020-01-01' }))), 200); assert.equal(await seeS('day', 'x'), 404); assert.equal((await seeS('day')).users, 7);
+  const v = await fetch(U + '/stats'); assert.equal(v.status, 200); assert.match(await v.text(), /إحصاءات الاستخدام/); });
+await t('usage: daily limit, and ratings have their own store', async () => { let s = 200; for (let i = 0; i < 60 && s === 200; i++) s = await use(phone(report('many' + i + 'x'))); assert.equal(s, 429); assert.equal(await rate({ id: 'e'.repeat(20), n: 5, q: '' }), 200); });
+await stop();
+
 stop = await start({ OPEN: '1', DAY_USD: '0.05', RAISED: '', IP_DAY: '9999' });
 await t('30 requests at once cannot pass the money limit', async () => { const r = await Promise.all(Array.from({ length: 30 }, (_, i) => call(solve('1'), { 'x-device': 'many-dev-' + i }))); const ok = r.filter(x => x.s === 200).length; assert.ok(ok >= 1 && ok < 30, 'served ' + ok); assert.ok(r.every(x => x.s === 200 || x.error === 'paused')); await new Promise(f => setTimeout(f, 300)); const u = await usage(); assert.ok(u.spend[0].usd <= 0.05); assert.equal(u.held, 0); });
 await t('Sonnet does not fit in this budget', async () => assert.equal((await call(solve('prove that a=a'))).error, 'paused'));

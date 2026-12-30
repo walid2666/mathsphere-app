@@ -174,7 +174,7 @@
   const toast0 = App.toast; App.toast = function (...a) { const t = document.getElementById('toast'); if (t) t.classList.toggle('up', this.screen === 'adv'); return toast0.apply(this, a); };
 
   // ---------- 7. backup file for a new phone (parents): Settings
-  const SKIP = /^mwk\.(wipe|new|low|spexit|dev|tl\.pxmm|repsent\.)/;
+  const SKIP = /^mwk\.(wipe|new|low|spexit|dev|usage$|tl\.pxmm|repsent\.)/;
   const OK_KEY = k => /^mwk\.[\w.:-]{1,80}$/.test(k) && !SKIP.test(k);
   const Backup = window.MWBackup = {
     make() { const d = {}; Object.keys(localStorage).filter(OK_KEY).forEach(k => { d[k] = localStorage.getItem(k); }); return JSON.stringify({ app: 'MathSphere', kind: 'backup', v: 1, at: new Date().toISOString(), data: d }); },
