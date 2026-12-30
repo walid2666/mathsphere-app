@@ -8,6 +8,7 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   if (mode === '401') return send(401, { error: { type: 'authentication_error' } });
   const p = m.output_config.format.schema.properties, last = m.messages[0].content.at(-1).text; let out;
   if (mode === 'junk' && m.model.includes('haiku')) out = 'not json';
+  else if (p.text) out = { k: /خطأ/.test(JSON.parse(last).question) ? 'fixed' : 'answer', text: 'لأن\n= ٢', steps: [{ t: 'a', m: 'b' }], answer: '7' };
   else if (p.items && p.items.items.properties.student) out = { items: [{ label: '1', problem: '2+2', student: '5', correct: false, right: '4', note: 'n', lines: [], first_wrong: 0, why: '', topic: 'lin' }] };
   else if (p.items) out = { items: JSON.parse(last) };
   else if (p.problems.items.properties.fig) out = { problems: mode === 'other' ? [{ label: '1', maths: false, text: '', fig: false }] : [{ label: '1', maths: true, text: '2+2', fig: false }, ...(mode === 'mixed' ? [{ label: '2', maths: false, text: '', fig: false }] : [])] };
@@ -106,7 +107,7 @@ await t('a drawing without words does not stop the rest of the page', async () =
 await t('money is counted from real usage and nothing stays held', async () => { const a = await usage(); await call(solve('2+2'), T); await new Promise(f => setTimeout(f, 200)); const b = await usage(); assert.ok(Math.abs(b.spend[0].usd - a.spend[0].usd - 0.0006) < 1e-9); assert.equal(b.held, 0); });
 await stop();
 
-stop = await start({ OPEN: '1', PHOTOS_DAY: '2', ITEMS_DAY: '6', HARD_DAY: '1', IP_DAY: '12' });
+stop = await start({ OPEN: '1', PHOTOS_DAY: '2', SOLVES_DAY: '6', HARD_DAY: '1', IP_DAY: '12' });
 await t('open: photos a day', async () => { const p = () => call({ task: 'read', images: img }); assert.equal((await p()).s, 200); const r = await p(); assert.equal(r.s, 200); assert.equal(r._cost, undefined); assert.deepEqual((({ s, error }) => [s, error])(await p()), [429, 'daily_limit']); });
 await t('open: hard problems over the limit go to Haiku', async () => { const r = await call(solve('prove that a=a', 'prove that b=b')); assert.deepEqual(r.problems.map(p => p.steps[0].m.split('-')[1]), ['sonnet', 'haiku']); });
 await t('open: problems a day, another phone is free', async () => { assert.equal((await call(solve('1', '2', '3', '4', '5'))).error, 'daily_limit'); assert.equal((await call(solve('1'), { 'x-device': 'device-0002' })).s, 200); });
@@ -148,7 +149,7 @@ await t('usage: junk is refused, the numbers need the code', async () => { for (
 await t('usage: daily limit, and ratings have their own store', async () => { let s = 200; for (let i = 0; i < 60 && s === 200; i++) s = await use(phone(report('many' + i + 'x'))); assert.equal(s, 429); assert.equal(await rate({ id: 'e'.repeat(20), n: 5, q: '' }), 200); });
 await stop();
 
-stop = await start({ OPEN: '1', ITEMS_DAY: '3', IP_DAY: '9999' });
+stop = await start({ OPEN: '1', IP_DAY: '9999' });
 await t('what never reached the student is not counted, at most three times a day', async () => {
   const id = n => 'job-1000000000000' + n, go = (n, got) => job({ ...solve('2+2'), job: id(n), got }, 'device-7777', 0, {}); // the free tries of a day: 3
   for (let n = 1; n <= 6; n++) assert.ok((await go(n)).end, 'try ' + n); // 1 to 3 come back when 2 to 4 start, 4 to 6 count
@@ -156,6 +157,16 @@ await t('what never reached the student is not counted, at most three times a da
   for (let n = 1; n <= 3; n++) assert.ok((await job({ ...solve('2+2'), job: id(n), got: n > 1 ? [id(n - 1)] : [] }, 'device-8888', 0, {})).end); // all three received: all counted
   assert.equal((await job({ ...solve('2+2'), job: id(4), got: [id(3)] }, 'device-8888', 0, {})).err, 'daily_limit');
   mode = '429'; for (let n = 5; n <= 9; n++) assert.equal((await job({ ...solve('2+2'), job: id(n) }, 'device-6666', 0, {})).err, 'busy'); mode = 'ok'; assert.ok((await job({ ...solve('2+2', '3+3', '4+4'), job: id(4) }, 'device-6666', 0, {})).end); // our failures never count
+});
+await t('talk: two questions for each problem, solves and talks apart, offline solves count', async () => {
+  const D = 'device-5555', item = n => ({ problem: n + ' + ' + n, steps: [{ t: '', m: '4' }], answer: '4' }); let k = 0;
+  const id = i => 'talk-1000000000' + String(i).padStart(3, '0'), ask = (n, question, before) => job({ task: 'talk', lang: 'ar', job: id(++k), got: Array.from({ length: k - 1 }, (_, i) => id(i + 1)), data: { item: item(n), question, before } }, D, 0, {});
+  const a = (await ask(1, 'لماذا؟ هاتفي 01012345678')).end; assert.deepEqual([a.k, a.text, a.answer], ['answer', 'لأن = ٢', '']); const sent = seen.at(-1); assert.doesNotMatch(sent.messages[0].content[0].text, /01012345678/); assert.match(sent.system, /Never agree just because the student insists/); assert.match(sent.model, /haiku/);
+  assert.equal((await ask(1, 'الخطوة خطأ', [{ q: 'x', text: 'y' }])).end.answer, '7'); assert.equal((await ask(1, 'x')).err, 'talk_limit'); assert.ok((await ask(2, 'x')).end);
+  const go = (n, off) => job({ ...solve('2+' + n), off, job: 'solv-1000000000' + n, got: Array.from({ length: 9 }, (_, i) => 'solv-1000000000' + i) }, D, 0, {});
+  assert.ok((await go(1, 1)).end); assert.equal((await go(2, 2)).err, 'daily_limit'); assert.ok((await go(3, 1)).end); assert.equal((await go(4, 1)).err, 'daily_limit');
+  mode = '429'; assert.equal((await ask(3, 'x')).err, 'busy'); mode = 'ok'; assert.ok((await ask(3, 'x')).end); assert.ok((await ask(3, 'y')).end); assert.equal((await ask(3, 'z')).err, 'talk_limit');
+  assert.equal((await call({ task: 'talk', lang: 'ar', data: { item: item(9) } }, { 'x-device': D })).error, 'bad_request');
 });
 await stop();
 stop = await start({ OPEN: '1', DAY_USD: '0.05', RAISED: '', IP_DAY: '9999' });

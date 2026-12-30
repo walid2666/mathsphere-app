@@ -38,9 +38,9 @@
   window.MWLive = {
     // stands in for fetch in the one place where the app calls the server
     async fetch(url, opt) {
-      const q = JSON.parse(opt.body); if (q.task !== 'read' && q.task !== 'solve') return fetch(url, opt);
+      const q = JSON.parse(opt.body); if (!/^(read|solve|talk)$/.test(q.task)) return fetch(url, opt);
       const sig = opt.body.length + '|' + JSON.stringify(q.data) + '|' + (q.images && q.images[0] ? q.images[0].data.slice(-400) : ''), same = last && last.sig === sig && Date.now() - last.at < 55 * 6e4;
-      const me = last = same ? last : { sig, id: id(), at: Date.now() }, full = () => JSON.stringify(Object.assign({}, q, { job: me.id, got: got.get() })), look = JSON.stringify({ v: q.v, job: me.id, look: 1 });
+      const me = last = same ? last : { sig, id: id(), at: Date.now() }, full = () => JSON.stringify(Object.assign({}, q, { job: me.id, got: got.get(), off: window.MWDay ? MWDay.off() : 0 })), look = JSON.stringify({ v: q.v, job: me.id, look: 1 });
       const board = q.task === 'solve' ? live((q.data && q.data.items) || []) : null; let ask = !same, bad = 0;
       for (;;) {
         try {

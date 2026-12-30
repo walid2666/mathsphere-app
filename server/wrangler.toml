@@ -7,7 +7,9 @@ workers_dev = true
 [vars]
 OPEN = "0"          # "0" = only callers that know TRIAL_CODE; "1" = every app
 PHOTOS_DAY = "5"
-ITEMS_DAY = "40"
+SOLVES_DAY = "3"      # problems solved in a day, with those of the offline solver (Walid, 2026-12-30)
+TALK_EACH = "2"       # questions about one solved problem, free
+ITEMS_DAY = "40"      # solutions translated in a day
 HARD_DAY = "10"
 IP_DAY = "300"
 DAY_USD = "5"

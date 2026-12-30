@@ -29,6 +29,7 @@
   const AI = { '.': '٫', x: 'س', y: 'ص', z: 'ع', n: 'ن', a: 'أ', b: 'ب', e: 'هـ', sin: 'جا(', cos: 'جتا(', tan: 'ظا(', log: 'لو(', ln: 'لو_هـ(', lim: 'نهـا س←', 'd/dx': 'ء/ءس(', 'sin⁻¹': 'جا⁻¹(', 'cos⁻¹': 'جتا⁻¹(', 'tan⁻¹': 'ظا⁻¹(', '%': '٪', ',': '، ' };
   const ard = d => '٠١٢٣٤٥٦٧٨٩'[d], sa = () => window.MWArk && MWArk.cc() === 'sa';
   const face = k => /^\d$/.test(k) ? ard(k) : k === 'π' && sa() ? 'ط' : AF[k] || k, put = k => /^\d$/.test(k) ? ard(k) : k === 'π' && sa() ? 'ط' : AI[k];
+  S.face = function (k) { return this.keyAr() ? face(k) : k; }; // the sign on a key, for the discussion's keypad too
   S.keyAr = function () {
     if (!window.MWArk || this.lang !== 'ar' && this._kar == null) return false;
     if (this._kar == null) { try { this._kar = JSON.parse(localStorage.getItem('mwk.calcAr')); } catch (e) { } }

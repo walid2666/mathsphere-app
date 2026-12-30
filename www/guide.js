@@ -28,7 +28,7 @@
     if (!t) { const o = window.MWTools && MWTools.T[id.slice(3)]; if (!o) return null; ic = o.ic; t = o.name(); }
     return { id, ic, t, d: X(r[2]), who: r[3] };
   };
-  const forMe = id => { if ((id === 'photo' || id === 'homework' || id === 'widget') && window.MWPhoto && !MWPhoto()) return false; if (id === 'widget' && !(window.AndroidApp && AndroidApp.pinWidget)) return false; if (id === 'studywidget' && !window.MWStudy) return false; const w = (D.items[id] || [])[3]; return !w || (w === 'k') === isKid(); };
+  const forMe = id => { if ((id === 'photo' || id === 'homework' || id === 'widget' || id === 'talk') && window.MWPhoto && !MWPhoto()) return false; if (id === 'widget' && !(window.AndroidApp && AndroidApp.pinWidget)) return false; if (id === 'studywidget' && !window.MWStudy) return false; const w = (D.items[id] || [])[3]; return !w || (w === 'k') === isKid(); };
 
   // ---------- 1. where is each thing on the screen
   const homeB = c => () => inn('home', c);
@@ -36,7 +36,7 @@
     snap: homeB('.mw-snap'), duo: homeB('.mw-duo'), gsbar: homeB('.mw-gsbar'), tools: homeB('.mw-tools'), games: homeB('.mw-games'), cur: () => inn('home', '.mw-cur2') || inn('home', '.mw-cur:not(.mw-tools):not(.mw-games):not(.mw-exm)'), exm: homeB('.mw-exm'), quick: homeB('.mw-quick'), gear: homeB('.mw-gear'), tabbar: () => q('.mw-tabbar'),
     kbook: homeB('.mw-tiles.big .mw-tile:nth-child(1)'), kstory: homeB('.mw-tiles.big .mw-tile:nth-child(2)'), kapple: homeB('.mw-tiles.big .mw-tile:nth-child(3)'), kpizza: homeB('.mw-tiles.big .mw-tile:nth-child(4)'), ktools: homeB('.mw-tiles.big .mw-tile:nth-child(5)'),
     svtools: () => inn('solver', '.sv2-tools'), svpad: () => inn('solver', '.sv-pad:not(.collapsed)') || inn('solver', '.sv2-tabs'), svhand: () => inn('solver', '.sv-opts .sv-seg'), svhint: () => inn('solver', '.sv-hintbtn'), svgo: () => inn('solver', '.sv-go'), svhist: () => inn('solver', '.sv-histbtn'),
-    svlang: () => inn('solver', '.sv-lsw'), svrate: () => inn('solver', '.sv-rate'), svexport: () => inn('solver', '.sv-act.main'), svvoice: () => [...document.querySelectorAll('#screen-solver .sv-act')].find(b => b.textContent.includes('🔊')),
+    svlang: () => inn('solver', '.sv-lsw'), svtalk: () => inn('solver', '.sv-talk'), svrate: () => inn('solver', '.sv-rate'), svexport: () => inn('solver', '.sv-act.main'), svvoice: () => [...document.querySelectorAll('#screen-solver .sv-act')].find(b => b.textContent.includes('🔊')),
     bdtools: () => q('.bd-tools'), bdgo: () => q('.bd-go'),
     csbox: () => inn('adv', '.cs-box'), modes: () => inn('adv', '.cur-modes'), year: () => inn('adv', '.yr-card .eg-branch') || inn('adv', '.yr-card .eg-unit') || inn('adv', '.yr-card'), advtop: () => inn('adv', '.adv-focus'),
     lssim: () => inn('adv', '.ls-sim'), lsprac: () => inn('adv', '.ls-prac > *'), lstop: () => inn('adv', '.ls-top'),
@@ -142,7 +142,7 @@
   const tapTile = n => () => { App.showHome(); const b = inn('home', '.mw-tiles.big .mw-tile:nth-child(' + n + ')'); if (b) b.click(); };
   const solver = f => () => { App.solverReturn = 'home'; App.openSolver(''); if (f) f(); };
   const OPEN = {
-    tabs: () => App.showHome(), search: () => MWSearch.open(''), type: solver(), photo: solver(() => Solver.pickPhoto()), board: solver(() => Solver.openBoard()), hint: solver(), rate: solver(), history: solver(() => Solver.showHistory()),
+    tabs: () => App.showHome(), search: () => MWSearch.open(''), type: solver(), photo: solver(() => Solver.pickPhoto()), board: solver(() => Solver.openBoard()), hint: solver(), rate: solver(), talk: solver(), history: solver(() => Solver.showHistory()),
     homework: () => { adv('practice')(); Adv.homeworkPick(); }, learn: adv('learn'), models: adv('exam'), night: adv('exam'), mock: adv('exam'), practice: adv('practice'), daily: adv('daily'), mist: adv('mist'), plan: adv('plan'), duel: adv('duel'), cards: adv('cards'), focus: () => { adv('practice')(); Adv.focusMenu(); },
     ar: () => { adv('learn')(); const b = inn('adv', '.adv-ar'); if (b) b.click(); }, progress: adv('me'), kidlessons: () => App.kidLessons(), stories: tapTile(2), apples: tapTile(3), pizza: tapTile(4), games: () => MWGames.open(),
     report: () => { adv('me')(); setTimeout(() => Adv.report(), 60); }, me: () => App.showProfile(), look: () => App.showSettings(), widget: () => App.showSettings(), studywidget: () => App.showSettings(), backup: () => { App.showSettings(); setTimeout(() => { const b = q('.bk-row'); if (b) b.scrollIntoView({ block: 'center' }); }, 80); }, exresume: adv('exam'), privacy: () => App.openPrivacy()
