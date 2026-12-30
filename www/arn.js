@@ -204,7 +204,7 @@
 (function () {
   var on = false, obs = null;
   var LO = { x: "س", y: "ص", z: "ع", a: "أ", b: "ب", c: "جـ", d: "د", k: "ك", m: "م", n: "ن", t: "ت", h: "ع", w: "ض", l: "ل", r: "نق", s: "ش", p: "ق", q: "ط", u: "ث", v: "ذ", e: "هـ", f: "د", g: "هـ" };
-  function dig(s) { return s.replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }).replace(/([٠-٩])\.(?=[٠-٩])/g, "$1٫").replace(/%/g, "٪"); }
+  function dig(s) { return s.replace(/3D|[0-9]/g, function (d) { return d === "3D" ? d : "٠١٢٣٤٥٦٧٨٩"[d]; }).replace(/([٠-٩])\.(?=[٠-٩])/g, "$1٫").replace(/%/g, "٪"); }
   function let1(s) { return s.replace(/[A-Za-z]+/g, function (w) { return /^[a-z]{1,2}$/.test(w) ? w.split("").map(function (c) { return LO[c] || c; }).join("\u00a0") : w; }); }
   function live(p) {
     if (!on) return 0;
