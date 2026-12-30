@@ -24,6 +24,7 @@
       else if (k === "t") { o[1] = W - e[1]; o[5] = e[5] === "s" ? "e" : e[5] === "e" ? "s" : e[5]; }
       return o;
     });
+    el = el.filter(function (e) { return e[0] !== "t"; }).concat(el.filter(function (e) { return e[0] === "t"; })); // the words lie over the lines
     el.forEach(function (e) {
       var g;
       if (e[0] === "l") g = n("line", { x1: +e[1], y1: +e[2], x2: +e[3], y2: +e[4] }, e[5]);

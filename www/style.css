@@ -2260,3 +2260,17 @@ body[data-theme=light] .sv-rate-w textarea,body[data-theme=light] .sv-rate-w .sv
 /* signs that some phones have no glyph for (10 KB, read only when one is needed) */
 @font-face{font-family:MWSym;src:url(fonts/mwsym.woff2) format("woff2");font-display:swap}
 .mx-a.mir{display:inline-block;transform:scaleX(-1)}
+/* a chain of = signs that does not fit on one line: steps under one another, = under = (web 467) */
+.mx-in.al{display:inline-grid;grid-template-columns:auto minmax(0,1fr);column-gap:.3em;row-gap:.15em;align-items:baseline;justify-items:start;white-space:normal}
+.mx-in.al>.mx-w{grid-column:2}.mx-in.al>.mx-w:first-child{grid-column:1}.mx-in.al.hg{grid-template-columns:1.1em minmax(0,1fr);column-gap:0}.mx-in.al.hg>.mx-w:first-child{grid-column:1/3}
+.mx-in.al>.mx-w.br{padding-inline-start:1.1em;text-indent:-1.1em;box-sizing:border-box}.mx-in.al>.mx-w.br>*{text-indent:0}.mx-in.al>.mx-w.br:first-child{padding:0;text-indent:0}
+.ls-steps .ls-m.own{display:block;width:-moz-fit-content;width:fit-content;margin-top:4px}
+.ls-exq b,.ls-a{white-space:pre-line}.ls-exq b .mx,.ls-a .mx{white-space:normal}
+.ls-exq b.own{flex:1 0 100%}
+.mx-in.al[dir=ltr]>*{text-align:left}.mx-in.al[dir=rtl]>*{text-align:right}.mx-in.fit{white-space:nowrap}.mx-in.fit .br{white-space:nowrap}.mx-in.al>.mx-w.br{align-self:start}.mx-in.al>.mx-w.br .mx-g.br{display:inline}
+
+/* the typed question, typeset after solving (svmath.js); the text box is only hidden */
+.sv-qv{display:block;font-size:20px;font-weight:700;line-height:1.7;padding:8px 4px 4px;max-height:190px;overflow-y:auto;text-align:start;cursor:text}.sv-input.sv-hid{display:none!important}
+.ls-steps li::before{display:inline-flex;align-items:center;justify-content:center;line-height:1}body[data-theme=light] .ls-steps li::before{color:#fff}.ls-kind+.mw-new{margin-inline-start:6px}
+.mx-o.hat::before{left:50%;right:auto;top:-.12em;width:.24em;height:.24em;margin-left:-.13em;border-top:1.5px solid currentColor;border-left:1.5px solid currentColor;transform:rotate(45deg) skew(-8deg,-8deg)}
+.ls-fig text.sm{paint-order:stroke;stroke:var(--a-card,#171c24);stroke-width:3.5px;stroke-linejoin:round}

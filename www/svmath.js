@@ -145,7 +145,8 @@
   function parts(t, r) {
     t = String(t); if (r && latin(t)) r = false; // one line of Latin maths inside an Arabic solution
     if (r || !/[\u0621-\u064A]/.test(t) || !window.MWSeg) return [{ r: !!r, l: parse(t) }];
-    return MWSeg(t).map(q => q.ltr ? { r: false, l: parse(q.s), in: 1 } : { raw: q.s });
+    const Q = MWSeg(t).map(q => ({ ltr: q.ltr, s: q.s })); Q.forEach((q, i) => { const m = q.ltr && Q[i + 1] && !Q[i + 1].ltr && /^([^]*\S)\s*(⟹|⇒|→)\s*$/.exec(q.s); if (m) { q.s = m[1]; Q[i + 1].s = ' ' + (m[2] === '→' ? '←' : '⟸') + ' ' + Q[i + 1].s.replace(/^\s+/, ''); } }); // the arrow between a formula and Arabic words points the way the line is read
+    return Q.map(q => q.ltr ? { r: false, l: parse(q.s), in: 1 } : { raw: q.s });
   }
   // a problem with choices: every choice on its own line
   const rows = t => String(t == null ? '' : t).replace(/^المطلوب:\s*(?=المعطيات)/, '').replace(/\s*\n\s*/g, '\n').replace(/[ \t]*[،,؛;]?[ \t]+(?=\(?[2-9٢-٩]\)\s)/g, (m, i, z) => /^\s*∴?\s*\(?[1١]\)\s/.test(z) ? '\n' : m).replace(/[ \t]*[.،,؛;]?[ \t]+(?=(?:و)?(?:المطلوب|Part|Partie|Parte)\s?[2-9٢-٩]\s?[:：])/g, (m, i, z) => /(?:المطلوب|Part|Partie|Parte)\s?[1١]\s?[:：]/.test(z.slice(0, i)) ? '\n' : m).replace(/[ \t؛;]+(?=\(?(?:أ|ا|ب|ج|جـ|د|هـ|[a-eA-E])\)\s)/g, (m, i, z) => /(?:^|\s)\(?(?:أ|ا|a|A)\)\s/.test(z) && /(?:^|\s)\(?(?:ب|b|B)\)\s/.test(z) ? '\n' : m).split('\n').filter(x => x.trim());
@@ -154,14 +155,14 @@
   const sm = (t, m) => /^[−-]?[0-9]+$/.test(t) ? t.replace(/./g, h => m[/[0-9]/.test(h) ? h : 10]) : null;
   // text for copying and sharing: no layout there, so each formula carries its own direction: x maths is isolated from left to right, and ٣/٤ keeps its numerator first in right-to-left reading
   function copy(t, mx, k) {
-    t = String(t == null ? '' : t); if (mx && mx.eng) t = pre(t, 1); if (!window.MWTx || !/[\u0621-\u064A٠-٩]/.test(t) && !(S && S.sl() === 'ar')) return k === 'ans' && /\n/.test(t) ? '\n' + t : t;
+    t = String(t == null ? '' : t); if (k === 'ans') t = rows(t).join('\n'); if (mx && mx.eng) t = pre(t, 1); if (!window.MWTx || !/[\u0621-\u064A٠-٩]/.test(t) && !(S && S.sl() === 'ar')) return k === 'ans' && /\n/.test(t) ? '\n' + t : t;
     t = t.split('\n').map(q => { try { return MWTx.split(q, { ar: true, arn: !!(mx && mx.r) || !!(mx && mx.ind) }).map(p => p.s != null ? p.s : p.r ? p.m.replace(/([0-9٠-٩)])([/:])(?=[(0-9٠-٩])/g, '$1\u200F$2\u200F') : /^[0-9.]+$/.test(p.m) ? p.m : '\u2066' + p.m + '\u2069').join(''); } catch (e) { return q; } }).join('\n');
     return k === 'ans' && /\n/.test(t) ? '\n' + t : t;
   }
   const G1 = '\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)', DV = new RegExp('((?:[0-9٠-٩]*[A-Za-z]?' + G1 + '[²³]?)+)\\s*÷\\s*((?:[0-9٠-٩]*(?:[A-Za-z\u0621-\u064A]ـ?)?' + G1 + '[²³]?)+|√?[0-9٠-٩A-Za-z\u0621-\u064Aπ²³]+)', 'g');
   const one = x => { const m = /^\(([^]*)\)$/.exec(x); if (!m) return false; let d = 0; for (const h of m[1]) { if (h === '(') d++; if (h === ')' && --d < 0) return false; } return true; };
-  const pre = (t, cp) => { t = String(t == null ? '' : t).replace(/^([0-9٠-٩]+\) )?∴$/, (m, a) => (a || '') + (S && S.sl() === 'ar' ? 'إذن' : 'So')); if (t.indexOf('÷') >= 0) t = t.replace(DV, (m, a, b) => (one(a) ? a : '(' + a + ')') + '/' + (/[(]/.test(b) && !one(b) || cp && /[0-9٠-٩][^0-9٠-٩²³(]/.test(b) ? '(' + b + ')' : b));
-    t = t.replace(/∫\s*\[\s*([^,،\[\]]+?)\s*[,،]\s*([^\[\]]+?)\s*\]\s*/g, (m, a, b) => { const l = cp && sm(a, '₀₁₂₃₄₅₆₇₈₉₋'), u = cp && sm(b, '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'); return l && u ? '∫' + l + u + ' ' : cp ? m : '∫_{' + a + '}^{' + b + '} '; }); t = t.replace(/ ،[ \u00a0]{2,}(?=\S+\s*[=≈])/g, '\n'); return /[=≈<>≤≥][^]*\S[ \u00a0]{3,}\S[^]*[=≈<>≤≥]/.test(t) ? t.replace(/\s*[،,]?[ \u00a0]{3,}/g, '\n') : t; };
+  const pre = (t, cp) => { t = String(t == null ? '' : t).replace(/[ \u00a0]{3,}(?=\([1-9]\)\s*(?:\n|$))/g, ' … ').replace(/^([0-9٠-٩]+\) )?∴$/, (m, a) => (a || '') + (S && S.sl() === 'ar' ? 'إذن' : 'So')); if (t.indexOf('÷') >= 0) t = t.replace(DV, (m, a, b) => (one(a) ? a : '(' + a + ')') + '/' + (/[(]/.test(b) && !one(b) || cp && /[0-9٠-٩][^0-9٠-٩²³(]/.test(b) ? '(' + b + ')' : b));
+    t = t.replace(/∫\s*\[\s*([^,،\[\]]+?)\s*[,،]\s*([^\[\]]+?)\s*\]\s*/g, (m, a, b) => { const l = cp && sm(a, '₀₁₂₃₄₅₆₇₈₉₋'), u = cp && sm(b, '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'); return l && u ? '∫' + l + u + ' ' : cp ? m : '∫_{' + a + '}^{' + b + '} '; }); t = t.replace(/ ،[ \u00a0]{2,}(?=\S+\s*[=≈])/g, '\n'); return /[=≈<>≤≥][^]*\S[ \u00a0]{3,}\S[^]*[=≈<>≤≥]/.test(t) ? t.replace(/\s*[،,]?[ \u00a0]{3,}(?!\([1-9]\)\s*(?:\n|$))/g, '\n') : t; };
 
   // ---------- screen
   const el = (c, t) => { const e = document.createElement('span'); e.className = c; if (t != null) e.textContent = t; return e; };
@@ -176,7 +177,7 @@
       else if (n.k === 'f') { e = el('mx-f'); const a = el(''), b = el(''); put(n.n, a, r); put(n.d, b, r); e.append(a, b); }
       else if (n.k === 'r') { e = el('mx-r' + (tall(n.x) ? ' tl' : '')); const a = el(''); put(n.x, a, r); if (n.ix) { const x = el('mx-x'); put(n.ix, x, r); e.append(x); } else if (n.c !== '√') e.append(el('mx-x', n.c === '∛' ? (ind ? '٣' : '3') : ind ? '٤' : '4')); const q = el('mx-i'); q.innerHTML = '<svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M.6 11.2 2.6 10 5.4 17 9.6.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>'; e.append(q, a); e.setAttribute('role', 'img'); e.setAttribute('aria-label', '√ ' + a.textContent); }
       else if (n.k === 'u') { e = el('mx-u' + (n.u && n.l ? ' two' : n.u ? ' up' : ' lo') + (n.u && n.u.some(q => q.k === 'f') ? ' fr' : '')); if (n.u) { const a = el('a'); put(n.u, a, r); e.append(a); } if (n.l) { const b = el('b'); put(n.l, b, r); e.append(b); } }
-      else if (n.k === 'o') { e = el('mx-o' + (n.arc ? ' arc ovl' : n.bar ? ' ovl' : '')); put(n.x, e, r); if (n.seg && /[A-Z]/.test(n.x[0].t)) e.dir = 'ltr'; }
+      else if (n.k === 'o') { e = el('mx-o' + (n.hat ? ' hat ovl' : n.arc ? ' arc ovl' : n.bar ? ' ovl' : '')); put(n.x, e, r); if (n.seg && /[A-Z]/.test(n.x[0].t)) e.dir = 'ltr'; }
       else if (n.k === 'i') { e = el('mx-int'); const a = el('mx-is', '∫'); e.append(a); if (n.u || n.l) { const b = el('mx-il'), x = el(''), y = el(''); if (n.u) put(n.u, x, r); if (n.l) put(n.l, y, r); b.append(x, y); e.append(b); } }
       else if (n.k === 'l') { e = el('mx-l' + (n.t === '∑' ? ' sum' : '')); const a = el('', n.t), b = el('b'); put(n.x, b, r); if (n.up) { const u = el('b'); put(n.up, u, r); e.append(u); } e.append(a, b); }
       else if (n.k === 'm') { e = el('mx-m' + (n.d ? ' det' : n.cs ? ' cs' : '')); if (n.cs) e.append(brk('{')); e.style.gridTemplateColumns = 'repeat(' + Math.max(...n.x.map(q => q.length)) + ',auto)'; n.x.forEach(q => q.forEach(y => { const a = el(''); put(y, a, r); e.append(a); })); }
@@ -193,9 +194,10 @@
       const P = parts(x, r), R = r || /[\u0621-\u064A]/.test(t); let last = null;
       if (R && P.length === 1 && P[0].raw == null && !P[0].r) P[0].in = 1; // a line of Latin maths on an Arabic card is one left-to-right block
       P.forEach(p => { if (p.raw != null) { const q = last && /^[،,.؛;:؟!)]+/.exec(p.raw); if (q) { const k = el('mx-k'); h.replaceChild(k, last); k.append(last, q[0]); p.raw = p.raw.slice(q[0].length); } last = null; return h.appendChild(document.createTextNode(p.raw)); } const w = p.in ? el('mx-in') : h; if (p.in) { w.dir = 'ltr'; h.appendChild(w); last = w; }
+        if (window.MWTx && MWTx.lay) { let b = w; if (w === h) { b = el('mx-in'); b.dir = p.r ? 'rtl' : 'ltr'; h.appendChild(b); } let l = p.l; while (l.length && l[0].k === 's') l = l.slice(1); const g = l.length < p.l.length; if (g) h.insertBefore(document.createTextNode(' '), b); MWTx.lay(l, b, p.r, ind); return; }
         words(p.l).forEach((g, j) => { if (j) w.appendChild(document.createTextNode(' ')); const b = g.length > 1 ? el('mx-w') : w; put(g, b, p.r); if (b !== w) w.appendChild(b); }); });
     });
-    e.dir = r || /[\u0621-\u064A]/.test(t) ? 'rtl' : 'ltr'; return true;
+    e.dir = r || /[\u0621-\u064A]/.test(t) ? 'rtl' : 'ltr'; if (window.MWTx && MWTx.chain) MWTx.chain(e); return true;
   }
 
   // ---------- pages: boxes { w, a: above the line, d: below it, draw(x, y) } measured and drawn on the canvas
@@ -238,7 +240,8 @@
   function lines(ctx, b, max) {
     if (!b.mx || !b.t) return null;
     ind = b.mx.ind; c = ctx; const M = boxes(c.font), out = [], gap = M.fs * .28;
-    rows(b.mx.eng ? pre(b.t) : b.t).forEach(t => {
+    (b.k === 't' ? String(b.mx.eng ? pre(b.t) : b.t).split('\n').filter(x => x.trim()) : rows(b.mx.eng ? pre(b.t) : b.t)).forEach(t => {
+      ind = b.mx.ind && !(b.mx.r && latin(t));
       const P = parts(t, b.mx.r), R = /[\u0621-\u064A]/.test(t) || P.some(q => q.r);
       const W = []; // units: { box, glue: no space before }
       P.forEach(p => {
@@ -248,20 +251,23 @@
           const whole = M.seq(p.l.filter((n, i, a) => n.k !== 's' || i && i < a.length - 1), M.fs, false);
           if (whole.w <= max) { W.push({ b: whole, sp: W.sp !== false || p.l[0].k === 's' }); W.sp = undefined; return; }
         }
-        g.forEach((x, i) => { W.push({ b: M.seq(x, M.fs, p.r), sp: i > 0 || W.sp !== false, L: !!p.in }); }); W.sp = undefined;
+        g.forEach((x, i) => { W.push({ b: M.seq(x, M.fs, p.r), sp: i > 0 || W.sp !== false, L: !!p.in, q: /^[=≈]/.test((x.find(n => n.k !== 's') || {}).t || '') }); }); W.sp = undefined;
       });
-      let row = [], w = 0; const end = () => { if (row.length) out.push(line(row, w, R, gap)); row = []; w = 0; };
+      const O0 = out.length; let row = [], w = 0; const end = () => { if (row.length) out.push(line(row, w, R, gap)); row = []; w = 0; };
       W.forEach(u => { const add = (row.length && u.sp ? gap : 0) + u.b.w; if (row.length && u.sp && w + add > max) { end(); w = u.b.w; } else w += add; row.push(u); }); end();
+      // no single short thing (60°) and no bare result (= 13 N) alone on the last line: what stands before it comes along
+      if (out.length > O0 + 1) { const Z = out[out.length - 1], Y = out[out.length - 2]; const lone = Z.U[0].q && Z.U.length < 4 && Z.w < max * .3 && Y.U.length > 1 && Y.U[Y.U.length - 1].q && Y.U[Y.U.length - 1].b.w + gap + Z.w < max; if (lone || Z.U.length === 1 && Z.w < max * .12 && Y.U.length > 3) { const u = Y.U[Y.U.length - 1], y = Y.U.slice(0, -1), wd = l => l.reduce((t, q, i) => t + (i && q.sp ? gap : 0) + q.b.w, 0); Z.U[0].sp = true; const z = [u, ...Z.U]; out.splice(-2, 2, line(y, wd(y), R, gap), line(z, wd(z), R, gap)); } }
     });
     out.forEach(L => { if (L.w > max) L.k = max / L.w; });
     return out.length ? out : null;
   }
   function line(row, w, R, gap) {
+    const U0 = row.slice();
     if (R) for (let i = 0; i < row.length; i++) { // Latin words inside an Arabic line keep their own order
       let j = i; while (row[j] && row[j].L) j++; if (j - i < 2) { if (j > i) i = j - 1; continue; }
       const q = row.slice(i, j), sp = q.map(u => u.sp); row.splice(i, j - i, ...q.reverse().map((u, k, a) => ({ b: u.b, sp: k ? sp[a.length - k] : sp[0] }))); i = j - 1;
     }
-    return { w, a: Math.max(...row.map(u => u.b.a)), d: Math.max(...row.map(u => u.b.d)), k: 1, draw(x, y) { let p = R ? x + w : x; row.forEach((u, i) => { const g = i && u.sp ? gap : 0; if (R) { p -= g + u.b.w; u.b.draw(p, y); } else { p += g; u.b.draw(p, y); p += u.b.w; } }); } };
+    return { U: U0, w, a: Math.max(...row.map(u => u.b.a)), d: Math.max(...row.map(u => u.b.d)), k: 1, draw(x, y) { let p = R ? x + w : x; row.forEach((u, i) => { const g = i && u.sp ? gap : 0; if (R) { p -= g + u.b.w; u.b.draw(p, y); } else { p += g; u.b.draw(p, y); p += u.b.w; } }); } };
   }
   // draws one row with its start (right edge in Arabic) at x
   function draw(ctx, L, x, y, right) { c = ctx; c.save(); c.translate(right ? x - L.w * L.k : x, y); if (L.k !== 1) c.scale(L.k, L.k); L.draw(0, 0); c.restore(); }
@@ -295,7 +301,20 @@
   const of = e => e && e._arx ? { ind: !!e._arx.d, r: true, eng: 1 } : e && e._ar && window.MWNt && !e.error && S && S.sl() === 'ar' ? { ind: !!e._ar.d, r: true, eng: 1 } : e && e.photo && (marks(e), 1) && Array.isArray(e.steps) && !(e.check === 'engine' || e.check === 'fixed') ? { ind: indOf(e), r: rtlOf(e) && /[\u0621-\u064A]/.test(e.steps.map(x => x.m + x.t).join('')) } : e && Array.isArray(e.steps) && !e.error ? { ind: false, r: false, eng: 1 } : null;
   const ord = a => cur && cur.r && cur.ind ? ad(a) : String(a); // step numbers in the solution's own digits
   const arno = e => e && (e._arx || e._ar) ? !!(e._arx || e._ar).d : !(e && e.photo && Array.isArray(e.steps)) ? /[٠-٩]/.test(e ? e.answer + ((e.steps || []).map(x => x.m).join('')) : '') : indOf(e) || !/[0-9]/.test(itemNo(nobr(e.problem || '')));
+  // a steep curve (a fifth power, an exponential) would squash everything near the marked points flat: then the graph shows what happens there
+  window.MWYR = (c, p, v, x) => { let a = 0, b = 0; (p.length ? p : [0]).forEach(q => { for (let i = -10; i <= 10; i++) c.forEach(A => { const y = A.fx(q + i / 10); if (isFinite(y)) { a = Math.min(a, y); b = Math.max(b, y); } }); }); return b - a > 0 && x - v > 60 * (b - a) ? [a - (b - a) * .35, b + (b - a) * .35] : null; };
   window.MWMx = { put(l, box, r, i) { const o = ind; ind = !!i; try { put(l, box, r); } finally { ind = o; } }, num, ord, arno, latin, dom, lines, draw, fix, copy, page, lang, plain, of, parse, rtl, rows };
   const S = window.Solver;
   if (S) ['_render', 'renderHints'].forEach(k => { const f = S[k]; if (f) S[k] = function (e) { const old = cur; cur = of(e); hold = k === 'renderHints' ? cur : null; try { return f.apply(this, arguments); } finally { cur = old; } }; });
+  // a question that mixes Arabic words with x, y maths is unreadable in a plain text box: once solved it is shown typeset; a tap goes back to writing
+  if (S && S.wipeSee) {
+    let q = null; const off = () => { if (q) { q.remove(); q = null; S.input.classList.remove('sv-hid'); } };
+    const on = () => { const t = S.input, v = t && t.value.trim(); off(); if (!v || !t.parentNode || document.activeElement === t || !/[\u0621-\u064A]{3,}/.test(v) || !latin(v) || !/[=^/+*−-]/.test(v)) return;
+      q = el('sv-qv'); q.dir = 'rtl'; q._v = t.value; const c0 = cur; cur = { ind: false, r: false, eng: 1 }; try { window.MWQ.br(v).split('\n').forEach(x => { const d = document.createElement('div'); q.appendChild(d); if (!dom(d, x)) d.textContent = x; }); } finally { cur = c0; }
+      q.onclick = () => { off(); t.focus(); }; t.parentNode.insertBefore(q, t); t.classList.add('sv-hid'); };
+    const w0 = S.wipeSee, k0 = S.key, r0 = S.run; S.wipeSee = function () { if (q && q._v !== this.input.value) off(); return w0.apply(this, arguments); };
+    if (k0) S.key = function () { off(); return k0.apply(this, arguments); };
+    S.run = function () { off(); const r = r0.apply(this, arguments); setTimeout(on, 0); return r; };
+    document.addEventListener('focusin', e => { if (q && e.target === S.input) off(); });
+  }
 })();

@@ -53,6 +53,7 @@
     // bars, arrows and arcs over letters
     function bars(w) {
       if (!RX('[' + C + ']').test(w)) return [T(w)];
+      const ht = /^([\u0621-\u064A]ـ?)\u0302$/.exec(w); if (ht) return [{ k: 'o', hat: 1, x: [T(ht[1])] }]; // ص̂: most Arabic fonts put this mark in the wrong place
       const out = [], re = new RegExp('((?:[^' + C + '][\u0304\u0305\u033f])+)|([^' + C + '])\u0361([^' + C + '])|([^' + C + ']+)\u20d7|([^' + C + ']+(?:[' + C + ']+)?)|([' + C + ']+)', 'g'); let m;
       while ((m = re.exec(w))) {
         if (m[1]) out.push({ k: 'o', bar: 1, x: [T(m[1].replace(/[\u0304\u0305\u033f]/g, ''))] });
@@ -92,6 +93,7 @@
       else if ((m = RN.exec(z))) { i += m[0].length; if (/[\u0304\u0305]/.test(s[i] || '')) { let t = m[0], q = t.slice(-1); t = t.slice(0, -1); i++; while (/\d/.test(s[i] || '') && /[\u0304\u0305]/.test(s[i + 1] || '')) { q += s[i]; i += 2; } n = t ? [T(dg2(t))] : []; n.push({ k: 'o', bar: 1, x: [T(dg(q))] }); } else n = [T(dg2(m[0]))]; n[0].n = 1; }
       else if (RLA.test(z)) { m = RX('^(' + FNL + ')(?![A-Za-z\u0300-\u036f\u20d0-\u20ff])').exec(z) || RX('^(?:[A-Za-z\u0370-\u03ffℂℓℕℝℤŷȳÂ][' + C + ']*)+').exec(z); i += m[0].length; n = bars(m[0]); if (FN.test(m[0])) n[0].fn = 1; }
       else if ((m = RX('^[' + A + ']ـ?(?:\u00a0[' + A + ']ـ?){0,2}[₀-₉]?\u20d7').exec(z))) { i += m[0].length; let t = m[0].slice(0, -1), d = /[₀-₉]$/.exec(t); if (d) t = t.slice(0, -1); n = [{ k: 'o', x: [T(t)].concat(d ? { k: 'u', u: null, l: [T(dg(small(d[0])))] } : []) }]; }
+      else if ((m = /^([\u0621-\u064A]ـ?)\u0302/.exec(z))) { i += m[0].length; n = [{ k: 'o', hat: 1, x: [T(m[1])] }]; }
       else if ((m = RX('^(?:[' + A + ']ـ?\u0305[ \u00a0]?)+').exec(z))) { i += m[0].replace(/[ \u00a0]$/, '').length; n = [{ k: 'o', bar: 1, x: [T(m[0].replace(/[\u0305 \u00a0]/g, '\u00a0').replace(/\u00a0+/g, '\u00a0').trim())] }]; }
       else if ((m = RAR.exec(z))) { i += m[0].length; n = [T(m[0])]; if (FN.test(m[0])) n[0].fn = 1; }
       else if ((m = /^(?:\.{2,}|…|_{2,})/.exec(z))) { i += m[0].length; return [T(m[0])]; }
@@ -277,6 +279,9 @@
     const P = l => { const f = document.createDocumentFragment(); window.MWMx.put(l, f, r, ind); return f; };
     const cut = (l, re) => { const o = [[]]; l.forEach((n, i) => { if (n.k === 't' && re.test(n.t) && l[i - 1] && l[i - 1].k === 's' && o[o.length - 1].some(q => q.k !== 's')) o.push([]); o[o.length - 1].push(n); }); return o; };
     const trim = l => { while (l.length && l[l.length - 1].k === 's') l = l.slice(0, -1); return l; };
+    // a list (a = 3 ، b = 4 ، c = 5): a line breaks between its items, not inside one
+    const it = [[]]; nodes.forEach((n, i) => { if (n.k === 't' && /^[⟹⟸⟶⟵⇒⇐⇔⟺∴∵]$/.test(n.t) && it[it.length - 1].some(q => q.k === 't' && REL.test(q.t))) it.push([]); it[it.length - 1].push(n); if (n.k === 't' && /^[,،;؛]$/.test(n.t) && nodes[i + 1] && nodes[i + 1].k === 's') it.push([]); });
+    if (it.length > 1 && it.some(g => g.some(n => n.k === 't' && REL.test(n.t)))) { box.classList.add('li'); it.forEach((g, i) => { while (g.length && g[0].k === 's') g = g.slice(1); if (!g.length) return; if (i) box.appendChild(document.createTextNode(' ')); const b = el('mx-in mx-it'); b.dir = r ? 'rtl' : 'ltr'; box.appendChild(b); lay(g, b, r, ind); }); return; }
     const big = cut(nodes, /^[=≈≠<>≤≥≅≡∼→←⇒⇐⇔⟹⟸⟷⟺∴∵]$/);
     big.forEach((g, i) => {
       g = trim(g); if (i) box.appendChild(document.createTextNode(' '));
@@ -296,6 +301,7 @@
   const NEED = RX('[½⅓⅔¼¾⅕-⅞' + D + '=<>≤≥≈≠+−×÷\\/^_√∛∜∫Σ∑∞π°\u20d7\u0304\u0305\u0361|\\[\\]{}∈∉∪∩⊂∠△' + SUP + SUB + '\u2066-\u2069]');
   const SKIP = 'svg,script,style,textarea,input,select,.mx,.mx-in,.mw-raw,canvas,.ls-kind,.mw-new,.egx-time';
   function node(n, o) {
+    if (!o.ar && /, |-axis/.test(n.data)) n.data = n.data.replace(/\(([−-]?[\w.]{1,5}), ([−-]?[\w.]{1,5})\)/g, '($1,\u00a0$2)').replace(/\b([xyz])-(?=ax[ie]s)/g, '$1\u2011'); // (h, k) and x-axis stay on one line
     const s0 = n.data; if (!NEED.test(s0) && !(o.ar && /[A-Za-z]/.test(s0)) || !s0.trim()) return;
     // marks that a text carries for a plain screen are read as hints (a run that must stay left to right) and not shown
     const s1 = s0.replace(/[\u200b\u200e\u200f\u2060\u202a-\u202e]/g, ''), f = document.createDocumentFragment(), L = [];
@@ -317,14 +323,43 @@
       if (q.b != null) { const b = document.createElement('bdi'); b.dir = 'ltr'; b.textContent = q.b; add(b); return; }
       split(q.s, o).forEach(p => {
         if (p.m != null) return add(math(p.m, p.r, ind));
-        const m = ls && ls.nodeType === 1 && /^[.,،:؛;!؟?»”)\]]+/.exec(p.s); // a full stop never starts a line
-        if (m) { const w = el('mx-k'); ls.replaceWith(w); w.append(ls, m[0]); ls = w; p = { s: p.s.slice(m[0].length) }; if (!p.s) return; }
+        const m = ls && ls.nodeType === 1 && /^[ \u00a0]?[.,،:؛;!؟?»”)\]]+(?!\S*[=≤≥<>])/.exec(p.s); // a full stop or a comma never starts a line
+        if (m) { const w = el('mx-k'); ls.replaceWith(w); w.append(ls, m[0].replace(' ', '\u00a0')); ls = w; p = { s: p.s.slice(m[0].length) }; if (!p.s) return; }
         add(document.createTextNode(p.s));
       });
     });
-    if (f.childNodes.length === 1 && f.firstChild.nodeType === 3 && f.firstChild.data === s0) return;
+    glue(f); if (f.childNodes.length === 1 && f.firstChild.nodeType === 3 && f.firstChild.data === s0) return;
     n.replaceWith(f);
   }
+  // «فأوجد dy/dx»: a short formula that ends its sentence never stands on a line of its own, and «و» never ends a line before a formula
+  function glue(f) {
+    for (let e = f.firstChild; e; e = e.nextSibling) {
+      const b = e.previousSibling, x = e.nextSibling; if (e.nodeType !== 1 || !b || b.nodeType !== 3 || !/^mx-/.test(e.className.replace(/^mx /, '')) || e.textContent.length > 12) continue;
+      const k = e.classList.contains('mx-k'), end = !x || x.nodeType === 3 && /^\s*(?:[.,،:؛;؟?!)»]|\n|$)/.test(x.data), m = (end ? /(^|[\s(«])([^\s\d]{1,12} )$/ : /(^|[\s(«])(و |= )$/).exec(b.data); if (!m) continue;
+      const w = k ? e : el('mx-k'); if (!k) { e.replaceWith(w); w.append(e); } b.data = b.data.slice(0, b.data.length - m[2].length); w.prepend(m[2]); e = w;
+    }
+  }
+  // a formula a little too wide for its line is drawn slightly smaller; a longer chain is written as in the books: one step under the other,
+  // the = signs in one column. All the formulas of a page are measured in one go
+  const WIDE = '.mx-in:not(.mx-1)', room = e => { let p = e.parentElement; while (p.parentElement && /^inline$|contents/.test(getComputedStyle(p).display)) p = p.parentElement; const c = getComputedStyle(p); return (p.closest('.paper') ? .94 : 1) * p.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) || p.getBoundingClientRect().width; };
+  function align(L) {
+    // a long bracket may break inside; before that it is tried whole and a little smaller
+    const Q = L.filter(e => e.isConnected && !e.classList.contains('li') && e.querySelector('.br')), RM = Q.map(room); Q.forEach(e => e.classList.add('fit')); // the room is taken first: a formula on one line would stretch its own card
+    const lim = e => (e.textContent.match(/[,،]/g) || []).length > 3 ? .86 : .66; // a long list reads better on two lines than very small
+    const K = Q.map((e, i) => { const z = e.offsetWidth / (e.getBoundingClientRect().width || 1) || 1, f = parseFloat(getComputedStyle(e).fontSize); return RM[i] / [...e.children].reduce((t, q) => t + Math.max(q.getBoundingClientRect().width * z, q.scrollWidth || 0), (e.children.length - 1) * .28 * f); });
+    Q.forEach((e, i) => { if (K[i] < .999 && K[i] >= lim(e)) { e.style.fontSize = (K[i] * 98).toFixed(1) + '%'; e._ft = 1; } else if (K[i] < lim(e)) e.classList.remove('fit'); else e._ft = 1; }); L = L.filter(e => { const t = e._ft; e._ft = 0; return !t; });
+    const D = L.map(e => {
+      if (!e.isConnected || !e.firstElementChild || e.classList.contains('li')) return 0; const z = e.offsetWidth / (e.getBoundingClientRect().width || 1) || 1, r = e.dir === 'rtl', c = [...e.children].map(q => q.getBoundingClientRect()), W = c.map((q, i) => Math.max(q.width * z, e.children[i].scrollWidth || 0)), b = e.getBoundingClientRect(); if (!c[0].width) return 0;
+      const wrap = c.some((q, i) => i && (r ? q.right > c[i - 1].left + 2 : q.left < c[i - 1].right - 2)), over = c.some((q, i) => q.right > b.right + 2 || q.left < b.left - 2 || W[i] > q.width * z + 2); const so = e.previousSibling && e.previousSibling.nodeType === 3 && /^\s*∴\s*$/.test(e.previousSibling.data) && !e.previousSibling.previousSibling; if (!wrap && !over && !so) return 0;
+      const f = parseFloat(getComputedStyle(e).fontSize), w = room(e) - (so ? 1.2 * f : 0), all = W.reduce((t, q) => t + q, (c.length - 1) * .28 * f), k = w / all; if (so && !wrap && !over && k >= 1) return 0; if (k > .8 && !e.querySelector('.br')) return { k: k * .985 };
+      const m = Math.max(...W.slice(1).map((q, i) => e.children[i + 1].classList.contains('br') ? 1.1 * f + Math.max(0, ...[...e.children[i + 1].querySelectorAll('.mx-w')].map(y => y.classList.contains('br') ? 0 : Math.max(y.getBoundingClientRect().width * z, y.scrollWidth || 0))) : q), 0), a = W[0], hg = a > w * .4 || a + m + .3 * f > w ? 1 : 0; if (so && !wrap && !over) return 0; return { al: wrap && c.length > 1, hg, k: Math.max(.46, Math.min(1, w * .985 / Math.max(a, m + (hg ? 1.1 : .3) * f + (hg ? 0 : a)))) };
+    });
+    L.forEach((e, i) => { const d = D[i]; if (!d) return; if (d.al) { const m = e.closest('.ls-why+.ls-m'); if (m) m.classList.add('own'); e.classList.add('al'); if (d.hg) e.classList.add('hg'); } else if (!e.querySelector('.br')) e.classList.add('fit'); if (d.k < .999) e.style.fontSize = (d.k * 100).toFixed(1) + '%'; });
+  }
+  let wait = null; const chain = root => { if (!root.querySelectorAll) return; const l = [...root.querySelectorAll(WIDE)].filter(e => !e.matches('.al,.fit')); if (!l.length) return; if (wait) return wait.push(...l); wait = l; requestAnimationFrame(flush); }, flush = () => { const q = wait; wait = null; if (q) try { align(q); } catch (e) { if (MWTx.err) MWTx.err.push(['align', e.stack]); } };
+  const again = () => { const l = [...document.querySelectorAll(WIDE)].filter(e => e.offsetWidth); l.forEach(e => { e.classList.remove('al', 'hg', 'fit'); e.style.fontSize = ''; }); align(l); };
+  let rs = 0, rw = window.innerWidth; window.addEventListener('resize', () => { if (window.innerWidth === rw) return; rw = window.innerWidth; clearTimeout(rs); rs = setTimeout(again, 250); });
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { clearTimeout(rs); rs = setTimeout(again, 60); }); // the handwriting font is wider than the one shown while it loads
   let ctx = { ar: false, arn: false };
   function run(root, o) {
     if (!root || !window.MWMx || !MWMx.put) return; if (root.nodeType === 3) return node(root, Object.assign({}, ctx, o)); if (root.nodeType !== 1 && root.nodeType !== 11) return;
@@ -335,6 +370,7 @@
       const fix = e => { if (e.closest('.mx,.mx-in,svg,.mw-raw,input,textarea') || e.tagName === 'BDI') return; const t = e.textContent; if (e.dir === 'auto' || e.dir === 'ltr' && (hasA.test(t) || e.querySelector('.mx-in') || e.matches('.mx-in *') || !/[A-Za-z]{3}/.test(t))) { e.dir = 'rtl'; if (e.style.textAlign) e.style.textAlign = ''; } };
       root.querySelectorAll('[dir=auto],[dir=ltr]').forEach(fix); if (root.nodeType === 1 && /^(auto|ltr)$/.test(root.dir)) fix(root);
     }
+    if (root.querySelectorAll) { root.querySelectorAll('.ls-why+.ls-m').forEach(m => { if (m.previousSibling.querySelector && m.previousSibling.querySelector('.mx')) m.classList.add('own'); }); root.querySelectorAll('.ls-exq b').forEach(b => { if (/\n/.test(b.textContent)) b.classList.add('own'); }); chain(root); } // two formulas never stand side by side
   }
   // ---------- one entrance for lessons, examples, exercises, answers and exams: the older drawing calls all lead here
   const X = window.Adv;
@@ -365,5 +401,5 @@
   const CARDS = '.p-q,.p-ask,.f-back,.f-front,.formula', tidy = n => { if (n.closest('.ls,.egx-q,.egx-ns') || n.querySelector('.mx')) return; const ar = !!(X && (X.lang4 ? X.lang4() === 'ar' : X.ar)), arn = hasA.test(n.textContent) && /[٠-٩]/.test(n.textContent) && !/[A-Za-z0-9]/.test(n.textContent); try { run(n, { ar, arn, ind: arn }); } catch (z) { if (MWTx.err) MWTx.err.push(['card', z.stack]); } };
   const app = document.getElementById('app') || document.body;
   if (app) new MutationObserver(L => { for (const m of L) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches(CARDS)) tidy(n); else if (n.firstElementChild) n.querySelectorAll(CARDS).forEach(tidy); } }).observe(app, { childList: true, subtree: true });
-  window.MWTx = { run, read, split, plain, math, num, ad, tokens, set: o => { ctx = Object.assign({}, o); }, get ctx() { return ctx; } };
+  window.MWTx = { run, lay, chain, flush, read, split, plain, math, num, ad, tokens, set: o => { ctx = Object.assign({}, o); }, get ctx() { return ctx; } };
 })();
