@@ -186,21 +186,23 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 /* ---------- handwritten solution on notebook paper ---------- */
 @font-face{font-family:Caveat;src:url(fonts/caveat-latin-500-normal.woff2) format("woff2");font-weight:400 500;font-display:swap}
 @font-face{font-family:Caveat;src:url(fonts/caveat-latin-700-normal.woff2) format("woff2");font-weight:600 700;font-display:swap}
-@font-face{font-family:Ruqaa;src:url(fonts/aref-ruqaa-arabic-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-066A,U+066C-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
-@font-face{font-family:Ruqaa;src:url(fonts/aref-ruqaa-arabic-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0600-066A,U+066C-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Naskh;src:url(fonts/noto-naskh-arabic-arabic-500-normal.woff2) format("woff2");font-weight:100 500;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Naskh;src:url(fonts/noto-naskh-arabic-arabic-700-normal.woff2) format("woff2");font-weight:600 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Naskh;src:url(fonts/noto-naskh-arabic-latin-500-normal.woff2) format("woff2");font-weight:100 500;font-display:swap;unicode-range:U+20-7E,U+A0-FF,U+0131,U+0152-0153,U+2013-2014,U+2018-201E,U+2026,U+2212}
+@font-face{font-family:Naskh;src:url(fonts/noto-naskh-arabic-latin-700-normal.woff2) format("woff2");font-weight:600 900;font-display:swap;unicode-range:U+20-7E,U+A0-FF,U+0131,U+0152-0153,U+2013-2014,U+2018-201E,U+2026,U+2212}
 .sv-opts{display:flex;justify-content:space-between;gap:8px;padding:2px 12px 6px}
 .sv-seg{display:flex;background:rgba(255,255,255,.07);border-radius:16px;padding:3px}
 .sv-seg button{height:30px;padding:0 12px;border-radius:13px;font-size:13px;font-weight:600;color:var(--muted)}
 .sv-seg button.on{background:var(--ink);color:#1b2a22}
-.sv-out.hand{padding:4px 8px 14px}
+.sv-out.hand{padding:6px 8px 14px}
 .paper{--line:34px;position:relative;background:#fdfbf4;border-radius:6px;box-shadow:0 6px 22px rgba(0,0,0,.35);
   padding:calc(var(--line) * .9) 18px 18px 18px;padding-inline-start:46px;min-height:100%;
   background-image:linear-gradient(to bottom, transparent calc(var(--line) - 1px), #b9d3ec calc(var(--line) - 1px), #b9d3ec var(--line), transparent var(--line));
   background-size:100% var(--line);background-position:0 8px;
-  color:#1d3a8c;font-family:Caveat,Ruqaa,"Segoe Print","Comic Sans MS",cursive}
+  color:#1d3a8c;font-family:Caveat,Naskh,"Segoe Print","Comic Sans MS",cursive}
 .paper::before{content:"";position:absolute;top:0;bottom:0;inset-inline-start:34px;width:2px;background:rgba(220,70,70,.55)}
 .paper .hl{line-height:var(--line);min-height:var(--line);font-size:23px;word-break:break-word}
-.paper[dir=rtl] .hl.t{font-family:MWDec,Ruqaa,Caveat,serif;font-size:21px}
+.paper[dir=rtl] .hl.t{font-family:MWDec,Naskh,Caveat,serif;font-size:21px}
 .paper .hl.m{font-family:Caveat,"Cambria Math",serif;font-size:26px;font-weight:600;padding-inline-start:18px;text-align:left;unicode-bidi:plaintext}
 .paper[dir=rtl] .hl.m{text-align:right}
 .paper .hl.head{color:#123070;font-weight:700}
@@ -215,7 +217,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @keyframes pen{from{clip-path:inset(-14px 100% -14px -16px)}to{clip-path:inset(-14px -16px -14px -16px)}}
 @keyframes penR{from{clip-path:inset(-14px -16px -14px 100%)}to{clip-path:inset(-14px -16px -14px -16px)}}
 .sv-graph.on-paper{background:transparent;box-shadow:none;padding:6px 0}
-.sv-graph.on-paper .sv-label{color:#1d3a8c;font-family:Caveat,Ruqaa,cursive;font-size:20px}
+.sv-graph.on-paper .sv-label{color:#1d3a8c;font-family:Caveat,Naskh,cursive;font-size:20px}
 .sv-graph.on-paper .sv-legend{color:#1d3a8c}
 .sv-graph.write{animation-name:fadeIn;animation-fill-mode:both}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
@@ -335,7 +337,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .adv-solve button{height:44px;border-radius:12px;font-weight:800;font-size:15px}
 .adv-solve-t{flex:1.4;background:var(--a-acc);color:#06222f}
 .adv-solve-p{flex:1;background:var(--a-acc2);color:#2a1d05}
-/* human handwriting: clear (Playpen) or Ruqaa; ink pressure & per-letter wobble come from JS */
+/* human handwriting: clear (Playpen) or Naskh; ink pressure & per-letter wobble come from JS */
 @font-face{font-family:HandNum;src:url(fonts/mwnum-ar.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0660-0669,U+066A}
 @font-face{font-family:HandNum;src:url(fonts/mwnum.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+21,U+25,U+28-29,U+2B,U+2F,U+3A,U+3C-3E,U+5B,U+5D,U+7C,U+B0-B1,U+D7,U+F7,U+2212}
 @font-face{font-family:CaveatX;src:url(fonts/caveat-latin-500-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;size-adjust:130%}
@@ -344,7 +346,6 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .paper{color:#1f3c94;text-shadow:0 0 .6px rgba(31,60,148,.55),.3px .2px 0 rgba(31,60,148,.18)}
 .paper.clear,.paper.clear .hl.t{font-family:Caveat,HandAr,cursive}
 .paper.clear[dir=rtl] .hl.t{font-family:MWDec,HandAr,Caveat,cursive;font-size:20px;font-weight:400}
-.paper.ruqaa[dir=rtl] .hl.t{font-family:MWDec,Ruqaa,Caveat,serif;font-size:25px}
 .paper .hl{transform-origin:right center}
 .paper[dir=ltr] .hl{transform-origin:left center}
 .paper .hw{display:inline-block;white-space:nowrap}
@@ -2082,7 +2083,6 @@ body[data-theme=light] .sv-kb{color:#134a94;opacity:1}
 /* solver opened from a Saudi or Kuwait lesson in book notation: printed lines read right to left */
 .nt-ar .sv-m { direction: rtl; text-align: right; unicode-bidi: plaintext; }
 .nt-ar .paper .hl.m, .nt-ar .paper .qm { font-family: HandAr, Caveat, cursive; font-size: 22px; font-weight: 400; }
-.nt-ar .paper.ruqaa .hl.m, .nt-ar .paper.ruqaa .qm { font-family: Ruqaa, Caveat, serif; font-size: 25px; }
 .nt-ar .paper .hl.ans { font-family: HandAr, Caveat, cursive; font-size: 25px; }
 .nt-ar .paper .hl.m.write { animation-name: penR; }
 .nt-sup, .paper .hc.nt-sup { font-size: .62em; vertical-align: .55em; }
@@ -2317,7 +2317,7 @@ body[data-theme=light] .sv-rate-w textarea,body[data-theme=light] .sv-rate-w .sv
 .paper .hl.c9::before{content:attr(data-l);display:block;color:#7a4b00;font-size:.72em;font-weight:700;line-height:1.6}.paper .hl.c9.k-none::before{color:#8c1d18}.paper .hl .n9{font-size:.7em;font-weight:500}.paper .hl.head.cs.k-none{color:#b3261e}
 .mx-row.mx-st{margin-top:0}.sv-m.st{margin-top:4px}
 .sv-it9{background:rgba(255,255,255,.42);border:1px solid rgba(122,75,0,.28);border-radius:12px;padding:8px 12px 10px;margin-top:10px}.sv-it9h{font-size:15px;font-weight:800;color:#6b4200;margin-bottom:2px;word-spacing:.1em}.sv-answer.sv-final .sv-it9 .sv-m{font-size:21px;font-weight:700;margin:0;padding:0}.sv-final .sv-f9l{color:#4a3000}.sv-f9.k-none .sv-f9l{color:inherit}
-.paper .hl .h9{font-size:.72em;color:#7a4b00;margin-top:4px}.paper .mx-st{font-family:HandAr,Caveat,cursive}.paper.ruqaa .mx-st{font-family:Ruqaa,Caveat,serif}
+.paper .hl .h9{font-size:.72em;color:#7a4b00;margin-top:4px}.paper .mx-st{font-family:HandAr,Caveat,cursive}.paper.naskh .mx-st{font-family:Naskh,serif}
 .mx-co{unicode-bidi:isolate}
 .sv-c9b{font-size:15px;font-weight:800;color:#6b4200}
 .mx-g.op,.mx-g.op.tl{display:inline;white-space:normal}.mx-g.op>.mx-b{height:2em;vertical-align:middle}
@@ -2370,8 +2370,8 @@ body[data-theme=light] .sv-talk{background:#fff;border-color:#dfe5ee;color:#1b24
 .sv-m .mx-in.nm,.sv-tt .mx-in.nm,.mx-in.nm{font-weight:inherit}
 .mx-st,.mx-rq,.mx-lb,.mx-nt{font-size:inherit;font-weight:inherit}.mx-st{opacity:1}
 .paper{--fs:24px;--pf:Caveat,cursive;padding:30px 34px 18px 12px;padding-inline:34px 12px}.paper::before{inset-inline-start:22px}
-.paper[dir=rtl]{--fs:20px;--pf:HandNum,MWDec,HandAr,CaveatX,Caveat,cursive}.paper.ruqaa[dir=rtl]{--fs:24px;--pf:MWDec,Ruqaa,HandNum,CaveatX,Caveat,serif}
-body.big-text .paper{--fs:27px}body.big-text .paper[dir=rtl]{--fs:23px}body.big-text .paper.ruqaa[dir=rtl]{--fs:28px}
+.paper[dir=rtl]{--fs:20px;--pf:HandNum,MWDec,HandAr,CaveatX,Caveat,cursive}.paper.naskh.naskh{--fs:21px;--pf:MWDec,Naskh,HandNum,CaveatX,serif}
+body.big-text .paper{--fs:27px}body.big-text .paper[dir=rtl]{--fs:23px}body.big-text .paper.naskh.naskh{--fs:24px}
 .paper .hl.hl.mx,.paper .hl.hl.mx .mx-in{line-height:var(--line)}.paper .hl.hl.ans.mx,.paper .hl.hl.c9{line-height:1.7}.paper .hl.hl.w9{line-height:var(--line)}
 .paper .hl.hl,.paper .hl.hl.m,.paper .hl.hl.t,.paper .hl.hl.ans,.paper .hl.hl.note,.paper .hl.hl .mx-st,.paper .hl.hl .n9,.paper .hl.hl .h9,.paper .hl .qm,.paper .hl.hl.head .qm,.nt-ar .paper .hl.hl,.nt-ar .paper .hl.hl.m,.nt-ar .paper .hl.hl.ans{font-family:var(--pf)!important;font-size:var(--fs)!important;font-weight:400}
 .paper .hl.hl .mx-st,.paper .hl.hl .n9,.paper .hl.hl .h9,.paper .hl .qm{font-size:inherit!important}
@@ -2457,3 +2457,12 @@ body[data-theme=light] .ln-term{color:#8a5a00}body[data-theme=light] .ln-row.on,
 .mw-saved{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:99998;background:#12805a;color:#fff;font:700 16px/1.4 system-ui;padding:10px 20px;border-radius:24px;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility .2s;max-width:88vw;text-align:center}
 .mw-saved.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
 .mw-saved.bad{background:#b3261e}
+
+/* web 518: «شكل عرض الحل» stands between the solution's buttons and the problem; Naskh is a book hand: straight lines, no wobble */
+.sv2 .sv-opts{display:none}
+.sv-face{flex-shrink:0;margin:-6px 0 10px;padding:6px 8px 8px;border:1px solid rgba(217,180,106,.45);border-radius:14px;background:rgba(7,9,13,.55)}
+.sv-face-l{display:flex;align-items:center;gap:8px;font-size:.86em;font-weight:600;color:#d9b46a;margin-bottom:6px}.sv-face-l .mw-new{position:static;margin:0;transform:none}
+.sv-face .sv-seg button{flex:1 1 0;min-width:0;height:40px;padding:0 4px;white-space:nowrap}
+body[data-theme=light] .sv-face{background:#fff;border-color:#dfe5ee}body[data-theme=light] .sv-face-l{color:#7a4f00}
+.sv-out.kd-on>.sv-face{display:none}
+.paper.naskh .hl,.paper.naskh .hc{transform:none!important}.paper.naskh .hc{opacity:1!important}.paper.naskh{text-shadow:none}

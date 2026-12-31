@@ -439,6 +439,7 @@
   // the solution's own cards, drawn by the solver itself, for a solution whose calculations we do not draw
   function cards(e) { const out = S.out, h = S.hand, last = S.last, w = el('div'); S.out = w; S.hand = false; try { S._pv = 1; base.call(S, e); } catch (x) { w.textContent = ''; } finally { S._pv = 0; S.out = out; S.hand = h; S.last = last; } return [...w.children].filter(c => /sv-card|sv-answer/.test(c.className) && !/sv-photo-q|sv-check/.test(c.className)); }
   S._render = function (e) {
+    if (!this._pv && this.out === this.mainOut) this.out.classList.remove('kd-on'); // the writing style is for the written solution, not for the pictures
     const r = base.apply(this, arguments); if (this._pv || !e || e.multi) return r;
     try {
       const lg = this.sl(), v = window.MWNt && MWNt.sol ? MWNt.sol(e, lg) || e : e, out = this.out, cur = window.MWCur ? MWCur() : null; lang = lg;
@@ -447,8 +448,8 @@
       if (!M) return r; const lv = level(M, cur, age()); if (lv && !M.photo && !M.ops.length && !M.hard) build(M, lv, cur); if (!M.photo && !M.ops.length && !M.pics) return r; if (!lv && !(childlike(M) && (M.ops.length || M.count || M.shape || M.cmp))) return r;
       const rest = [...out.children].filter(c => !c.matches('.sv-photo-q,.sv-check.warn')), pq = out.querySelector('.sv-photo-q');
       const back = el('button', 'kd-open', '🧩 ' + L('شرح بالصور للأطفال', 'Explain with pictures for children', 'Explication en images pour enfants', 'Explicación con dibujos para niños', 'Explicação com imagens para crianças')); back.type = 'button'; let box = null;
-      const full = on => { rest.forEach(c => c.classList.toggle('kd-hid', !on)); if (box) box.classList.toggle('kd-hid', on); back.classList.toggle('kd-hid', !on); if (on && this.hand) this.fit(out); };
-      const show = l => { lang = lg; if (!box) { box = panel(M, l, { cur, full: () => full(true), steps: () => cards(e) }); if (pq && pq.parentNode === out) pq.after(box); else out.prepend(box); } full(false); };
+      const full = on => { rest.forEach(c => c.classList.toggle('kd-hid', !on)); if (box) box.classList.toggle('kd-hid', on); back.classList.toggle('kd-hid', !on); if (out === this.mainOut) out.classList.toggle('kd-on', !on); if (on && this.hand) this.fit(out); };
+      const show = l => { lang = lg; if (!box) { box = panel(M, l, { cur, full: () => full(true), steps: () => cards(e) }); if (pq && pq.parentNode === out) pq.after(box); else out.prepend(box); box._kid.full = () => full(true); } full(false); };
       out.append(back); back.onclick = x => { x.stopPropagation(); show(lv || { l: Math.max(1, M.need), g: M.need > 1 ? 5 : 2 }); box.scrollIntoView({ block: 'start' }); };
       if (lv) show(lv); else full(true);
     } catch (x) { try { this.out.querySelectorAll('.kd,.kd-open').forEach(n => n.remove()); this.out.querySelectorAll('.kd-hid').forEach(n => n.classList.remove('kd-hid')); } catch (_) {} window.console && console.warn('kid page', x); }
