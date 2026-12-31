@@ -25,6 +25,7 @@
     var seen = function () { if (window.MWNew) MWNew.seen('prx'); };
     if (h.ch) {
       var wrap = el('div', 'egx-ch'), abc = AR.test(pick({ ar: 'أ', en: 'A' })) ? ['أ', 'ب', 'ج', 'د'] : ['A', 'B', 'C', 'D'];
+      if (h.ch.some(function (c) { var t = String(pick(c)).replace(/[\u2066-\u2069]/g, ''); return t.length > (/[\u0621-\u064A]{3}|[A-Za-z]{3}/.test(t) ? 26 : 13); })) wrap.style.gridTemplateColumns = 'minmax(0,1fr)'; // long choices: one under another
       h.ch.forEach(function (c, i) {
         var bt = el('button', 'egx-opt'); bt.type = 'button';
         bt.append(el('i', '', abc[i]), txt('span', 'egx-ot prx-m', pick(c)));
