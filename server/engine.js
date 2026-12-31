@@ -180,8 +180,8 @@ function fill(eq, lim, names, seed, whole = []) {
       let lo = -Infinity, hi = Infinity; // the limits of this letter that are plain numbers
       for (const l of lim) if (l.why.k === 'rel') for (const [x, y, o] of [[l.a, l.b, l.op], [l.b, l.a, { '<': '>', '>': '<', '<=': '>=', '>=': '<=' }[l.op]]]) if (x[0] === 'v' && x[1] === hit.u && y[0] !== 'v' && !vars(y).size) { const v = val(y, {}); if (/</.test(o)) hi = Math.min(hi, v); if (/>/.test(o)) lo = Math.max(lo, v); }
       const { a: qa, b: qb } = hit.q, own = [[qa, qb], [qb, qa]].find(([x, y]) => x[0] === 'v' && x[1] === hit.u && !vars(y).has(hit.u)), given = own && val(own[1], E); // the letter stands alone on one side
-      const r = own ? (isFinite(given) ? [given] : []) : roots1(x => { const e = { ...E, [hit.u]: x }; return val(hit.q.a, e) - val(hit.q.b, e); }, lo, hi);
-      if (!r.length || r.length > 24) { const no = !r.length && !own && never(x => { const e = { ...E, [hit.u]: x }; return val(hit.q.a, e) - val(hit.q.b, e); }); if (!no) open = true; dead.push({ E, q: hit.q, none: 1, no }); continue; }
+      const gap = x => { const e = { ...E, [hit.u]: x }; return val(hit.q.a, e) - val(hit.q.b, e); }, no = !own && never(gap), r = no ? [] : own ? (isFinite(given) ? [given] : []) : roots1(gap, lo, hi);
+      if (!r.length || r.length > 24) { if (!no) open = true; dead.push({ E, q: hit.q, none: 1, no }); continue; }
       for (const x of r.reverse()) work.push({ E: { ...E, [hit.u]: x }, eq: left.filter(q => q !== hit.q) }); continue;
     }
     if (left.length) {
