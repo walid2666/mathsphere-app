@@ -100,5 +100,5 @@
     g.insertBefore(el('small', 'mw-set-n', T('نعدّ فقط: السنة الدراسية، والدولة والمحافظة تقريبًا، ونوع الهاتف، وما يُفتح من أقسام. لا اسم ولا صورة ولا مدرسة.', 'We only count: the school year, the approximate country and region, the kind of phone, and which parts are opened. No name, photo or school.', 'Nous comptons seulement : la classe, le pays et la région approximatifs, le type de téléphone et les parties ouvertes. Ni nom, ni photo, ni école.', 'Solo contamos: el curso, el país y la región aproximados, el tipo de teléfono y las partes que se abren. Sin nombre, foto ni colegio.', 'Contamos apenas: o ano escolar, o país e a região aproximados, o tipo de telemóvel e as partes abertas. Sem nome, fotografia nem escola.')), first);
     return r;
   };
-  window.MWUsage = { state: () => st, send, visit };
+  window.MWUsage = { state: () => st, send, visit, count: k => add(k) };
 })();
