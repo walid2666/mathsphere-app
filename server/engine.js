@@ -283,7 +283,9 @@ export function model(text) {
   T = T.replace(/(\d)\s*(?:km\/h|m\/s|cm|mm|km|kg|min)\b(?!\s*[(\^])/g, '$1');
   // the probability of an event is a name; the laws that hold for every two events come with it
   const P = new Map(), name = t => t.replace(/\s+/g, '').replace(/'/g, '_c'); if (/\bP\(\s*[A-Za-z]'?\s*\)\s*=\s*[\d.]/.test(T)) T = T.replace(/\bP\(\s*([A-Za-z]'?)\s*(?:(and|or|∩|∪)\s*([A-Za-z]'?)\s*)?\)/g, (_, a, op, b) => { const k = op ? (/or|∪/.test(op) ? 'or' : 'and') : '', v = 'P' + name(a) + (k ? k + name(b) : ''); P.set(v, { a, b, k }); return v; });
-  const read = l => { let k;
+  // f(0) = 1 with a function that is not given by its rule: no relation of numbers, and never "f times 0"
+  const told = new Set([...T.matchAll(/^\s*(?:let\s+)?([A-Za-z][\w\s,:]*):\s*(?:real|free|length|count|pos)/gim)].flatMap(x => x[1].split(/[\s,:]+/))), FN = [...new Set([...T.matchAll(/\bD\(\s*([A-Za-z])\s*,/g), ...T.matchAll(/\b([fgh])'*\(/g)].map(x => x[1]))].filter(v => !told.has(v)), isFn = FN.length ? new RegExp('\\b(?:' + FN.join('|') + ")'*\\(|\\bD\\(\\s*(?:" + FN.join('|') + ')\\s*,') : null;
+  const read = l => { let k; if (isFn && !/^let\b/i.test(l) && isFn.test(l)) return 0;
     if (/^let\b/i.test(l) || new RegExp('^[A-Za-z]\\w*(?:\\s*,\\s*[A-Za-z]\\w*)*\\s*:\\s*(?:' + KIND + ')$', 'i').test(l)) { let any = 0; for (k of l.replace(/^let\s+/i, '').matchAll(new RegExp('([\\w\\s,]+?)\\s*:\\s*(' + KIND + ')\\b', 'gi'))) for (const v of k[1].split(/[\s,]+/).filter(v => v && v !== 'let')) { m.vars.push({ v, is: k[2].toLowerCase() }); any = 1; } return any; }
     if ((k = /^want\s+([^:]{1,20}?)\s*:\s*([^]+?)\s*->\s*([^]+)$/i.exec(l) || /^([\w.]{1,8})\s*:\s*([^]+?)\s*->\s*([^]+)$/.exec(l))) {
       for (const q of (k[2] + ' -> ' + k[3]).split(/&(?=[^&]*->)/)) {

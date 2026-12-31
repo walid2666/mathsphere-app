@@ -381,7 +381,7 @@ export function apart(x, asks, got, K, inCase, all, l) {
     if (L.length && !dep.length && !inCase.has(a.ref)) { stay.push(...L); continue; }
     if (!L.length && x.type === 'proof' && !seen) continue;
     if (!seen) for (const r of dep) if (r.s !== 'lack') { const { s, c, ...w } = r; moved.push({ if: c || str(x.warn.a, 400).trim().replace(/[.\s]+$/, ''), row: { ref: a.ref, ...w, n: w.n || a.n }, part: a.part }); }
-    const own = dep.find(r => r.s === 'lack' && r.c); got.set(a.ref, [...L.filter(r => !dep.includes(r) && !inCase.has(a.ref)), { n: '', v: NIL[l].lack, s: 'lack', c: own ? own.c : full }]);
+    const own = dep.find(r => r.s === 'lack' && r.c); got.set(a.ref, [...L.filter(r => !dep.includes(r) && !inCase.has(a.ref)), { n: '', v: NIL[l].lack, s: 'lack', c: (own ? own.c : full).replace(/^([^،,.]{4,60}?)\s+(?:غير (?:معطى|معطاة|مذكورة?|معلومة?)|(?:is|are) (?:not given|missing))[.\s]*$/, '$1') }]);
   }
   if (moved.length) {
     // the steps of its part from the first one that uses the assumption, never one that still proves a result of the data

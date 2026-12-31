@@ -73,6 +73,7 @@ J('identity given',{a:'free',b:'free'},[],[['(a+b)^2','a^2+2*a*b+b^2']],'valid:o
 J('nCr',{},[],[['nCr(13,5)','1287']],'valid:ok');
 J('abs',{x:'real'},['abs(x-1)=3'],[['x','4;-2']],'valid:ok');
 J('sys3',{x:'real',y:'real',z:'real'},['x+y+z=6','2*x-y+z=3','x+2*y-z=2'],[['x','1'],['y','2'],['z','3']],'valid:ok,ok,ok');
+M('unknown function','let x: real\nD(f, x) = 6*x + 2\nf(0) = 1\nwant 1: f(3) -> 34','open:');M('unknown function, by its integral','let x: real\nD(f, x) = 6*x + 2\nf(0) = 1\nwant 1: 1 + I(6*x + 2, x, 0, 3) -> 34','valid:ok');
 // a missing datum: "lack" is right without it, refuted with it, and the value is confirmed only with it
 J("cloth lack",{p:"money",q:"money"},["18*p+12*q=1590"],[["p",'lack']],'valid:ok');J("cloth guessed",{p:"money",q:"money"},["18*p+12*q=1590"],[["p","53"]],'lack:lack');J("cloth given",{p:"money",q:"money"},["18*p+12*q=1590", "q=53"],[["p","53"]],'valid:ok');J("cloth known",{p:"money",q:"money"},["18*p+12*q=1590", "q=53"],[["p",'lack']],'wrong:known');
 J("rectangle lack",{x:"length",y:"length"},["x*y=48"],[["x",'lack']],'valid:ok');J("rectangle guessed",{x:"length",y:"length"},["x*y=48"],[["x","8"]],'lack:lack');J("rectangle given",{x:"length",y:"length"},["x*y=48", "y=6"],[["x","8"]],'valid:ok');J("rectangle known",{x:"length",y:"length"},["x*y=48", "y=6"],[["x",'lack']],'wrong:known');
