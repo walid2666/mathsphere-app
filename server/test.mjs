@@ -12,7 +12,7 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   if (mode === 'junk' && m.model.includes('haiku')) out = 'not json';
   else if (p.marks) out = { marks: marks(JSON.parse(last)) };
   else if (p.results) out = { results: fill(JSON.parse(last)) };
-  else if (p.checks) out = { checks: [{ n: 1, why: 'x', right: mode !== 'liar' }] };
+  else if (p.checks) out = { checks: [{ n: 1, why: 'x', right: mode !== 'liar' }], miss: mode === 'part' || mode === 'half' && !seen.some(x => /sonnet/.test(x.model)) ? 'the image' : '', all: mode !== 'part' && !(mode === 'half' && !seen.some(x => /sonnet/.test(x.model))) };
   else if (p.draws) out = { draws: mode === 'baddraw' || mode === 'haikubad' && m.model.includes('haiku') ? [{ ...DRAW, values: [24, 17, 32] }] : [DRAW] };
   else if (p.text) out = { k: /خطأ/.test(JSON.parse(last).question) ? 'fixed' : 'answer', text: 'لأن\n= ٢', steps: [{ t: 'a', m: 'b' }], answer: '7' };
   else if (p.items && p.items.items.properties.student) out = { items: [{ label: '1', problem: '2+2', student: '5', correct: false, right: '4', note: 'n', lines: [], first_wrong: 0, why: '', topic: 'lin' }] };
@@ -363,8 +363,18 @@ await t('draw: half a problem each, given back when the phone could not show it,
   assert.ok((await s(1, 2)).end); assert.ok((await job({ task: 'draw', lang: 'ar', job: id(901), got: all, data: { item: P } }, E, 0, {})).end); assert.equal((await s(2, 1)).err, 'daily_limit'); assert.ok((await job({ task: 'draw', lang: 'ar', job: id(902), got: all, data: { item: P } }, E, 0, {})).end); // 2 + half + half = 3
   const F = 'device-draw3'; assert.ok((await go(1, F, [], { off: 2.5 })).end); assert.ok((await go(2, F, [], { off: 2.5 })).end); assert.equal((await go(3, F, [2], { off: 2.5 })).err, 'daily_limit'); // the first never arrived: given back
   const G = 'device-draw4'; mode = 'baddraw'; assert.equal((await go(1, G, [], { off: 2.5 })).err, 'failed'); mode = 'liar'; assert.equal((await go(3, G, [], { off: 2.5 })).err, 'failed'); mode = 'haikubad'; assert.ok((await go(2, G, [], { off: 2.5 })).end); assert.match(seen.at(-2).model, /sonnet/); mode = 'ok';
-  const src = readFileSync(join(HERE, 'worker.js'), 'utf8'), app = readFileSync(join(HERE, '../www/kidask.js'), 'utf8'), cut = s => { const i = s.indexOf('function drawOK'); return s.slice(i, s.indexOf('\n  return false;\n}', s.indexOf("case 'flow'", i))).trim(); };
+  const src = readFileSync(join(HERE, 'worker.js'), 'utf8'), app = readFileSync(join(HERE, '../www/kidask.js'), 'utf8'), cut = s => { const i = s.indexOf('/* a function of x written'); return s.slice(i, s.indexOf('\n  return false;\n}', s.indexOf("case 'flow'", i))).trim(); };
   assert.equal(cut(src), cut(app.replace(/^  /gm, '')), 'the check of a drawing is the same in the app and on the server');
+});
+await t('draw ordered by the problem: not counted, made again by the stronger model when something is missing, says when it stays incomplete', async () => {
+  const P = { problem: 'ارسم مخططًا لحديقة مساحتها ٧٢ م²، ثلثها ورود وتسعاها ياسمين والباقي ممرات', steps: [{ t: 'a', m: '٧٢ ÷ ٣ = ٢٤' }, { t: 'b', m: '٧٢ × (٢)/(٩) = ١٦' }, { t: 'c', m: '٧٢ − ٢٤ − ١٦ = ٣٢' }], answer: '٣٢' }, id = i => 'must-1000000000' + String(i).padStart(3, '0'), all = Array.from({ length: 30 }, (_, i) => id(i));
+  const go = (n, D, x, item) => { seen.length = 0; return job({ task: 'draw', lang: 'ar', job: id(n), got: all, data: { item: item || P, age: 'high', need: true }, ...x }, D, 0, {}); }, D = 'device-must1';
+  let r = (await go(1, D, { off: 3 })).end; assert.equal(r.all, true); assert.equal(seen.length, 2); assert.match(seen[0].system, /ORDERS a drawing/); assert.match(seen[1].system, /"miss"/); // no free problem is left and still it comes
+  mode = 'half'; r = (await go(2, D)).end; assert.equal(r.all, true); assert.equal(seen.length, 4); assert.match(seen[2].model, /sonnet/); assert.match(seen[2].messages[0].content.at(-1).text, /the image/);
+  mode = 'part'; r = (await go(3, D)).end; assert.equal(r.all, false); assert.equal(r.draws.length, 1); mode = 'baddraw'; assert.equal((await go(4, D)).err, 'failed'); mode = 'ok';
+  for (let n = 5; n <= 12; n++) assert.ok((await go(n, D)).end, 'ordered ' + n); assert.equal((await go(13, D)).err, 'daily_limit');
+  // a solution with cases: a drawing for every case, or it is not complete
+  const C = { ...P, cases: [{ title: 'أ', k: 'if', steps: [{ t: '', m: '٣٢' }], res: [{ n: 'س', v: '٣٢' }], say: '', note: '' }, { title: 'ب', k: 'if', steps: [], res: [{ n: 'س', v: '٢٤' }], say: '', note: '' }] }; r = (await go(20, 'device-must2', {}, C)).end; assert.equal(r.all, false); assert.equal(seen.length, 4); assert.match(seen[2].messages[0].content.at(-1).text, /no right drawing for case 1: أ[^]*case 2: ب/);
 });
 await t('talk: two questions for each problem, solves and talks apart, offline solves count', async () => {
   const D = 'device-5555', item = n => ({ problem: n + ' + ' + n, steps: [{ t: '', m: '4' }], answer: '4' }); let k = 0;
