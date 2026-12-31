@@ -36,9 +36,11 @@
   const res = x => ({ ok: x.status >= 200 && x.status < 300, status: x.status, json: async () => x.o });
 
   window.MWLive = {
+    // a drawing is counted only when the phone could show it: the server gives a try back that was never marked as arrived
+    took(id) { if (id) got.set(got.get().concat(id)); },
     // stands in for fetch in the one place where the app calls the server
     async fetch(url, opt) {
-      const q = JSON.parse(opt.body); if (!/^(read|solve|talk)$/.test(q.task)) return fetch(url, opt);
+      const q = JSON.parse(opt.body); if (!/^(read|solve|talk|draw)$/.test(q.task)) return fetch(url, opt);
       const sig = opt.body.length + '|' + JSON.stringify(q.data) + '|' + (q.images && q.images[0] ? q.images[0].data.slice(-400) : ''), same = last && last.sig === sig && Date.now() - last.at < 55 * 6e4;
       const me = last = same ? last : { sig, id: id(), at: Date.now() }, full = () => JSON.stringify(Object.assign({}, q, { job: me.id, got: got.get(), off: window.MWDay ? MWDay.off() : 0 })), look = JSON.stringify({ v: q.v, job: me.id, look: 1 });
       const board = q.task === 'solve' ? live((q.data && q.data.items) || []) : null; let ask = !same, bad = 0;
@@ -46,7 +48,7 @@
         try {
           let any = false; const on = o => { if (!any) { any = true; board && board.clear(); } bad = 0; board && board.add(o); };
           let x = await listen(url, opt, ask ? full() : look, on); if (x.none) x = await listen(url, opt, full(), on);
-          if (last === me) last = null; if (x.status === 200) got.set(got.get().concat(me.id)); return res(x);
+          if (last === me) last = null; if (x.status === 200) { if (q.task === 'draw') x.o._job = me.id; else got.set(got.get().concat(me.id)); } return res(x);
         } catch (e) {
           if (navigator.onLine === false && ask && !bad && !(board && board.any)) { last = null; throw e; } // there was no internet to begin with
           ask = false; if (++bad > 5) throw { code: 'cut' };

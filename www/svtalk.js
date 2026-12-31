@@ -11,19 +11,21 @@
   const key = t => { const s = String(t || '').replace(/[\s\u200e\u200f\u2066-\u2069]+/g, ''); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length; };
   const read = () => { let o; try { o = JSON.parse(localStorage.getItem(KEY())); } catch (e) {} return o && o.d === today() && o.s && o.t ? o : { d: today(), s: {}, t: {} }; };
   const write = o => { try { localStorage.setItem(KEY(), JSON.stringify(o)); } catch (e) {} };
+  const half = () => Object.keys(read().p || {}).length / 2, amount = v => { const w = Math.floor(v); return v === w ? String(v) : w ? w + '½' : '½'; }; // Walid, 2026-12-31: a drawing that a pupil asks for is half a problem
   let free = null; // a problem opened from a lesson
   const D = window.MWDay = {
     on: () => !!window.MWK_API, own: () => !!window.MWK_TRIAL && !tried(), stops: () => !!window.MWK_API && !D.own(),
-    left: () => Math.max(0, DAY - Object.keys(read().s).length),
+    left: () => Math.max(0, DAY - Object.keys(read().s).length - half()),
     off: () => { const s = read().s; return Object.keys(s).filter(k => s[k] === 'o').length; },
     has: t => key(t) in read().s,
     free: t => { free = key(t); },
+    drew: t => key(t) in (read().p || {}), draw(t) { const o = read(); o.p = o.p || {}; o.p[key(t)] = 1; write(o); },
     add(list) { const o = read(); list.forEach(([t, k]) => { const x = key(t); if (x !== free && !o.s[x]) o.s[x] = k; }); write(o); },
-    line: () => T('بقي لك اليوم ' + D.left() + ' من ' + DAY + ' مسائل مجانية', D.left() + ' of ' + DAY + ' free problems left today', 'Problèmes gratuits restants aujourd’hui : ' + D.left() + ' sur ' + DAY, 'Problemas gratis que te quedan hoy: ' + D.left() + ' de ' + DAY, 'Problemas gratuitos que te restam hoje: ' + D.left() + ' de ' + DAY),
+    line: () => T('بقي لك اليوم ' + amount(D.left()) + ' من ' + DAY + ' مسائل مجانية', amount(D.left()) + ' of ' + DAY + ' free problems left today', 'Problèmes gratuits restants aujourd’hui : ' + amount(D.left()) + ' sur ' + DAY, 'Problemas gratis que te quedan hoy: ' + amount(D.left()) + ' de ' + DAY, 'Problemas gratuitos que te restam hoje: ' + amount(D.left()) + ' de ' + DAY),
     note(n) { n.textContent = D.own() ? T('وضع الأدمن: بلا حدود', 'Admin view: no limits', 'Vue admin : sans limite', 'Vista de admin: sin límites', 'Vista de admin: sem limites') : D.line(); return n; },
     card() {
       const c = el('div', 'sv-card sv-day');
-      c.append(el('b', '', T('حللت مسائلك الثلاث المجانية لهذا اليوم.', 'You have used your three free problems for today.', 'Tu as utilisé tes trois problèmes gratuits du jour.', 'Ya has usado tus tres problemas gratis de hoy.', 'Já usaste os teus três problemas gratuitos de hoje.')),
+      c.append(el('b', '', D.left() >= .5 ? T('بقي لك اليوم نصف مسألة: يكفي لطلب رسمة توضيحية، ولا يكفي لحل مسألة جديدة.', 'You have half a problem left today: enough for a drawing, not for a new problem.', 'Il te reste un demi-problème aujourd’hui : assez pour un dessin, pas pour un nouveau problème.', 'Te queda medio problema hoy: basta para un dibujo, no para un problema nuevo.', 'Resta-te meio problema hoje: chega para um desenho, não para um problema novo.') : T('استعملت مسائلك الثلاث المجانية لهذا اليوم.', 'You have used your three free problems for today.', 'Tu as utilisé tes trois problèmes gratuits du jour.', 'Ya has usado tus tres problemas gratis de hoy.', 'Já usaste os teus três problemas gratuitos de hoje.')),
         el('p', '', T('تعود ثلاث مسائل جديدة غدًا. ولحلّ المزيد اليوم يلزم اشتراك مدفوع، وسيتوفّر قريبًا. وتبقى حلولك السابقة والدروس والآلة الحاسبة متاحة لك.', 'Three new ones are ready tomorrow. Solving more today needs a paid subscription, which is coming soon. Your earlier solutions, the lessons and the calculator stay open.', 'Trois nouveaux t’attendent demain. Pour en résoudre plus aujourd’hui, il faut un abonnement payant, bientôt disponible. Tes solutions précédentes, les leçons et la calculatrice restent accessibles.', 'Mañana tendrás tres más. Para resolver más hoy hace falta una suscripción de pago, disponible pronto. Tus soluciones anteriores, las lecciones y la calculadora siguen abiertas.', 'Amanhã tens mais três. Para resolver mais hoje é precisa uma subscrição paga, disponível em breve. As tuas resoluções anteriores, as lições e a calculadora continuam abertas.')));
       return c;
     }
@@ -32,14 +34,14 @@
   const parts = r => r.multi || [r], textOf = (p, r) => String(p.problem || r.q || '');
   const wrap = (k, f) => { const o = S[k]; if (o) S[k] = function (...a) { return f.call(this, () => o.apply(this, a), a); }; };
   wrap('run', function (go) {
-    const t = this.input.value.trim(); if (t && D.stops() && !D.left() && !D.has(t) && key(t) !== free) return stop();
+    const t = this.input.value.trim(); if (t && D.stops() && D.left() < 1 && !D.has(t) && key(t) !== free) return stop();
     this._typed = t; return go();
   });
   wrap('open', function (go, [t]) { if (!t || key(t) !== free) free = null; return go(); });
-  wrap('solvePhoto', function (go) { return D.stops() && !D.left() ? stop() : go(); });
+  wrap('solvePhoto', function (go) { return D.stops() && D.left() < 1 ? stop() : go(); });
   wrap('solveItems', function (go, [list]) {
     const n = D.stops() ? new Set(list.filter(x => !D.has(x.text)).map(x => key(x.text))).size : 0; if (n <= D.left()) return go();
-    if (!D.left()) return stop();
+    if (D.left() < 1) return stop();
     const box = this.out.querySelector('.sv-confirm'); if (!box) return stop(); let p = box.querySelector('.sv-day-n'); if (!p) box.append(p = el('p', 'sv-day-n')); p.setAttribute('role', 'alert');
     p.textContent = D.line() + '. ' + T('أزل علامة الاختيار عن المسائل الأخرى ثم اضغط زر الحلّ.', 'Untick the other problems, then tap the solve button.', 'Décoche les autres problèmes, puis touche le bouton de résolution.', 'Desmarca los demás problemas y toca el botón de resolver.', 'Desmarca os outros problemas e toca no botão de resolver.'); p.scrollIntoView({ block: 'nearest' });
   });
