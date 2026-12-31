@@ -391,6 +391,18 @@
     }
     return { U: U0, w: w + off, a: Math.max(...row.map(u => u.b.a)), d: Math.max(...row.map(u => u.b.d)), k: 1, draw(x, y) { let p = R ? x + w : x + off; row.forEach((u, i) => { const g = i && u.sp ? gap : 0; if (R) { p -= g + u.b.w; u.b.draw(p, y); } else { p += g; u.b.draw(p, y); p += u.b.w; } }); } };
   }
+  // the same block as separate written lines, for files whose text can be edited (svoffice.js): { t, name, R, hd, P: [{ raw } | { r, l, in }] }
+  function read(b) {
+    if (!b.mx || !b.t) return null; const o = ind, an = b.k === 'ans', src = b.mx.eng ? pre(b.t) : b.t;
+    try {
+      ind = b.mx.ind;
+      return (b.k === 't' ? String(src).split('\n').filter(x => x.trim()) : b.raw ? String(b.t).split('\n') : an ? answers(src, b.mx.ar).split('\n') : rows(src)).map(t => {
+        ind = b.mx.ind && !(b.mx.r && latin(t)); const hd = an && (RQ.test(t) || b.raw && /^[^=]{2,40}:$/.test(t)) || b.k === 'm' && t.length < 32 && ST.test(t), lb = an && (LB.exec(t) || b.raw && /^[^0-9٠-٩=:()]{2,40}: (?=\S)/.exec(t));
+        const v = lb ? t.slice(lb[0].length) : t, P = parts(v, b.mx.r); P.forEach(p => { if (p.l) p.l = ints(p.l); });
+        return { t: v, name: lb ? lb[0].trim() : '', R: /[\u0621-\u064A]/.test(v) || P.some(q => q.r), hd, nt: an && /^\(.*\)$/.test(v) && note(v), P };
+      });
+    } finally { ind = o; }
+  }
   // draws one row with its start (right edge in Arabic) at x
   function draw(ctx, L, x, y, right) { c = ctx; c.save(); c.translate(right ? x - L.w * L.k : x, y); if (L.k !== 1) c.scale(L.k, L.k); L.draw(0, 0); c.restore(); }
 
@@ -426,7 +438,7 @@
   const arno = e => e && (e._arx || e._ar) ? !!(e._arx || e._ar).d : !(e && e.photo && Array.isArray(e.steps)) ? /[٠-٩]/.test(e ? e.answer + every(e).map(x => x.m).join('') : '') : indOf(e) || !/[0-9]/.test(itemNo(nobr(e.problem || '')));
   // a steep curve (a fifth power, an exponential) would squash everything near the marked points flat: then the graph shows what happens there
   window.MWYR = (c, p, v, x) => { let a = 0, b = 0; (p.length ? p : [0]).forEach(q => { for (let i = -10; i <= 10; i++) c.forEach(A => { const y = A.fx(q + i / 10); if (isFinite(y)) { a = Math.min(a, y); b = Math.max(b, y); } }); }); return b - a > 0 && x - v > 60 * (b - a) ? [a - (b - a) * .35, b + (b - a) * .35] : null; };
-  window.MWMx = { put(l, box, r, i) { const o = ind; ind = !!i; try { put(l, box, r); } finally { ind = o; } }, num, ord, arno, latin, dom, lines, covers, draw, fix, copy, page, lang, plain, of, parse, rtl, rows, answers, steps, mend };
+  window.MWMx = { put(l, box, r, i) { const o = ind; ind = !!i; try { put(l, box, r); } finally { ind = o; } }, num, ord, arno, latin, dom, lines, covers, draw, fix, copy, page, lang, plain, of, parse, rtl, rows, answers, steps, mend, read };
   const S = window.Solver;
   if (S) ['_render', 'renderHints'].forEach(k => { const f = S[k]; if (f) S[k] = function (e) { e = k === '_render' ? steps(e) : prep(e); arguments[0] = e; const old = cur; cur = of(e); hold = k === 'renderHints' ? cur : null; try { return f.apply(this, arguments); } finally { cur = old; } }; });
   // a question that mixes Arabic words with x, y maths is unreadable in a plain text box: once solved it is shown typeset; a tap goes back to writing
