@@ -243,6 +243,10 @@ export function judge(m, seed = 7, budget = 3e6) {
           }
           if (bad) Object.assign(o, { k: 'wrong', at: bad }); else if (n >= 12) o.k = 'ok'; continue;
         }
+        if (/^\s*lack\s*$/i.test(w.v)) { // claimed: the data do not fix it. Two values are the proof, one single value refutes it
+          const u = [], V = [...vars(w.t)]; let gone = false; for (const d of good) { const x = val(w.t, d.E); if (!V.every(v => v in d.E)) gone = true; else if (isFinite(x) && u.every(y => !near(x, y, 1e-5))) u.push(x); }
+          const loose = S.done.some(d => d.loose); if (gone || loose && u.length > 1) o.k = 'ok'; else if (V.length && u.length && !S.open && (!loose || u.length === 1 && good.length > 2)) Object.assign(o, { k: 'known', want: u.slice(0, 6).map(x => +x.toPrecision(7)) }); continue;
+        }
         // a claimed value fits when it is the value, or its rounding as it is written; "near" = too close to call it wrong, too far to call it right
         const C = claims(w), dec = String(w.v).split(';').map(x => /^\s*-?\d*\.(\d+)\s*$/.exec(x)).map(m => m ? .51 * 10 ** -m[1].length : 0), at = L => { const u = []; for (const d of L) { const x = val(w.t, d.E); if (isFinite(x) && u.every(y => !near(x, y, 1e-5))) u.push(x); } return u.sort((a, b) => a - b); };
         const gap = (c, x) => { const d = Math.abs(c - x), m = Math.max(Math.abs(c), Math.abs(x)); return d <= Math.max(1e-9, 1e-4 * m, dec[C.indexOf(c)]) ? 2 : d <= Math.max(1e-2 * m, Number.isInteger(c) && Math.abs(x - Math.round(x)) > 1e-6 ? .51 : 0) ? 1 : 0; }, fits = (c, L) => L.some(x => gap(c, x)), exact = (c, L) => L.some(x => gap(c, x) === 2);
@@ -261,7 +265,7 @@ export function judge(m, seed = 7, budget = 3e6) {
     else if (!S.done.length && !dead && !S.open && S.dead.length) out.state = K.length && K.every(k => k === 'ok') ? 'valid' : 'none', out.why = S.dead[0].q.why;
     else if (!S.done.length && dead && !S.open) { out.state = 'none'; out.why = { ...dead.q.why, a: +dead.a.toPrecision(6), b: +dead.b.toPrecision(6), op: '=' }; }
     else if (S.done.length && !good.length && !S.open && !S.done.some(d => d.loose)) { out.state = 'impossible'; out.why = say(odd[0]); }
-    else if (K.some(k => /wrong|more|extra/.test(k))) out.state = 'wrong'; else if (K.includes('lack')) out.state = 'lack'; else if (K.length && K.every(k => k === 'ok')) out.state = 'valid';
+    else if (K.some(k => /wrong|more|extra|known/.test(k))) out.state = 'wrong'; else if (K.includes('lack')) out.state = 'lack'; else if (K.length && K.every(k => k === 'ok')) out.state = 'valid';
   } catch (e) { out.err = String(e && e.message).slice(0, 60); }
   return out;
 }
@@ -297,7 +301,7 @@ export function model(text) {
   // a letter without its kind; and a letter called free although the equations fix its number
   const of = t => { try { return vars(parse(t)); } catch { return new Set(); } }, inEq = new Set(m.given.filter(g => /[^<>!]=|^=/.test(g)).flatMap(g => [...of(g)])), all = new Set([...m.given.flatMap(g => { const k = /^\s*(?:tri|chord|prob|len)\s*\(([^]*)\)\s*$/.exec(g); return k ? split(k[1]).flatMap(x => [...of(x)]) : [...of(g)]; }), ...m.want.flatMap(w => [...of(w.e)])]);
   for (const v of all) if (!m.vars.some(x => x.v === v)) { m.vars.push({ v, is: inEq.has(v) ? 'real' : 'free' }); m.auto++; }
-  for (const w of m.want) if (!/[A-Za-z]/.test(w.v.replace(/none|sqrt|cbrt|pi|ln|log|exp|sin|cos|tan|deg/gi, ''))) { let t; try { t = parse(w.e); } catch { continue; } if (t[0] !== 'rel') for (const v of vars(t)) for (const x of m.vars) if (x.v === v && x.is === 'free' && inEq.has(v)) { x.is = 'real'; m.auto++; } }
+  for (const w of m.want) if (!/[A-Za-z]/.test(w.v.replace(/none|lack|sqrt|cbrt|pi|ln|log|exp|sin|cos|tan|deg/gi, ''))) { let t; try { t = parse(w.e); } catch { continue; } if (t[0] !== 'rel') for (const v of vars(t)) for (const x of m.vars) if (x.v === v && x.is === 'free' && inEq.has(v)) { x.is = 'real'; m.auto++; } }
   return m;
 }
 // the zeros and turning points of a graph, computed from its own equation, so that no marked point can lie beside the curve

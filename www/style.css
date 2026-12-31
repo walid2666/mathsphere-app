@@ -2466,3 +2466,6 @@ body[data-theme=light] .ln-term{color:#8a5a00}body[data-theme=light] .ln-row.on,
 body[data-theme=light] .sv-face{background:#fff;border-color:#dfe5ee}body[data-theme=light] .sv-face-l{color:#7a4f00}
 .sv-out.kd-on>.sv-face{display:none}
 .paper.naskh .hl,.paper.naskh .hc{transform:none!important}.paper.naskh .hc{opacity:1!important}.paper.naskh{text-shadow:none}
+/* missing data: what an assumption gives stands apart from the answer the data prove (Walid 2026-12-31) */
+.sv-answer.sv-final .sv-f9.hyp{background:#eef4fc;border:2px dashed #3f6fb0;color:#14263f}.sv-f9.hyp .sv-c9k{background:#24528f;color:#fff}.sv-f9.hyp .sv-c9t{color:#14263f}
+.sv-c9.hyp{border-inline-start:3px dashed #6ea0e0}.sv-c9h.hyp{background:rgba(110,160,224,.2)}.sv-c9h.hyp .sv-c9k{background:#24528f;color:#fff}body[data-theme=light] .sv-c9h.hyp{background:#e6effb}body[data-theme=light] .sv-f9 .sv-c9h.hyp{background:none}
