@@ -25,8 +25,8 @@
   };
 
   // a calculation as jumps on the number line: one arc for every step, with its amount
-  const line0 = A.M.line; A.M.line = d => {
-    if (d.rule !== 'jump') return line0(d); const [a, b0, s] = d.axis, V = d.values, X = v => 22 + (W - 44) * (v - a) / (b0 - a), y = 92, H = V.slice(1).map((v, i) => Math.min(46, 16 + Math.abs(X(v) - X(V[i])) * .3)); let b = LN(12, y, W - 12, y, { w: 2 });
+  const line0 = A.M.line; A.M.line = (d, cut) => {
+    if (d.rule !== 'jump') return line0(d, cut); const [a, b0, s] = d.axis, V = d.values, X = v => 22 + (W - 44) * (v - a) / (b0 - a), y = 92, H = V.slice(1).map((v, i) => Math.min(46, 16 + Math.abs(X(v) - X(V[i])) * .3)); let b = LN(12, y, W - 12, y, { w: 2 });
     for (let v = a, i = 0; v <= b0 + 1e-9; v = a + ++i * s) { b += LN(X(v), y - 5, X(v), y + 5, { w: 1.5 }); if (!V.some(z => Math.abs(z - v) < 1e-9)) b += T(X(v), y + 16, (v < 0 ? '−' : '') + N(Math.abs(v)), { z: 11, b: 0 }); }
     V.slice(1).forEach((v, i) => { const u = V[i], p = X(u), q = X(v), h = H[i], g = v > u ? 1 : -1, c = g > 0 ? '#1d5fb8' : '#b4530a'; b += `<path d="M${f2(p)} ${y - 7}Q${f2((p + q) / 2)} ${f2(y - 7 - 2 * h)} ${f2(q)} ${y - 8}" fill="none" stroke="${c}" stroke-width="2.4" data-g="j"/><path d="M${f2(q - g * 8)} ${y - 13}L${f2(q)} ${y - 7}L${f2(q - g * 1)} ${y - 17}" fill="none" stroke="${c}" stroke-width="2.2"/>` + must((p + q) / 2, y - 16 - h, (g > 0 ? '+' : '−') + N(Math.abs(v - u)), { z: 13, c }); });
     V.forEach((v, i) => { b += `<circle cx="${f2(X(v))}" cy="${y}" r="5.5" fill="${PAL[i % 6]}" stroke="${INK}" stroke-width="1.4" data-g="p"/>` + must(X(v), y + 17, (v < 0 ? '−' : '') + N(Math.abs(v)), { z: 13 }); });
