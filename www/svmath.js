@@ -33,9 +33,10 @@
   // a problem in words only ("أوجد مساحة المربع") says nothing about the notation: then its solution decides
   const every = e => (e.steps || []).concat(...(e.cases || []).map(c => c.steps || [])); // the steps before the cases and those of every case
   const extra = (e, f) => { const g = (o, L) => o && L.forEach(k => { if (typeof o[k] === 'string') o[k] = f(o[k]); }); const row = r => { g(r, ['n', 'v']); (r.rows || []).forEach(q => g(q, ['n', 'v'])); }; g(e.warn, ['t', 'a']); g(e, ['base']); (e.cases || []).forEach(c => { g(c, ['title', 'say', 'note']); (c.res || []).forEach(row); }); (e.items || []).forEach(row); };
+  const uw = t => t.split('\n').some(x => !/[A-Za-z]/.test(x) && /[0-9٠-٩][^\n]*[=≈]\s*[−-]?[0-9٠-٩][0-9٠-٩.,٫٬\s\/½¼¾]*[\u0621-\u064A][\u0621-\u0652]+[^=≈\n]*$/.test(x)); // a sum that ends in a number and its unit in words
   function rtlOf(e) {
-    const p = nobr(e.problem || e.q); if (rtl(p)) return true; if (!/[\u0621-\u064A]/.test(p) || /[A-Za-z]/.test(p)) return false;
-    const m = every(e).map(x => x.m || '').concat(e.answer || '').join(' '); return !/[A-Za-z]/.test(m.replace(/(sin|cos|tan|sec|csc|cot|ln|log|lim)/g, '')) && rtl(m);
+    const p = nobr(e.problem || e.q); if (rtl(p)) return true; if (!/[\u0621-\u064A]/.test(p)) return false;
+    const m = every(e).map(x => x.m || '').concat(e.answer || '').join(' '); return !/[A-Za-z]/.test(m.replace(/(sin|cos|tan|sec|csc|cot|ln|log|lim)/g, '')) && (!/[A-Za-z]/.test(p) && rtl(m) || uw(m)); // sums with units in words (3 × 15 = 45 مترًا) are read from the right, like those with م or سم
   }
   const indOf = e => { const p = itemNo(nobr(e.problem || e.q)); return /[٠-٩]/.test(p) || !/[0-9]/.test(p) && /[٠-٩]/.test(every(e).map(x => x.m || '').join('')); };
   // a sheet with Latin maths and 0-9 whose questions are only NUMBERED ١) ٢) ٣): one kind of digits everywhere, 0-9
@@ -45,7 +46,7 @@
     ['problem', 'q', 'answer', 'given', 'required', 'construction'].forEach(k => { if (typeof e[k] === 'string') e[k] = f(e[k]); }); every(e).forEach(x => { if (x.t) x.t = f(x.t); if (x.m) x.m = f(x.m); }); extra(e, f);
   }
   // ---------- reader: text → nodes. k: t text · s space · f fraction · r root · u raised/lowered · g brackets · o arrow or bar over · l limit
-  const RT = new RegExp('^[' + AR + ']+[' + AR + HK + MK + ']*'), RL = new RegExp('^[A-Za-z\u0370-\u03ff][' + MK + ']*(?:[A-Za-z][' + MK + ']*)*'), RN = new RegExp('^[' + DG + ']+(?:[.٫,٬،][' + DG + ']+)*');
+  const RT = new RegExp('^[' + AR + ']+[' + AR + HK + MK + ']*'), RL = new RegExp('^[A-Za-z\u0370-\u03ff][' + MK + ']*(?:[A-Za-z][' + MK + ']*)*'), RN = new RegExp('^[' + DG + ']+(?::\u2060[' + DG + ']{2}|[.٫,٬،][' + DG + ']+)*'); // 12:47 on a clock (marked in clock) is one number, a ratio 2:10 is not
   // ٩,٨ and ٩٫٨ and ١٬٢٥٠ are ONE number and are never turned round; (2,5) and {1,2,3} are lists: a space after the comma keeps their items apart
   const TH = new RegExp('^[' + DG + ']{1,3}(?:[,٬][' + DG + ']{3})+(?:[.٫][' + DG + ']+)?$'), CM = new RegExp('([([{⟨]\\s*[−-]?)?([' + DG + ']+(?:[,،][' + DG + ']+)+)(?=(\\s*[)\\]}⟩])?)', 'g');
   const commas = t => t.replace(CM, (m, a, n, b, i, z) => { const k = n.split(/[,،]/).length - 1, list = !TH.test(n) && (k > 1 || a && b && !/^[0٠],/.test(n) && (/،/.test(n) || /^[0-9]/.test(n) && !/[√∛∜^_×÷+−*/-]\s*$/.test(z.slice(0, i)) && !/^\s*[²³^×÷*/]/.test(z.slice(i + m.length + b.length)))); return (a || '') + (list ? n.replace(/[,،]/g, '$& ') : num(n)); });
@@ -153,7 +154,7 @@
   // ---------- the parts of one line: prose and maths. In Latin notation the app's own splitter finds the maths inside Arabic prose
   const wa = t => t.replace(/(^|[\s،,؛(])و(?=[−-]?[0-9A-Za-z√])/g, '$1و '); // «و26 < 27»: the joined و took the number out of its formula and the rest was read backwards
   function parts(t, r) {
-    t = String(t); if (r && latin(t)) r = false; // one line of Latin maths inside an Arabic solution
+    t = String(t); if (!r && uw(t)) r = true; if (r && latin(t)) r = false; // one line of Latin maths inside an Arabic solution
     if (r || !/[\u0621-\u064A]/.test(t) || !window.MWSeg) return [{ r: !!r, l: parse(t) }];
     const Q = MWSeg(wa(t)).map(q => ({ ltr: q.ltr, s: q.s })); Q.forEach((q, i) => { const m = q.ltr && Q[i + 1] && !Q[i + 1].ltr && /^([^]*\S)\s*(⟹|⇒|→)\s*$/.exec(q.s); if (m) { q.s = m[1]; Q[i + 1].s = ' ' + (m[2] === '→' ? '←' : '⟸') + ' ' + Q[i + 1].s.replace(/^\s+/, ''); } }); // the arrow between a formula and Arabic words points the way the line is read
     return Q.map(q => q.ltr ? { r: false, l: parse(q.s), in: 1 } : { raw: q.s });
@@ -238,7 +239,7 @@
   // text for copying and sharing: no layout there, so each formula carries its own direction: x maths is isolated from left to right, and ٣/٤ keeps its numerator first in right-to-left reading
   function copy(t, mx, k) {
     t = String(t == null ? '' : t); if (k === 'ans') t = answers(t, mx && mx.ar); if (mx && mx.eng) t = pre(t, 1); if (window.MWTx && MWTx.segs) t = MWTx.segs(t, (n, b, d) => n + ' / ' + d); if (!window.MWTx || !/[\u0621-\u064A٠-٩]/.test(t) && !(S && S.sl() === 'ar')) return k === 'ans' && /\n/.test(t) ? '\n' + t : t;
-    t = t.split('\n').map(q => { try { return MWTx.split(q, { ar: true, arn: !!(mx && mx.r) || !!(mx && mx.ind) }).map(p => p.s != null ? p.s : p.r ? p.m.replace(/([0-9٠-٩)])([/:])(?=[(0-9٠-٩])/g, '$1\u200F$2\u200F') : /^[0-9.]+$/.test(p.m) ? p.m : '\u2066' + p.m + '\u2069').join(''); } catch (e) { return q; } }).join('\n');
+    t = t.split('\n').map(q => { try { return MWTx.split(q, { ar: true, arn: !!(mx && mx.r) || !!(mx && mx.ind) || uw(q) }).map(p => p.s != null ? p.s : p.r ? p.m.replace(/([0-9٠-٩)])([/:])(?=[(0-9٠-٩])/g, '$1\u200F$2\u200F') : /^[0-9.]+$/.test(p.m) ? p.m : '\u2066' + p.m + '\u2069').join('').replace(/\u2060/g, ''); } catch (e) { return q; } }).join('\n');
     return k === 'ans' && /\n/.test(t) ? '\n' + t : t;
   }
   const G1 = '\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)', DV = new RegExp('((?:[0-9٠-٩]*[A-Za-z]?' + G1 + '[²³]?)+)\\s*÷\\s*((?:[0-9٠-٩]*(?:[A-Za-z\u0621-\u064A]ـ?)?' + G1 + '[²³]?)+|√?[0-9٠-٩A-Za-z\u0621-\u064Aπ²³]+)', 'g');
@@ -432,7 +433,13 @@
     h.problem = num(h.problem);
     ['answer', 'given', 'required', 'construction'].forEach(k => { if (h[k]) h[k] = f(h[k]); }); every(h).forEach(x => { x.t = f(x.t); x.m = f(x.m); }); extra(h, f);
   }
-  function marks(e) { if (!e || e._num) return; e._num = 1; ['problem', 'q', 'answer', 'given', 'required', 'construction'].forEach(k => { if (typeof e[k] === 'string') e[k] = num(e[k]); }); every(e).forEach(x => { if (x.t) x.t = num(x.t); if (x.m) x.m = num(x.m); }); extra(e, num); west(e); }
+  // the time on a clock (12:47) is never turned round, unlike a ratio (2:10)
+  function clock(e) {
+    if (!e || e._ck) return; e._ck = 1; if (!/الساعة\s*(?:هي\s*)?[0-9٠-٩]{1,2}:[0-5٠-٥][0-9٠-٩]/.test([e.problem || e.q, e.answer].concat(every(e).map(x => (x.t || '') + ' ' + (x.m || ''))).join(' '))) return;
+    const tm = t => t.replace(/(^|[^0-9٠-٩:])([0-9٠-٩]{1,2}):(?=[0-5٠-٥][0-9٠-٩](?![0-9٠-٩]))/g, '$1$2:\u2060');
+    ['problem', 'q', 'answer', 'given', 'required', 'construction'].forEach(k => { if (typeof e[k] === 'string') e[k] = tm(e[k]); }); every(e).forEach(x => { if (x.t) x.t = tm(x.t); if (x.m) x.m = tm(x.m); }); extra(e, tm);
+  }
+  function marks(e) { clock(e); if (!e || e._num) return; e._num = 1; ['problem', 'q', 'answer', 'given', 'required', 'construction'].forEach(k => { if (typeof e[k] === 'string') e[k] = num(e[k]); }); every(e).forEach(x => { if (x.t) x.t = num(x.t); if (x.m) x.m = num(x.m); }); extra(e, num); west(e); }
   const of = e => { const o = of0(e); if (o) o.ar = !!(e._arx || e._ar) || inAr(e); return o; }, of0 = e => e && e._arx ? { ind: !!e._arx.d, r: true, eng: 1 } : e && e._ar && window.MWNt && !e.error && S && S.sl() === 'ar' ? { ind: !!e._ar.d, r: true, eng: 1 } : e && e.photo && (marks(e), 1) && Array.isArray(e.steps) && !(e.check === 'engine' || e.check === 'fixed') ? { ind: indOf(e), r: rtlOf(e) && /[\u0621-\u064A]/.test(every(e).map(x => x.m + x.t).join('')) } : e && Array.isArray(e.steps) && !e.error ? { ind: false, r: false, eng: 1 } : null;
   const ord = a => cur && cur.r && cur.ind ? ad(a) : String(a); // step numbers in the solution's own digits
   const arno = e => e && (e._arx || e._ar) ? !!(e._arx || e._ar).d : !(e && e.photo && Array.isArray(e.steps)) ? /[٠-٩]/.test(e ? e.answer + every(e).map(x => x.m).join('') : '') : indOf(e) || !/[0-9]/.test(itemNo(nobr(e.problem || '')));
