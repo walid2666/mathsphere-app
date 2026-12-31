@@ -345,10 +345,13 @@
           const whole = M.seq(p.l.filter((n, i, a) => n.k !== 's' || i && i < a.length - 1), M.fs, false);
           if (whole.w <= max) { W.push({ b: whole, sp: W.sp !== false || p.l[0].k === 's' }); W.sp = undefined; return; }
         }
-        g.forEach((x, i) => { W.push({ b: M.seq(x, M.fs, p.r), sp: i > 0 || W.sp !== false, L: !!p.in, cm: /^[,،;؛:]$/.test((x[x.length - 1] || {}).t || ''), q: /^[=≈]/.test((x.find(n => n.k !== 's') || {}).t || ''), n1: x.filter(n => n.k !== 's').length === 1, th: /^[∴∵⟹⟸⇒⇐]$/.test((x.find(n => n.k !== 's') || {}).t || ''), rl: /^[=≈<>≤≥]$/.test((x.find(n => n.k !== 's') || {}).t || ''), pm: /^[+−]$/.test((x.find(n => n.k !== 's') || {}).t || '') }); }); W.sp = undefined;
+        g.forEach((x, i) => { W.push({ b: M.seq(x, M.fs, p.r), sp: i > 0 || W.sp !== false, L: !!p.in, cm: /^[,،;؛:]$/.test((x[x.length - 1] || {}).t || ''), q: /^[=≈]/.test((x.find(n => n.k !== 's') || {}).t || ''), n1: x.filter(n => n.k !== 's').length === 1, th: /^[∴∵⟹⟸⇒⇐]$/.test((x.find(n => n.k !== 's') || {}).t || ''), rl: /^[=≈<>≤≥]$/.test((x.find(n => n.k !== 's') || {}).t || ''), od: /^[<>≤≥]$/.test((x.find(n => n.k !== 's') || {}).t || ''), pm: /^[+−]$/.test((x.find(n => n.k !== 's') || {}).t || '') }); }); W.sp = undefined;
       });
       if (P.some(q => q.raw != null && /[\u0621-\u064A]{3,}|[A-Za-z]{4,}/.test(q.raw)) || P.some(q => q.l && q.l.some(n => n.k === 't' && /^[\u0621-\u064A]{4,}$/.test(n.t)))) for (let i = 1; i < W.length; i++) { // «س = ٢» inside a sentence is one piece
         const a = W[i - 1], q = W[i], one = q.n1, z = one ? W[i + 1] : q; if (!q.rl || !z || !z.sp || !q.sp || a.L || z.L || a.b.w > max * .2 || z.b.w > max * .25) continue; const l = one ? [a, q, z] : [a, q], w = l.reduce((t, u, k) => t + (k ? gap : 0) + u.b.w, 0); W.splice(i - 1, l.length, { b: line(l, w, R, gap), sp: a.sp, cm: z.cm }); i--;
+      }
+      for (let i = 1; i < W.length - 1; i++) { // a < x < b is one thing: never cut inside
+        if (!W[i].od || W[i - 1].L || W[i - 1].lb) continue; let z = i, n = 0; while (z < W.length && W[z].od && !W[z].L) { n++; z += W[z].n1 ? 2 : 1; } z = Math.min(z, W.length) - 1; if (n < 2) continue; const l = W.slice(i - 1, z + 1), w = l.reduce((t, u, k) => t + (k && u.sp ? gap : 0) + u.b.w, 0); if (w <= max) W.splice(i - 1, l.length, { b: line(l, w, R, gap), sp: l[0].sp, cm: l[l.length - 1].cm });
       }
       for (let i = 1; i < W.length; i++) { const u = W[i], a = W[i - 1]; if (u.n1 && u.cm && u.sp && u.b.w < M.fs * .45 && !a.L) { W.splice(i - 1, 2, { b: line([a, u], a.b.w + gap + u.b.w, R, gap), sp: a.sp, cm: 1 }); i--; } } // a comma never starts a line
       { // the same places to break as on the screen (hold in mathfmt.js)
