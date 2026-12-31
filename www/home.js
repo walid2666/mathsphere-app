@@ -913,7 +913,7 @@
   if (window.Adv) { const pt = Adv.paintTop; Adv.paintTop = function () { pt.call(this); this.kidsB.textContent = '⌂ ' + T('الرئيسية', 'Home', 'Accueil', 'Inicio', 'Início'); this.kidsB.hidden = true; /* the bottom tab bar has Home */ }; }
 
   // ---------- 4. profile page
-  // the page has no save button: every choice says «تم الحفظ» (Walid 2026-12-31), after reading it back from the phone's storage
+  // the page has no save button: every choice says «تم الحفظ» (Walid 2026-12-31; opening a stage is no choice), after reading it back from the phone's storage
   let noteEl = null, noteT = 0;
   const savedNote = (p, ok) => {
     if (ok !== false) try { const kept = (JSON.parse(localStorage.getItem('mwk.profiles')) || []).find(x => x.id === p.id); ok = advKept && JSON.stringify(kept) === JSON.stringify(p); } catch (e) { ok = false; }
@@ -922,7 +922,7 @@
     noteEl.classList.toggle('bad', !ok); noteEl.classList.remove('on'); void noteEl.offsetWidth; noteEl.classList.add('on');
     clearTimeout(noteT); noteT = setTimeout(() => noteEl.classList.remove('on'), ok ? 1600 : 4000);
   };
-  { const PICK = '.mw-cast,.mw-emo,.mw-col,.mw-cct,.mw-yb,.mw-seg button,.mw-sch-list button:not(.mw-sch-x)', later = () => { const p = App.profile; setTimeout(() => p && savedNote(p), 0); };
+  { const PICK = '.mw-cast,.mw-emo,.mw-col,.mw-cct,.mw-yrs-g:not(.st) .mw-yb,.mw-seg button,.mw-sch-list button:not(.mw-sch-x)', later = () => { const p = App.profile; setTimeout(() => p && savedNote(p), 0); };
     prof.addEventListener('click', e => { const b = e.target.closest && e.target.closest(PICK); if (b && !b.disabled) later(); }, true);
     prof.addEventListener('change', later, true); }
   App.showProfile = function () {
