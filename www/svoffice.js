@@ -98,7 +98,7 @@
       if (n.k === 's') { const a = l[i - 1], z = l[i + 1]; if (a && z && !op(a) && !op(z)) O.push(mr(n.g ? '\u00a0' : '\u2005', o, 1)); continue; }
       let pre = null, q = n; if (n.k === 'u' && n.pre && l[i + 1] && l[i + 1].k !== 's') { pre = n; q = l[++i]; }
       // ∫ and ∑ hold what stands after them, up to the next relation
-      const big = m => { let j = i + 1, z = 0; while (l[j] && !(l[j].k === 't' && /^[=≈≠<>≤≥⇒⟹]$/.test(l[j].t))) { j++; z++; } const body = l.slice(i + 1, j); i = j - 1; const S = m.k === 'l' ? m.x : m.l, U = m.k === 'l' ? m.up : m.u; return `<m:nary><m:naryPr><m:chr m:val="${m.k === 'l' ? '∑' : m.t || '∫'}"/><m:limLoc m:val="${m.k === 'l' ? 'undOvr' : 'subSup'}"/>${S ? '' : '<m:subHide m:val="1"/>'}${U ? '' : '<m:supHide m:val="1"/>'}${ctl}</m:naryPr><m:sub>${S ? E(S) : ''}</m:sub><m:sup>${U ? E(U) : ''}</m:sup><m:e>${E(body)}</m:e></m:nary>`; };
+      const big = m => { let j = i + 1, z = 0; while (l[j] && !(l[j].k === 't' && /^[=≈≠<>≤≥⇒⟹]$/.test(l[j].t))) { j++; z++; } const body = l.slice(i + 1, j); if (!body.some(n => n.k !== 's')) return mr(m.k === 'l' ? '∑' : m.t || '∫', o, 1); /* nothing after the sign: no empty box */ i = j - 1; const S = m.k === 'l' ? m.x : m.l, U = m.k === 'l' ? m.up : m.u; return `<m:nary><m:naryPr><m:chr m:val="${m.k === 'l' ? '∑' : m.t || '∫'}"/><m:limLoc m:val="${m.k === 'l' ? 'undOvr' : 'subSup'}"/>${S ? '' : '<m:subHide m:val="1"/>'}${U ? '' : '<m:supHide m:val="1"/>'}${ctl}</m:naryPr><m:sub>${S ? E(S) : ''}</m:sub><m:sup>${U ? E(U) : ''}</m:sup><m:e>${E(body)}</m:e></m:nary>`; };
       let x = !r && q.k === 't' && /^[∫∑∏]$/.test(q.t) ? big(q) : box(q, big);
       while (l[i + 1] && l[i + 1].k === 'u' && !l[i + 1].pre) x = mark(x, l[++i]);
       if (pre) x = mark(x, pre); O.push(x);
@@ -120,7 +120,8 @@
     L.P.forEach(p => {
       if (p.raw != null) { text(p.raw); sp = /\s$/.test(p.raw); return; }
       if (!p.l.length) return; if (!sp && p.l[0].k !== 's') sp = /[(«"]$/.test(x.replace(/<[^>]*>/g, '')) || !L.P.some(q => q.raw != null); if (p.l[0].k === 's' && !sp || !sp) text(' ');
-      if (p.in && !wordy(p.l)) put(omath(p.l, Object.assign({}, o, { r: 0, inl: 1 })), true);
+      if ((p.in || R && !p.r) && !wordy(p.l)) put(omath(p.l, Object.assign({}, o, { r: 0, inl: 1 })), true);
+      else if (R && !p.r && flat(p.l)) { let q = run(LRM, o); spell(p.l).forEach(w => { q += run(w.t, Object.assign({}, o, { u: w.u })); }); put(q + run(LRM, o), true); } // Latin words and signs inside a right-to-left line keep their own order
       else pieces(p.l).forEach(q => { if (!q.ok) return put(omath(q.l, Object.assign({}, o, { r: p.r && R ? 1 : 0, inl: 1 })), true); spell(q.l).forEach(w => { const oo = Object.assign({}, o, { u: w.u }); put(words(w.t, R, oo), R && /[A-Za-z0-9%]$/.test(w.t)); }); });
       sp = p.l[p.l.length - 1].k === 's'; if (sp) text(' ');
     });
