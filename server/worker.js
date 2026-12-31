@@ -3,7 +3,7 @@
 // It never stores or logs a photo. The answer to a photo or a solve waits one hour for the phone that asked for it, then it is erased. A rating the student taps is kept with the text of its problem and of the solution it is about. See README.md.
 // Plain fetch instead of the Anthropic SDK: one small file that fits the free plan's 10 ms of CPU per request.
 
-import { foreign, demands, cover, unmet, hard } from './plan.js';
+import { foreign, demands, chosen, cover, unmet, hard } from './plan.js';
 import { audit, judge, model, points, unused, owes, branch, plain as worth, orders } from './engine.js';
 const VERSION = 'engine-1';
 const HAIKU = 'claude-haiku-5-5', SONNET = 'claude-sonnet-5-6';
@@ -800,7 +800,7 @@ async function run(q, env, ctx, bank, who, spent, live) {
     const src = [problem, ...st.map(s => s.t + '\n' + s.m), answer, ...C.flatMap(c => [c.title, ...c.steps.map(s => s.t + '\n' + s.m), result(c), c.note])].join('\n'), age = d.age === 'kg' ? 'kindergarten (4 to 6 years old: counting things up to 20, no fractions, hardly any words)' : d.age === 'low' ? 'years 1 to 3 of primary school (6 to 9 years old: things to count, bars, number lines, clocks, very few words)' : d.age === 'high' ? 'middle or secondary school (12 to 18 years old: exact figures and graphs as in a textbook)' : 'years 4 to 6 of primary school (9 to 12 years old: bars, fractions, areas, tables, charts)';
     const tries = [], checks = [], most = need ? 6 : 3, sort = o => { if (Array.isArray(o.draws)) o.draws.forEach(thin); return true; }, fine = w => drawOK(w, src, problem) && !(need && (w.kind === 'flow' || w.example)), data = { problem, steps: st.map((s, i) => ({ n: i + 1, ...s })), answer, ...(C.length ? { cases: C.map((c, i) => ({ case: i + 1, title: c.title, steps: c.steps.map((s, j) => ({ n: j + 1, ...s })), result: result(c) })) } : {}) };
     // the drawings that stand already stay; "want" = what the app still misses, "W" = what the words of the problem order, measured on the data of every drawing
-    const have = need && Array.isArray(d.have) ? d.have.slice(0, 8).filter(fine) : [], want = need && Array.isArray(d.want) ? d.want.slice(0, 8).map(w => [str(w && w.t, 200), str(w && w.why, 200)].filter(Boolean).join(' (') + (w && w.why ? ')' : '')).filter(Boolean) : [], W = need && !C.length ? demands(problem, true) : [], wrong = w => W.length > 0 && W.every(x => hard(unmet(w, x))), lacks = D => W.length ? cover(W, have.concat(D)).open : [];
+    const have = need && Array.isArray(d.have) ? d.have.slice(0, 8).filter(fine) : [], want = need && Array.isArray(d.want) ? d.want.slice(0, 8).map(w => [str(w && w.t, 200), str(w && w.why, 200)].filter(Boolean).join(' (') + (w && w.why ? ')' : '')).filter(Boolean) : [], W = need && !C.length ? chosen(demands(problem, true), problem, src) : [], wrong = w => W.length > 0 && W.every(x => hard(unmet(w, x))), lacks = D => W.length ? cover(W, have.concat(D)).open : [];
     const rest = have.length || want.length ? (have.length ? 'These drawings are finished and stand in the solution already, do not give them again:\n' + JSON.stringify(have).slice(0, 5000) + '\n' : '') + (want.length ? 'Give ONLY what is still missing:\n- ' + want.join('\n- ') : 'Give only what the problem still misses.') : '';
     // a drawing of its own for every case that has a result
     const none = D => C.map((c, i) => c.k === 'none' || D.some(w => w.case === i + 1) ? '' : 'There is no right drawing for case ' + (i + 1) + ': ' + c.title).filter(Boolean);
