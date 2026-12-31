@@ -1,7 +1,40 @@
 // Hand-written cases for the engine: each kind of state, each kind of request, and lines of steps that are right or wrong. `node tests/cases.mjs`
-import { judge, audit } from '../engine.js';
+import { judge, audit, model, unused } from '../engine.js';
 const miss = []; let n = 0;
 const J = (name, vs, given, want, exp) => { n++; const r = judge({ vars: Object.entries(vs).map(([v, is]) => ({ v, is })), given, want: want.map((w, i) => ({ ref: String(i + 1), e: w[0], v: w[1] })) }), got = r.state + ':' + r.want.map(w => w.k).join(','); if (got !== exp) miss.push(`${name}: ${got}, expected ${exp}`); };
+// "check" as the real model wrote it on 2026-12-31 (90 problems): joined lines, missing "let", pairs, names of events. Read rightly, and a wrong value in the same words is never called right
+const M = (name, text, exp) => { n++; const m = model(text), r = m && judge(m), got = r ? r.state + ':' + r.want.map(w => w.k).join(',') : 'null'; if (got !== exp) miss.push(`${name}: ${got}, expected ${exp}`); };
+M('stops','let L, W: length. L*W = 48. 2*(L+W) = 28. want 1: L -> 8; 6','valid:ok');
+M('semicolons','let a, s: count; a = s + 4; s * a = 96; want 1: a -> 12; want 2: s -> 8','valid:ok,ok');
+M('semicolons wrong','let a, s: count; a = s + 4; s * a = 96; want 1: a -> 13; want 2: s -> 8','wrong:wrong,ok');
+M('no let','x*(x+4) = 96; want 1: x -> -12; 8','valid:ok');
+M('pair','2*(L + W) = 28\nL*W = 48\nwant 1: L, W -> 8, 6','valid:ok,ok');
+M('pair none','let a, b: length\na*b = 60\n2*(a+b) = 28\nwant 1: a, b -> none','valid:ok,ok');
+M('pair in brackets','let m, n: real\nm + n = 5\nm - n = 1\nwant 1: (m, n) -> (3, 2)','valid:ok,ok');
+M('pair wrong','let m, n: real\nm + n = 5\nm - n = 1\nwant 1: (m, n) -> (4, 2)','wrong:wrong,ok');
+M('and','x - y = 1\nx + y = 5\nwant 1: x -> 3 & y -> 2','valid:ok,ok');
+M('free with numbers','let x, y: free\nx + y = 5\nx - y = 1\nwant 1: x -> 3\nwant 1: y -> 2','valid:ok,ok');
+M('free, log','let x: free\nx > 2\nlog(x-2)/log(2) + log(x+2)/log(2) = 5\nwant 1: x -> 6','valid:ok');
+M('free stays free','let x: free\nwant 1: D(x^3, x, x) -> 3*x^2','valid:ok');
+M('both in one','let a, b: count\na + b = 5\na - b = 1\nwant 1: a -> 3; 2','valid:ok');
+M('one of two is wrong','let a, b: count\na + b = 5\na - b = 1\nwant 1: a -> 2','wrong:wrong');
+M('events','P(A) = 0.5\nP(B) = 0.4\nP(A and B) = 0.2\nwant 1: P(A or B) -> 0.7','valid:ok');
+M('events wrong','P(A) = 0.5\nP(B) = 0.4\nP(A and B) = 0.2\nwant 1: P(A or B) -> 0.9','wrong:wrong');
+M('events impossible','P(A) = 0.5\nP(B) = 0.4\nP(A and B) = 0.45\nwant 1: P(A or B) -> 0.45','impossible:formal');
+M('kinds on one line','let PA: prob, PB: prob\nPA = 0.5\nPB = 1 - PA\nwant 1: PB -> 0.5','valid:ok');
+M('units','d = 150 km; v = 60 km/h; want 1: d/v -> 2.5','valid:ok');
+M('names with spaces','let x: length\nsquare side = 24\n0 < x < 12\nwant 1: ARGMAX(x*(24-2*x)^2, x, 0, 12) -> 4','valid:ok');
+M('own letters beside','let a: length\nlet x: length\nlet V: volume\nV = x*(a - 2*x)^2\n0 < x < a/2\na = 24\nwant 1: ARGMAX(x*(24 - 2*x)^2, x, 0, 12) -> 4','valid:ok');
+M('letter e','let e: length\ne * 2 = 3 * 4\nchord(3 + 4, 5)\nwant 1: e -> 6','valid:ok');
+M('cos = 2','let t: real\n9^2 = 3^2 + 4^2 + 2*3*4*cos(t)\nwant 1: t -> none','valid:ok');
+M('cos = 2 claimed','let t: real\n9^2 = 3^2 + 4^2 + 2*3*4*cos(t)\nwant 1: t -> 48','none:none');
+M('abs','let x: free; abs(2*x - 3) + 5 = 2; want 1: x -> none','valid:ok');
+M('change','let a, d: count\na = 243\na + d = 222\nwant 1: a + 4*d -> 159','valid:ok');
+M('people','let a, d: count\na = 5\na + d = 2\nwant 1: d -> -3','impossible:formal');
+{ const U = (name, p, t, exp) => { n++; const g = unused(p, t).join(); if (g !== exp) miss.push(`${name}: ${g}, expected ${exp}`); };
+  U('mm', 'مستطيل مساحته ٤٨ سم² ومحيطه ٢٨ سم. أوجد بعديه بالمليمتر.', 'l*w = 4800\n2*(l+w) = 280', ''); U('spaces', 'μ = 25 000، x̅ = 27 000 و S = 5 000.', 'mu = 25000\nx = 27000\nS = 5000', ''); U('percent', 'أضف 1% ثم 3.5%', 'a = 1.01*b*0.035', '');
+  U('left out', 'مساحته ٤٨ سم² وكتلته ٩ جم', 'A = 48', '9'); U('one unit', 'طوله ٤٨ سم وعرضه ٥ سم', 'a = 480\nb = 5', '48');
+  n++; if (audit([{ t: '', m: 'ط² − ١٤ط + ٤٨ = ٠' }, { t: '', m: 'ط = ٨ أو ط = ٦' }]).bad.length) miss.push('ط unknown'); n++; if (audit([{ t: '', m: '٩ط = ٣٠' }]).bad.length !== 1) miss.push('ط = π'); }
 J('ref circle',{s:'length',r:'length',E:'length'},['s=8','2*r=8*sqrt(3)/3','3*4=2*E','chord(7,r)'],[['E','6']],'impossible:formal');
 J('sum',{a:'real',b:'real'},['a+b=10','a-b=2'],[['a*b','24']],'valid:ok');
 J('sum wrong',{a:'real',b:'real'},['a+b=10','a-b=2'],[['a*b','25']],'wrong:wrong');

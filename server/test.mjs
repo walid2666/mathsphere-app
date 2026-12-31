@@ -120,6 +120,13 @@ await t('the problem comes back as it was read, whatever the solver writes; its 
   assert.deepEqual(['ب) ٩٢٤', '(د) −٩٢٤م^١٢', 'الاختيار د: ٣', 'الإجابة الصحيحة هي (أ) ٥', 'الاختيار ب', '٩٢٤', 'الإجابة ٩٢٤'].map(a => c(a)), ['ب) ٩٢٤', 'د) −٩٢٤م^١٢', 'د) ٣', 'أ) ٥', 'الاختيار ب', '٩٢٤', 'الإجابة ٩٢٤']);
   assert.deepEqual(['Choice (b): 2', 'Option C: 3', 'The answer is 7', 'Answer: a = 4'].map(a => c(a, E)), ['b) 2', 'c) 3', 'The answer is 7', 'Answer: a = 4']); assert.equal(c('(أ) ٥', 'أوجد\nأ) س\nب) ص'), '(أ) ٥');
 });
+await t('parts that the steps count and the sheet names are the same parts, shown once and under the name of the sheet', async () => {
+  const W = [['المطلوب 1: معدل التغير ثابت', 'm = 50d'], ['المطلوب 2: بالتعويض', 'm = 50 × 30 = 1500']].map(([t, m]) => ({ t, m })), Q = 'يرسل عمر 50 رسالة كل يوم.\na) اكتب معادلة العدد.\nb) كم رسالة في 30 يومًا؟', res = [{ ref: '1.1', n: '', v: 'm = 50d', x: '', y: '', c: '' }, { ref: '2.1', n: '', v: 'm = 1500', x: '', y: '', c: '' }];
+  const p = await go({ q: Q, asks: [{ ref: '1.1', part: 'a', n: 'المعادلة' }, { ref: '2.1', part: 'b', n: 'عدد الرسائل' }], results: res, steps: W, answer: '' });
+  assert.equal(p.items.length, 2); assert.deepEqual(p.items.map(i => i.n), ['المطلوب a', 'المطلوب b']); assert.match(p.steps[1].t, /^المطلوب b:/); assert.equal(p.answer.split('\n').length, 2);
+  const o = await go({ q: 'يرسل عمر 50 رسالة كل يوم. اكتب معادلة العدد، ثم أوجد عدد الرسائل في 30 يومًا.', asks: [{ ref: '1', part: '', n: 'المعادلة' }, { ref: '2', part: '', n: 'عدد الرسائل' }], results: res.map((r, i) => ({ ...r, ref: String(i + 1) })), steps: W, answer: '' });
+  assert.equal(o.items.length, 2); assert.equal(o.answer, '1) المعادلة: m = 50d\n2) عدد الرسائل: m = 1500');
+});
 await t('first school years: the rule is in the prompt of both languages, and such a solution passes unchanged', async () => {
   const S = { q: 'اشترى عمر علبة ألوان ثمنها ٤٥ جنيهًا، وقصة ثمنها ٣٨ جنيهًا، وكان معه ١٠٠ جنيه. فكم جنيهًا تبقى مع عمر؟', asks: [{ ref: '1', part: '', n: 'المبلغ المتبقي' }], results: [{ ref: '1', n: '', v: 'المبلغ المتبقي = ١٧ جنيهًا', x: '', y: '', c: '' }], answer: 'المبلغ المتبقي = ١٧ جنيهًا',
     steps: [['الآحاد: نكتب ٣ ونحمل ١ إلى العشرات', '٥ + ٨ = ١٣'], ['العشرات مع ١ المحمولة', '٤ + ٣ + ١ = ٨'], ['نجمع ثمن الألوان وثمن القصة', 'ثمن المشتريات = ٤٥ + ٣٨ = ٨٣ جنيهًا'], ['نطرح ثمن المشتريات مما كان معه', 'المبلغ المتبقي = ١٠٠ − ٨٣ = ١٧ جنيهًا']].map(([t, m]) => ({ t, m })) };
