@@ -180,7 +180,7 @@
     A.forEach(L => {
       const R = L.R || AR.test(L.name), runs = []; if (L.name) runs.push({ t: L.name + ' ' });
       L.P.forEach(p => { if (p.raw != null) return void runs.push({ t: p.raw }); const q = spell(p.l); if (R && !p.r && q.length) { q[0].t = q[0].t.replace(/^\s*/, h => h + LRM); q[q.length - 1].t = q[q.length - 1].t.replace(/\s*$/, h => LRM + h); } else if (R) q.forEach(z => { z.t = z.t.replace(/[=≈<>≤≥+−×÷/:]/g, h => RLM + h + RLM); }); runs.push(...q); });
-      const x = ctx(); x.font = `${o.b ? 700 : 400} ${px(o.z)}px Arial, ${PF}`; let n = 1, cw = 0; const sp = x.measureText(' ').width, max = w * PPI * (AR.test(L.t) ? .78 : .9); // the viewer's own Arabic font may be wider than the one measured here
+      const x = ctx(); x.font = `${o.b ? 700 : 400} ${px(o.z)}px Arial, ${PF}`; let n = 1, cw = 0; const sp = x.measureText(' ').width, max = w * PPI * (AR.test(L.t) ? .72 : .88); // the viewer's own Arabic font may be wider than the one measured here
       runs.map(q => q.t).join('').split(/\s+/).forEach(v => { const k = x.measureText(v).width; if (cw && cw + sp + k > max) { n++; cw = k; } else cw += (cw ? sp : 0) + k; });
       E.push({ runs, R, o, h: n * o.z / 72 * 1.45, w });
     }); return E;
@@ -235,5 +235,11 @@
       p.addText(name || 'MathSphere', Object.assign({}, base, { rtlMode: false, align: ar ? 'left' : 'right', x: ar ? X0 : X0 + FW - 7, y: 6.98, w: 7, h: .3, fontSize: 11, color: C.mut })); p.addText(num(i + 1) + ' / ' + num(SL.length), Object.assign({}, base, { rtlMode: ind, align: al, x: ar ? X0 + FW - 2 : X0, y: 6.98, w: 2, h: .3, fontSize: 11, color: C.mut })); s.d.forEach(f => f(p)); });
     return P.write({ outputType: 'blob' });
   }
-  window.MWOffice = { docx, pptx, hint: l => pick(l, TXT.hint) };
+  // under the buttons of the export sheet: how to get past "read-only", and the mark of a new thing on the two buttons
+  function note(l, box) {
+    const p = document.createElement('p'); p.className = 'sv-note'; p.textContent = pick(l, TXT.hint);
+    if (window.MWNew) [...box.querySelectorAll('.pbtn-exp')].forEach(b => { const k = /PowerPoint/.test(b.textContent) ? 'solpptx' : /Word|وورد/.test(b.textContent) ? 'solword' : ''; if (!k) return; b.append(' ', MWNew.badge(k)); b.addEventListener('click', () => { MWNew.seen(k); b.querySelectorAll('.mw-new').forEach(n => n.remove()); }); });
+    return p;
+  }
+  window.MWOffice = { docx, pptx, note };
 })();
