@@ -336,6 +336,9 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .adv-solve-t{flex:1.4;background:var(--a-acc);color:#06222f}
 .adv-solve-p{flex:1;background:var(--a-acc2);color:#2a1d05}
 /* human handwriting: clear (Playpen) or Ruqaa; ink pressure & per-letter wobble come from JS */
+@font-face{font-family:HandNum;src:url(fonts/mwnum-ar.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0660-0669,U+066A}
+@font-face{font-family:HandNum;src:url(fonts/mwnum.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+21,U+25,U+28-29,U+2B,U+2F,U+3A,U+3C-3E,U+5B,U+5D,U+7C,U+B0-B1,U+D7,U+F7,U+2212}
+@font-face{font-family:CaveatX;src:url(fonts/caveat-latin-500-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;size-adjust:130%}
 @font-face{font-family:HandAr;src:url(fonts/playpen-sans-arabic-arabic-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-065F,U+066A,U+066C-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
 @font-face{font-family:HandAr;src:url(fonts/playpen-sans-arabic-arabic-600-normal.woff2) format("woff2");font-weight:600 700;font-display:swap;unicode-range:U+0600-065F,U+066A,U+066C-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
 .paper{color:#1f3c94;text-shadow:0 0 .6px rgba(31,60,148,.55),.3px .2px 0 rgba(31,60,148,.18)}
@@ -2353,3 +2356,29 @@ body[data-theme=light] .sv-talk{background:#fff;border-color:#dfe5ee;color:#1b24
 .mw-rates-r .s{margin-top:8px;padding:10px;border-radius:10px;border:1px solid rgba(128,128,128,.35)}
 .mw-rates-r small{display:block;opacity:.75;margin-bottom:4px}
 .mw-rates-r .s[hidden]{display:none}
+/* the state of the result above: computed only, or conditional */
+.sv-it9 .sv-f9r.st9{margin:2px 0 6px;padding-inline-start:10px;border-inline-start:3px solid #b3400e;color:#7a2608}.sv-answer.sv-final .sv-it9 .st9 .sv-f9l,.sv-answer.sv-final .sv-it9 .st9 .sv-m{font-size:inherit;color:#7a2608;line-height:1.6}.sv-answer.sv-final .sv-it9 .st9 .sv-m{font-weight:600}.sv-it9 .sv-f9r.st9.if{border-color:#a8791a}
+/* one font, one size and one weight through a whole solution (problem, steps, formulas, answer); headings and boxes stand out by colour. Fractions, powers and indices keep their own proportions */
+.sv-t,.sv-tt,.sv-m,.sv-m.big,.sv-photo-q .sv-m,.sv-hintc .sv-t,.sv-warn9,.sv-w9r,.sv-w9r b,.sv-w9h,.sv-c9c,.sv-c9t,.sv-c9b,.sv-f9l,.sv-f9n,.sv-it9h,.sv-answer.sv-final .sv-m,.sv-answer.sv-final .sv-m.big,.sv-answer.sv-final .sv-f9 .sv-m,.sv-answer.sv-final .sv-f9 .say .sv-m,.sv-answer.sv-final .sv-it9 .sv-m,.sv-answer.sv-final .sv-label,.sv-answer.sv-final.sv-final9>.sv-label,.sv-photo-q>.sv-label{font-size:17px;font-weight:500;line-height:1.75}
+.sv-answer.sv-final .sv-label,.sv-answer.sv-final.sv-final9>.sv-label,.sv-w9h,.sv-c9t,.sv-c9b,.sv-it9h{font-weight:700}
+.sv-m{padding-inline-start:0}.sv-t+.sv-m,.sv-t~.sv-m{padding-inline-start:28px}
+.sv-m .mx-in.nm,.sv-tt .mx-in.nm,.mx-in.nm{font-weight:inherit}
+.mx-st,.mx-rq,.mx-lb,.mx-nt{font-size:inherit;font-weight:inherit}.mx-st{opacity:1}
+.paper{--fs:24px;--pf:Caveat,cursive;padding:30px 34px 18px 12px;padding-inline:34px 12px}.paper::before{inset-inline-start:22px}
+.paper[dir=rtl]{--fs:20px;--pf:HandNum,MWDec,HandAr,CaveatX,Caveat,cursive}.paper.ruqaa[dir=rtl]{--fs:24px;--pf:MWDec,Ruqaa,HandNum,CaveatX,Caveat,serif}
+body.big-text .paper{--fs:27px}body.big-text .paper[dir=rtl]{--fs:23px}body.big-text .paper.ruqaa[dir=rtl]{--fs:28px}
+.paper .hl.hl.mx,.paper .hl.hl.mx .mx-in{line-height:var(--line)}.paper .hl.hl.ans.mx,.paper .hl.hl.c9{line-height:1.7}.paper .hl.hl.w9{line-height:var(--line)}
+.paper .hl.hl,.paper .hl.hl.m,.paper .hl.hl.t,.paper .hl.hl.ans,.paper .hl.hl.note,.paper .hl.hl .mx-st,.paper .hl.hl .n9,.paper .hl.hl .h9,.paper .hl .qm,.paper .hl.hl.head .qm,.nt-ar .paper .hl.hl,.nt-ar .paper .hl.hl.m,.nt-ar .paper .hl.hl.ans{font-family:var(--pf)!important;font-size:var(--fs)!important;font-weight:400}
+.paper .hl.hl .mx-st,.paper .hl.hl .n9,.paper .hl.hl .h9,.paper .hl .qm{font-size:inherit!important}
+.paper .hl.hl.ans::before,.paper .hl.hl.c9::before,.paper .hl.hl.w9>b{font-size:1em;font-weight:600}
+.paper .hl.hl.head.sec,.paper .hl.hl.head.cs{font-weight:600;color:#8a4b00}
+.paper .hl.m{padding-inline-start:12px}
+/* a value written left to right stands under the title of its box, not at the far side */
+.sv-answer.sv-final>.sv-m{width:fit-content;max-width:100%}
+.mx-in.sol.al>.mx-w.br>.mx-w.br{display:inline}.mx-w.pr2{display:inline-block;max-width:100%}.mx-in.sol>.mx-w.br.ls{text-wrap:balance}.sv-m,.sv-tt,.sv-note,.paper .hl.hl,.mx-row,.mx-one{text-wrap:pretty}.mx-in.sol.li{text-wrap:inherit}.sv-m .mx-u,.sv-tt .mx-u,.hl .mx-u{word-spacing:-.1em}.mx-u.fr.fr.fr,.mx-u.fr.fr.fr>.a{word-spacing:-.13em}
+.egx-final{white-space:pre-line}
+.sv-answer.sv-final .sv-it9 .st9 .sv-m{font-weight:500}
+/* all the results of a box in the same way: the name, and its value under it */
+.sv-answer.sv-final .sv-it9 .sv-f9r{flex-direction:column;align-items:flex-start;gap:0}
+/* the five solution languages: blocks of one size */
+.sv-lsw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.sv-lsw-l{grid-column:1/-1}.sv-lsw-b{width:100%;padding:8px 2px;min-height:40px;white-space:nowrap}
