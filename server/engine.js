@@ -96,9 +96,9 @@ export function plain(t) {
 }
 export function audit(steps) {
   left = Infinity;
-  const bad = [], all = (steps || []).map(x => String(x && x.m || '')).join('\n'), letters = new Set([...all.matchAll(/(?:^|[\s∴∵(+×−-])([A-Za-zم])\s*(?:=|≈|_)/gm)].map(m => m[1])); let n = 0; // a letter that has a value of its own is no unit
+  const bad = [], all = (steps || []).map(x => String(x && x.m || '')).join('\n'), taa = /(?:^|[^\u0621-\u064A])ط²|(?:^|∴|أو|،)\s*ط\s*(?:=\s*(?!٣[٫,]١٤|(?:٢٢|\(٢٢\))\s*\/)|[<>≤≥])/m.test(all), /* ط is an unknown here, not the number π */ letters = new Set([...all.matchAll(/(?:^|[\s∴∵(+×−-])([A-Za-zم])\s*(?:=|≈|_)/gm)].map(m => m[1])); let n = 0; // a letter that has a value of its own is no unit
   (steps || []).forEach((st, i) => String(st && st.m || '').split('\n').forEach(line => {
-    if (/⇒|⟹|→|≡|mod/i.test(line) || (line.match(/[=≈≃]/g) || []).length > 12) return;
+    if (taa && /(?:^|[^\u0621-\u064A])ط(?![\u0621-\u064A])/.test(line) || /⇒|⟹|→|≡|mod/i.test(line) || (line.match(/[=≈≃]/g) || []).length > 12) return;
     const P = line.replace(/^[\s∴∵]+/, '').split(/([=≈≃])/); let prev = null;
     for (let k = 0; k < P.length; k += 2) {
       const cur = plain(P[k]), about = k && P[k - 1] !== '=';
@@ -153,6 +153,20 @@ function roots1(f, lo, hi) {
 const linear = (M, y) => { const n = y.length, A = M.map((r, i) => [...r, y[i]]); for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; if (Math.abs(A[p][c]) < 1e-14) return null; [A[c], A[p]] = [A[p], A[c]]; for (let r = 0; r < n; r++) if (r !== c) { const k = A[r][c] / A[c][c]; for (let j = c; j <= n; j++) A[r][j] -= k * A[c][j]; } } return A.map((r, i) => r[n] / r[i]); };
 // proof that an equation has no root at all: it is a constant or a quadratic (seen at seven places) that never reaches 0
 const never = f => { const q = [-2, 0, 3].map(f), a = (q[2] - q[1]) / 15 - (q[1] - q[0]) / 10, b = (q[1] - q[0]) / 2 + 2 * a, c = q[1]; return [q[0], q[1], q[2]].every(isFinite) && [-31, -7.3, 1.7, 88].every(x => near(f(x), a * x * x + b * x + c, 1e-9)) && (Math.abs(a) < 1e-12 ? Math.abs(b) < 1e-12 && Math.abs(c) > 1e-6 : b * b - 4 * a * c < -1e-3 * Math.max(b * b, Math.abs(4 * a * c))); };
+// the range that an expression can never leave, whatever its unknown letters are: a proof that cos t = 2 or |x| + 5 = 2 has no solution
+export function range(a, E = {}) {
+  const all = [-Infinity, Infinity], fix = ([x, y]) => Number.isNaN(x) || Number.isNaN(y) ? all : [x, y];
+  switch (a[0]) {
+    case 'n': return [a[1], a[1]]; case 'v': return a[1] in E ? [E[a[1]], E[a[1]]] : all; case 'neg': { const [x, y] = range(a[1], E); return [-y, -x]; }
+    case '+': case '-': { const [p, q] = range(a[1], E); let [u, v] = range(a[2], E); if (a[0] === '-') [u, v] = [-v, -u]; return fix([p + u, q + v]); }
+    case '*': { const A = range(a[1], E), B = range(a[2], E), c = A.flatMap(x => B.map(y => x === 0 || y === 0 ? 0 : x * y)); return fix([Math.min(...c), Math.max(...c)]); }
+    case '/': { const A = range(a[1], E), [u, v] = range(a[2], E); if (u <= 0 && v >= 0) return all; const c = A.flatMap(x => [x / u, x / v]); return fix([Math.min(...c), Math.max(...c)]); }
+    case '^': { const n = range(a[2], E), [u, v] = range(a[1], E); if (n[0] !== n[1] || !(n[0] > 0) || n[0] % 2) return all; const c = [Math.abs(u) ** n[0], Math.abs(v) ** n[0]]; return [u <= 0 && v >= 0 ? 0 : Math.min(...c), Math.max(...c)]; }
+    case 'f': { if (/^(sin|cos)$/.test(a[1])) return [-1, 1]; if (a[1] === 'sqrt') return [0, Infinity]; if (a[1] === 'exp') return [0, Infinity]; if (a[1] === 'abs') { const [u, v] = range(a[2][0], E); return [u <= 0 && v >= 0 ? 0 : Math.min(Math.abs(u), Math.abs(v)), Math.max(Math.abs(u), Math.abs(v))]; } return all; }
+  }
+  return all;
+}
+const apart = (q, E) => { const [a, b] = range(q.a, E), [c, d] = range(q.b, E), t = 1e-6 * Math.max(1, ...[a, b, c, d].filter(isFinite).map(Math.abs)); return a > d + t || c > b + t; };
 // several equations at once: damped least squares from many starts, always the same ones
 function rootsN(eqs, U, E, seed, most) {
   const R = rand(seed), res = x => { const e = { ...E }; U.forEach((u, i) => { e[u] = x[i]; }); return eqs.map(q => { const a = val(q.a, e), b = val(q.b, e); return (a - b) / Math.max(1, q.size || 1); }); }, norm = r => r.reduce((s, v) => s + v * v, 0), out = [];
@@ -180,7 +194,7 @@ function fill(eq, lim, names, seed, whole = []) {
       let lo = -Infinity, hi = Infinity; // the limits of this letter that are plain numbers
       for (const l of lim) if (l.why.k === 'rel') for (const [x, y, o] of [[l.a, l.b, l.op], [l.b, l.a, { '<': '>', '>': '<', '<=': '>=', '>=': '<=' }[l.op]]]) if (x[0] === 'v' && x[1] === hit.u && y[0] !== 'v' && !vars(y).size) { const v = val(y, {}); if (/</.test(o)) hi = Math.min(hi, v); if (/>/.test(o)) lo = Math.max(lo, v); }
       const { a: qa, b: qb } = hit.q, own = [[qa, qb], [qb, qa]].find(([x, y]) => x[0] === 'v' && x[1] === hit.u && !vars(y).has(hit.u)), given = own && val(own[1], E); // the letter stands alone on one side
-      const gap = x => { const e = { ...E, [hit.u]: x }; return val(hit.q.a, e) - val(hit.q.b, e); }, no = !own && never(gap), r = no ? [] : own ? (isFinite(given) ? [given] : []) : roots1(gap, lo, hi);
+      const gap = x => { const e = { ...E, [hit.u]: x }; return val(hit.q.a, e) - val(hit.q.b, e); }, no = !own && (never(gap) || apart(hit.q, E)), r = no ? [] : own ? (isFinite(given) ? [given] : []) : roots1(gap, lo, hi);
       if (!r.length || r.length > 24) { if (!no) open = true; dead.push({ E, q: hit.q, none: 1, no }); continue; }
       for (const x of r.reverse()) work.push({ E: { ...E, [hit.u]: x }, eq: left.filter(q => q !== hit.q) }); continue;
     }
@@ -199,18 +213,23 @@ function fill(eq, lim, names, seed, whole = []) {
 }
 const truth = (src, E) => String(src).split('|').some(p => p.split('&').every(q => { const a = parse(q); return a[0] === 'rel' && a[1].every((o, i) => holds(val(a[2][i], E), val(a[2][i + 1], E), o)); }));
 export function judge(m, seed = 7, budget = 3e6) {
-  left = budget; const out = { state: 'open', want: [], why: null }, vs = (m.vars || []).slice(0, 20), want = (m.want || []).slice(0, 24);
+  left = budget * .7; const out = { state: 'open', want: [], why: null }, vs = (m.vars || []).slice(0, 20), want = (m.want || []).slice(0, 24);
   try {
     for (const { v } of vs) if (!/^[A-Za-z]\w{0,11}$/.test(v) || v in CONST) throw new Error('name ' + v);
     const { eq, lim } = rules(vs, (m.given || []).slice(0, 40)), frees = vs.filter(x => x.is === 'free').map(x => x.v), used = new Set([...eq, ...lim].flatMap(q => q.vars));
     for (const w of want) { try { w.t = parse(w.e); } catch { w.t = null; } if (w.t) vars(w.t).forEach(v => used.add(v)); }
     for (const v of used) if (!vs.some(x => x.v === v)) throw new Error('unknown ' + v);
     // the data themselves: limits that hold only numbers
-    const S = fill(eq, lim, [...used].filter(v => !frees.includes(v)), seed, vs.filter(x => x.is === 'count').map(x => x.v)), split1 = d => { d.bad = lim.filter(l => l.vars.every(v => v in d.E)).filter(l => { const a = val(l.a, d.E), b = val(l.b, d.E); return isFinite(a) && isFinite(b) && !test(l, d.E, 2e-3) && !test(l, d.E, 1e-7); }); return d; };
+    let S; try { S = fill(eq, lim, [...used].filter(v => !frees.includes(v)), seed, vs.filter(x => x.is === 'count').map(x => x.v)); } catch (e) { if (e.message !== 'budget') throw e; S = { done: [], dead: [], open: true }; } // too long: only what needs no letter can still be compared
+    left = Math.max(left, 0) + budget * .3;
+    // a helper letter that comes out as a negative whole number is a change or a difference: no proof against the data
+    const solo = v => want.some(w => w.t && w.t[0] === 'v' && w.t[1] === v), change = (l, E) => l.why.k === 'count' && l.op !== 'int' && !solo(l.vars[0]) && near(E[l.vars[0]], Math.round(E[l.vars[0]]), 1e-9);
+    const split1 = d => { d.bad = lim.filter(l => l.vars.every(v => v in d.E)).filter(l => { const a = val(l.a, d.E), b = val(l.b, d.E); return isFinite(a) && isFinite(b) && !change(l, d.E) && !test(l, d.E, 2e-3) && !test(l, d.E, 1e-7); }); return d; };
     S.done.forEach(split1); const good = S.done.filter(d => !d.bad.length), odd = S.done.filter(d => d.bad.length);
     const say = d => ({ ...d.bad[0].why, a: +val(d.bad[0].a, d.E).toPrecision(6), b: +val(d.bad[0].b, d.E).toPrecision(6), op: d.bad[0].op });
     const claims = w => /^\s*none\s*$/i.test(w.v) ? [] : String(w.v).split(';').filter(x => x.trim()).map(x => { const a = parse(x); if (vars(a).size) throw new Error('letter'); return val(a, {}); });
     const letters = w => w.t && [...vars(w.t)].some(v => frees.includes(v) || !S.done.length || S.done.some(d => !(v in d.E))) && [...vars(w.t)].every(v => frees.includes(v));
+    const others = w => { const L = []; for (const q of want) if (q !== w && q.t && q.t[0] !== 'rel') try { L.push(...claims(q)); } catch { /* a formula */ } return L; };
     for (const w of want) {
       const o = { ref: w.ref, k: 'open' }; out.want.push(o); if (!w.t) continue;
       try {
@@ -227,11 +246,12 @@ export function judge(m, seed = 7, budget = 3e6) {
         // a claimed value fits when it is the value, or its rounding as it is written; "near" = too close to call it wrong, too far to call it right
         const C = claims(w), dec = String(w.v).split(';').map(x => /^\s*-?\d*\.(\d+)\s*$/.exec(x)).map(m => m ? .51 * 10 ** -m[1].length : 0), at = L => { const u = []; for (const d of L) { const x = val(w.t, d.E); if (isFinite(x) && u.every(y => !near(x, y, 1e-5))) u.push(x); } return u.sort((a, b) => a - b); };
         const gap = (c, x) => { const d = Math.abs(c - x), m = Math.max(Math.abs(c), Math.abs(x)); return d <= Math.max(1e-9, 1e-4 * m, dec[C.indexOf(c)]) ? 2 : d <= Math.max(1e-2 * m, Number.isInteger(c) && Math.abs(x - Math.round(x)) > 1e-6 ? .51 : 0) ? 1 : 0; }, fits = (c, L) => L.some(x => gap(c, x)), exact = (c, L) => L.some(x => gap(c, x) === 2);
-        const G = at(good), O = at(odd), short = L => L.slice(0, 6).map(x => +x.toPrecision(7)); if (S.done.some(d => vars(w.t).size && [...vars(w.t)].some(v => !(v in d.E)))) { o.k = 'lack'; continue; }
-        if (S.done.some(d => d.loose)) { if (G.length > 1) { o.k = 'lack'; o.two = short(G); } else if (G.length === 1 && good.length > 2 && C.length === 1 && exact(C[0], G)) o.k = 'ok'; continue; } // too few equations, but this value may still be fixed
+        const alone = !vars(w.t).size, G = alone && (!S.done.length && S.open || S.done.some(d => d.loose)) ? [val(w.t, {})].filter(isFinite) : at(good), O = at(odd), short = L => L.slice(0, 6).map(x => +x.toPrecision(7)); if (S.done.some(d => vars(w.t).size && [...vars(w.t)].some(v => !(v in d.E)))) { o.k = 'lack'; continue; }
+        if (!alone && S.done.some(d => d.loose)) { if (G.length > 1) { o.k = 'lack'; o.two = short(G); } else if (G.length === 1 && good.length > 2 && C.length === 1 && exact(C[0], G)) o.k = 'ok'; continue; } // too few equations, but this value may still be fixed
         if (!G.length && !O.length) { if (S.dead.length && !S.open && !C.length) o.k = 'ok'; else if (S.dead.length && !S.open) o.k = 'none'; continue; }
         if (!C.length) { if (!G.length) o.k = 'ok'; else Object.assign(o, { k: 'wrong', want: short(G) }); continue; }
-        if (C.every(c => fits(c, G))) { const miss = G.filter(x => !C.some(c => fits(c, [x]))); Object.assign(o, miss.length ? { k: 'more', want: short(G) } : { k: C.every(c => exact(c, G)) ? 'ok' : 'open' }); }
+        if (C.every(c => fits(c, G))) { const Q = others(w), miss = G.filter(x => !C.some(c => fits(c, [x])) && !Q.some(c => fits(c, [x]))); Object.assign(o, miss.length ? { k: 'more', want: short(G) } : { k: C.every(c => exact(c, G)) ? 'ok' : 'open' }); }
+        else if (G.length && w.t[0] === 'v' && G.every(x => C.some(c => exact(c, [x]))) && C.every(c => good.some(d => vs.some(q => q.v in d.E && near(d.E[q.v], c, 1e-6))))) o.k = 'ok'; // "the two numbers": every unknown in one list
         else if (!G.length && C.every(c => fits(c, O))) Object.assign(o, { k: 'formal', why: say(odd[0]) }); else if (G.length && C.every(c => fits(c, G) || fits(c, O))) Object.assign(o, { k: 'extra', want: short(G), why: say(odd[0]) });
         else Object.assign(o, G.length ? { k: 'wrong', want: short(G) } : { k: 'formal', why: say(odd[0]) });
       } catch (e) { if (e && e.message === 'budget') throw e; o.k = 'open'; }
@@ -248,16 +268,37 @@ export function judge(m, seed = 7, budget = 3e6) {
 
 /* ---------- the model as the solver writes it: one statement on a line ----------
    let a, b: length  |  a + b = 10  |  want 1: a*b -> 24  |  plot: x^2 - 1, -3, 3 */
+const KIND = 'length|area|volume|mass|time|speed|force|money|count|prob|angle|real|free', SAY = /^(?:let|want|plot)\b/i;
+const pieces = row => { // several statements on one line; "8; 6" after an arrow stays one value
+  const o = []; for (const p of row.split(/;|\.(?=\s|$)/).map(x => x.trim())) { if (!p) continue; const b = o[o.length - 1]; if (b && />\s*\S/.test(b) && /->/.test(b) && !SAY.test(p) && !/[=<>:]/.test(p)) o[o.length - 1] = b + '; ' + p; else o.push(p); } return o;
+};
+const bare1 = s => { s = s.trim(); while (/^\([^]*\)$/.test(s)) { let d = 0, i = 0; for (; i < s.length; i++) { if (s[i] === '(') d++; if (s[i] === ')' && !--d) break; } if (i < s.length - 1) break; s = s.slice(1, -1).trim(); } return s; };
 export function model(text) {
-  const m = { vars: [], given: [], want: [], plot: null }; let n = 0;
-  for (const row of String(text || '').replace(/[−–]/g, '-').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/≠/g, '!=').replace(/×|·/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi').split('\n').slice(0, 90)) {
-    const l = row.trim(); let k; if (!l) continue; n++;
-    if ((k = /^let\s+([\w\s,]+?)\s*:\s*([a-z]+)$/i.exec(l))) for (const v of k[1].split(/[\s,]+/).filter(Boolean)) m.vars.push({ v, is: k[2].toLowerCase() });
-    else if ((k = /^want\s+([^:]{1,20}?)\s*:\s*([^]+?)\s*->\s*([^]+)$/i.exec(l))) m.want.push({ ref: k[1], e: k[2], v: k[3] });
-    else if ((k = /^plot\s*:\s*([^]+)$/i.exec(l))) { const a = split(k[1]); try { const f = parse(a[0]), lo = val(parse(a[1]), {}), hi = val(parse(a[2]), {}), V = [...vars(f)]; if (V.length < 2 && (!V.length || V[0] === 'x') && lo < hi && hi - lo < 1e4) m.plot = { e: a[0], lo, hi }; } catch { /* no graph then */ } }
-    else m.given.push(l);
-  }
-  return n ? m : null;
+  const m = { vars: [], given: [], want: [], plot: null, skip: 0, auto: 0, text: '' }, kept = []; let n = 0, T = String(text || '').slice(0, 9000).replace(/[−–]/g, '-').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/≠/g, '!=').replace(/×|·/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi');
+  if (/^\s*let\b[^:]*\be\b[^:]*:/m.test(T)) T = T.replace(/\be\b/g, 'e_'); // "e" is a length here, not 2.718
+  T = T.replace(/(\d)\s*(?:km\/h|m\/s|cm|mm|km|kg|min)\b(?!\s*[(\^])/g, '$1');
+  // the probability of an event is a name; the laws that hold for every two events come with it
+  const P = new Map(), name = t => t.replace(/\s+/g, '').replace(/'/g, '_c'); if (/\bP\(\s*[A-Za-z]'?\s*\)\s*=\s*[\d.]/.test(T)) T = T.replace(/\bP\(\s*([A-Za-z]'?)\s*(?:(and|or|∩|∪)\s*([A-Za-z]'?)\s*)?\)/g, (_, a, op, b) => { const k = op ? (/or|∪/.test(op) ? 'or' : 'and') : '', v = 'P' + name(a) + (k ? k + name(b) : ''); P.set(v, { a, b, k }); return v; });
+  const read = l => { let k;
+    if (/^let\b/i.test(l) || new RegExp('^[A-Za-z]\\w*(?:\\s*,\\s*[A-Za-z]\\w*)*\\s*:\\s*(?:' + KIND + ')$', 'i').test(l)) { let any = 0; for (k of l.replace(/^let\s+/i, '').matchAll(new RegExp('([\\w\\s,]+?)\\s*:\\s*(' + KIND + ')\\b', 'gi'))) for (const v of k[1].split(/[\s,]+/).filter(v => v && v !== 'let')) { m.vars.push({ v, is: k[2].toLowerCase() }); any = 1; } return any; }
+    if ((k = /^want\s+([^:]{1,20}?)\s*:\s*([^]+?)\s*->\s*([^]+)$/i.exec(l) || /^([\w.]{1,8})\s*:\s*([^]+?)\s*->\s*([^]+)$/.exec(l))) {
+      for (const q of (k[2] + ' -> ' + k[3]).split(/&(?=[^&]*->)/)) {
+        const [e, v] = q.split('->').map(x => x.trim()); if (!v) return 0; const E = split(bare1(e)), V = v.split(';').map(x => split(bare1(x)));
+        if (E.length > 1) { const no = /^none$/i.test(v); if (!no && V.some(x => x.length !== E.length)) return 0; E.forEach((e, i) => m.want.push({ ref: k[1], e, v: no ? 'none' : V.map(x => x[i]).join('; ') })); } else m.want.push({ ref: k[1], e, v });
+      } return 1;
+    }
+    if ((k = /^plot\s*:\s*([^]+)$/i.exec(l))) { const a = split(k[1]); try { const f = parse(a[0]), lo = val(parse(a[1]), {}), hi = val(parse(a[2]), {}), V = [...vars(f)]; if (V.length < 2 && (!V.length || V[0] === 'x') && lo < hi && hi - lo < 1e4) m.plot = { e: a[0], lo, hi }; } catch { /* no graph then */ } return 1; }
+    if (/[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(l)) return 0; if (!/^(?:tri|chord|prob|len)\s*\(/.test(l)) try { if (parse(l)[0] !== 'rel') return 0; } catch { return 0; }
+    m.given.push(l); return 1;
+  };
+  for (const l of T.split('\n').flatMap(pieces).slice(0, 90)) { n++; if (read(l)) kept.push(l); else m.skip++; }
+  m.text = kept.join('\n'); if (!n) return null;
+  for (const [v, { a, b, k }] of P) { if (!m.vars.some(x => x.v === v)) m.vars.push({ v, is: 'prob' }); if (k && P.has('P' + name(a)) && P.has('P' + name(b))) { const [x, y, i, u] = ['P' + name(a), 'P' + name(b), 'P' + name(a) + 'and' + name(b), 'P' + name(a) + 'or' + name(b)]; if (k === 'and') m.given.push(`${v} <= ${x}`, `${v} <= ${y}`); else if (P.has(i)) m.given.push(`${u} = ${x} + ${y} - ${i}`); } }
+  // a letter without its kind; and a letter called free although the equations fix its number
+  const of = t => { try { return vars(parse(t)); } catch { return new Set(); } }, inEq = new Set(m.given.filter(g => /[^<>!]=|^=/.test(g)).flatMap(g => [...of(g)])), all = new Set([...m.given.flatMap(g => { const k = /^\s*(?:tri|chord|prob|len)\s*\(([^]*)\)\s*$/.exec(g); return k ? split(k[1]).flatMap(x => [...of(x)]) : [...of(g)]; }), ...m.want.flatMap(w => [...of(w.e)])]);
+  for (const v of all) if (!m.vars.some(x => x.v === v)) { m.vars.push({ v, is: inEq.has(v) ? 'real' : 'free' }); m.auto++; }
+  for (const w of m.want) if (!/[A-Za-z]/.test(w.v.replace(/none|sqrt|cbrt|pi|ln|log|exp|sin|cos|tan|deg/gi, ''))) { let t; try { t = parse(w.e); } catch { continue; } if (t[0] !== 'rel') for (const v of vars(t)) for (const x of m.vars) if (x.v === v && x.is === 'free' && inEq.has(v)) { x.is = 'real'; m.auto++; } }
+  return m;
 }
 // the zeros and turning points of a graph, computed from its own equation, so that no marked point can lie beside the curve
 export function points(p) {
@@ -268,8 +309,9 @@ export function points(p) {
 const LAT = t => String(t || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.');
 // numbers of the problem that the model does not use (without the numbers of parts and the printed choices)
 export function unused(problem, text) {
-  const has = new Set((String(text || '').replace(/^want\s+[^:]*:/gm, '').match(/\d+(?:\.\d+)?/g) || []).map(Number)), P = LAT(problem).replace(/^\s*\(?(?:[أابجدهو]ـ?|[A-Ha-h])\s?[).][^\n]*$/gm, m => /[أابجدهوa-h]ـ?\s?[).][^\n]*[أابجدهوa-h]ـ?\s?[).]/i.test(m) || m.length < 40 ? '' : m).replace(/^\s*\(?\d{1,2}\s?[).\-–](?=\s)/gm, '').replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/(\d),(\d)/g, '$1.$2');
-  return [...new Set((P.match(/\d+(?:\.\d+)?/g) || []).map(Number))].filter(n => !has.has(n));
+  const has = new Set((String(text || '').replace(/^want\s+[^:]*:/gm, '').match(/\d+(?:\.\d+)?/g) || []).map(Number)), P = LAT(problem).replace(/(\d)[ \u00a0\u202f](\d{3})(?!\d|\.\d)/g, '$1$2').replace(/(?:شكل|رقم|figure|fig\.)\s*\(?\s*\d{1,3}\s*\)?/gi, '').replace(/^\s*\(?(?:[أابجدهو]ـ?|[A-Ha-h])\s?[).][^\n]*$/gm, m => /[أابجدهوa-h]ـ?\s?[).][^\n]*[أابجدهوa-h]ـ?\s?[).]/i.test(m) || m.length < 40 ? '' : m).replace(/^\s*\(?\d{1,2}\s?[).\-–](?=\s)/gm, '').replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/(\d),(\d)/g, '$1.$2');
+  const pct = /[%٪]|بالمئة|بالمائة/.test(problem), units = new Set((LAT(problem).match(/(?<![\u0621-\u064A])(?:مم|(?:بال|ال)(?:ملل?يمتر|سنتيمتر|متر|كيلومتر|جرام|دقائق|ساعات|ثواني)|ملل?يمتر|سم|ديسم|كم|متر|م|جم|كجم|جرام|كيلوجرام|طن|ث|ثانية|دقيقة|دقائق|ساعة|ساعات|لتر|مل|سنتيمتر|كيلومتر|شهر|شهور|أشهر|سنة|سنوات)(?![\u0621-\u064A])|(?<![A-Za-z])(?:mm|cm|dm|km|m|g|kg|t|s|min|h|hours?|minutes?|seconds?|L|ml|mL|months?|years?)(?![A-Za-z])/g) || [])), turned = pct || units.size > 1, TURN = [...(pct ? [.01] : []), ...(units.size > 1 ? [10, 100, 1e3, 1e4, 1e6, 60, 3600, 3.6, 12] : [])]; // the same quantity in another unit
+  return [...new Set((P.match(/\d+(?:\.\d+)?/g) || []).map(Number))].filter(n => !has.has(n) && !(turned && [...has].some(h => n && h && TURN.some(k => near(h, n * k, 1e-9) || near(h * k, n, 1e-9)) || pct && (near(h, 1 + n / 100, 1e-9) || near(h, 1 - n / 100, 1e-9)))));
 }
 
 /* ---------- what the problem orders: a number is not the answer to every question ---------- */
@@ -295,5 +337,5 @@ export function owes(problem, x) {
   return out;
 }
 /* ---------- the branch, for the budget and the statistics ---------- */
-const BRANCH = [['calculus', /∫|تكامل|مشتق|اشتق|نهـ?ا|نهاي[ةه]|integra|derivat|dérivé|\blim|d\/dx|dy\/dx|′/i], ['mechanics', /نيوتن|ث كجم|عجل[ةه]|احتكاك|عزم|محصل[ةه]|بكر[ةه]|قوتان|\bnewton|friction|accelerat|velocity|\bN\b|resultant|pulley|tension/i], ['stats', /احتمال|انحراف|وسيط|منوال|تباين|الوسط الحسابي|متوسط|توافيق|تباديل|عين[ةه]|probab|deviation|median|mean\b|average|variance|dice|estad|estat/i], ['geometry', /∠|△|مثلث|دائر|زاوي|مماس|وتر|مستطيل|مربع|مضلع|مخروط|هرم|كر[ةه]|أسطوان|محيط|مساح|حجم|triangle|circle|cercle|círculo|angle|ángulo|chord|polygon|rectangle|square|cone|pyramid|sphere|cylinder|perimeter|area|volume/i], ['trig', /جا |جتا|ظا |ظتا|\bsin|\bcos|\btan/i], ['algebra', /[=<>≤≥].*[xyzسصعن]|[xyzسصع].*[=<>≤≥]|معادل|متباين|مصفوف|equation|inequal|matri|لو|log|متتابع|sequence/i]];
+const BRANCH = [['calculus', /∫|تكامل|مشتق|اشتق|(?<![\u0621-\u064A])نهـ?ـ?ا(?![\u0621-\u064A])|نهاي[ةه]|integra|derivat|dérivé|\blim|d\/dx|dy\/dx|′/i], ['mechanics', /نيوتن|ث كجم|عجل[ةه]|احتكاك|عزم|محصل[ةه]|بكر[ةه]|قوتان|\bnewton|friction|accelerat|velocity|\d\s*N\b|resultant|pulley|tension/i], ['stats', /احتمال|انحراف|وسيط|منوال|تباين|الوسط الحسابي|متوسط|توافيق|تباديل|عين[ةه]|probab|deviation|median|mean\b|average|variance|dice|estad|estat/i], ['geometry', /∠|△|مثلث|دائر|زاوي|مماس|وتر|مستطيل|مربع|مضلع|مخروط|هرم|كر[ةه]|أسطوان|محيط|مساح|حجم|triangle|circle|cercle|círculo|angle|ángulo|chord|polygon|rectangle|square|cone|pyramid|sphere|cylinder|perimeter|area|volume/i], ['trig', /جا |جتا|ظا |ظتا|\bsin|\bcos|\btan/i], ['algebra', /[=<>≤≥].*[xyzسصعن]|[xyzسصع].*[=<>≤≥]|معادل|متباين|مصفوف|equation|inequal|matri|لو|log|متتابع|sequence/i]];
 export const branch = p => (BRANCH.find(([, r]) => r.test(String(p || ''))) || ['numbers'])[0];
