@@ -178,12 +178,12 @@
     if (a.ck && a.ckn && !isEgSys(a.sys)) return T(a.ckn.ar, a.ckn.en, a.ckn.en, a.ckn.en, a.ckn.en);
     const g = Adv.CURR.gradesOf(a.sys)[a.grade]; return g ? T(g.ar, g.en, g.fr, g.es, g.pt) : '';
   } catch (e) { return ''; } };
-  // the year chooser (profile, new-profile form and first-run setup): only the stage names show; tapping one opens its years as raised blocks (Walid 2026-12-31)
+  // the year chooser (profile, new-profile form and first-run setup): the stages are raised blocks, two by two; tapping one shows its years as blocks in their place (Walid 2026-12-31: no drop-down rows)
   const STAGES = { 'رياض الأطفال': ['رياض الأطفال', 'Kindergarten', 'Maternelle', 'Infantil', 'Pré-escolar'], 'المرحلة الابتدائية': ['ابتدائي', 'Primary', 'Primaire', 'Primaria', 'Primário'], 'المرحلة الإعدادية': ['إعدادي', 'Preparatory', 'Préparatoire', 'Preparatoria', 'Preparatório'], 'المرحلة المتوسطة': ['متوسط', 'Intermediate', 'Intermédiaire', 'Intermedia', 'Intermédio'], 'المرحلة الثانوية': ['ثانوي', 'Secondary', 'Secondaire', 'Secundaria', 'Secundário'] };
   const stageName = g => { if (STAGES[g.k]) return T(...STAGES[g.k]); const c = v => String(v || g.k).split(/[:：]/)[0].trim(); return T(g.k, c(g.stage.en), c(g.stage.en), c(g.stage.en), c(g.stage.en)); };
   // inside its stage a year does not repeat the stage's name: «الصف الأول», not «الصف الأول الابتدائي»
   const shortYear = (y, g) => { if (!g.k) return yName(y); const n = yName(y).replace(/^(رياض الأطفال|Kindergarten)\s*[:：]\s*/, ''); return n.replace(/ (الابتدائي|الإعدادي|المتوسط|الثانوي)(?= |$)/, ''); };
-  let yrsOpen = null; // the stage left open, kept when the form is drawn again after a choice
+  let yrsOpen = null, yrsBack = () => false; // the stage that is open now; a choice closes it and its block carries the year's name
   const yearField = (p, sys, repaint) => {
     const yf = el('div', 'mw-field'); { const h = el('span', '', T('السنة الدراسية', 'School year', 'Classe', 'Curso', 'Ano')); if (window.MWNew) h.append(' ', MWNew.badge('yearstages')); yf.appendChild(h); }
     const L = yearList(sys);
@@ -191,19 +191,27 @@
     const cur = yearOf(p, sys, L), wrap = el('div', 'mw-yrs'), at = p.id + '/' + sys, groups = [];
     L.forEach(y => { const k = y.stage ? String(y.stage.ar || y.stage.en).split(/[:：]/)[0].trim() : ''; let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, stage: y.stage, years: [] }); g.years.push(y); });
     const yearBtn = (y, g) => {
-      const b = btn('mw-yb' + (y === cur ? ' on' : ''), '', () => { window.MWNew && MWNew.seen('yearstages'); yrsOpen = { at, k: g.k }; pickYear(p, sys, y); repaint(); });
+      const b = btn('mw-yb' + (y === cur ? ' on' : ''), '', () => { window.MWNew && MWNew.seen('yearstages'); yrsOpen = null; pickYear(p, sys, y); repaint(); });
       const t = el('b', '', shortYear(y, g)); t.dir = 'auto'; b.appendChild(t); b.setAttribute('aria-label', yName(y)); b.setAttribute('aria-pressed', String(y === cur)); if (y === cur) b.appendChild(el('i', 'mw-yb-ok', '✓'));
       return b;
     };
-    const folds = [];
-    groups.forEach(g => {
-      const grid = el('div', 'mw-yrs-g'); g.years.forEach(y => grid.appendChild(yearBtn(y, g)));
-      if (!g.k) { wrap.appendChild(grid); return; }
-      const mine = g.years.includes(cur), h = btn('mw-yrs-s' + (mine ? ' mine' : ''), '', () => { const on = grid.hidden; yrsOpen = on ? { at, k: g.k } : null; folds.forEach(f => f(on && f === fold)); });
-      h.appendChild(el('b', '', stageName(g))); if (mine) { const c = el('small', '', '✓ ' + shortYear(cur, g)); c.dir = 'auto'; h.appendChild(c); } h.appendChild(el('i', 'yr-chev'));
-      const fold = on => { grid.hidden = !on; h.classList.toggle('open', on); h.setAttribute('aria-expanded', String(on)); };
-      folds.push(fold); fold(!!yrsOpen && yrsOpen.at === at && yrsOpen.k === g.k); wrap.append(h, grid);
-    });
+    if (groups.length < 2) { const grid = el('div', 'mw-yrs-g'); L.forEach(y => grid.appendChild(yearBtn(y, groups[0]))); wrap.appendChild(grid); yf.appendChild(wrap); return yf; }
+    const draw = () => {
+      wrap.textContent = ''; const g = yrsOpen && yrsOpen.at === at && groups.find(x => x.k === yrsOpen.k), grid = el('div', 'mw-yrs-g' + (g ? '' : ' st'));
+      if (g) {
+        const top = el('div', 'mw-yrs-top'); top.appendChild(el('b', '', stageName(g)));
+        top.appendChild(btn('mw-yrs-back', T('كل المراحل', 'All stages', 'Tous les cycles', 'Todas las etapas', 'Todas as etapas'), () => { yrsOpen = null; draw(); })); wrap.appendChild(top);
+        g.years.forEach(y => grid.appendChild(yearBtn(y, g)));
+      } else groups.forEach(x => {
+        const mine = x.years.includes(cur), b = btn('mw-yb' + (mine ? ' on' : ''), '', () => { window.MWNew && MWNew.seen('yearstages'); yrsOpen = { at, k: x.k }; draw(); });
+        b.appendChild(el('b', '', stageName(x))); if (mine) { const c = el('small', '', shortYear(cur, x)); c.dir = 'auto'; b.append(c, el('i', 'mw-yb-ok', '✓')); }
+        grid.appendChild(b);
+      });
+      wrap.appendChild(grid);
+    };
+    // the phone's Back button leaves the open stage first (App.navBack)
+    yrsBack = () => { if (!wrap.isConnected || !wrap.offsetParent || !yrsOpen || yrsOpen.at !== at) return false; yrsOpen = null; draw(); return true; };
+    draw();
     yf.appendChild(wrap); return yf;
   };
   const advOf = p => { try { return JSON.parse(localStorage.getItem('mwk.adv.' + p.id)) || {}; } catch (e) { return {}; } };
@@ -815,6 +823,7 @@
   });
   if (window.Adv && Adv.open) { const ao = Adv.open; Adv.open = function (...a) { delete advStash[advGroup(a[0] || this.tab)]; const r = ao.apply(this, a); navPush({ key: 'adv:' + advGroup(this.tab), tab: this.tab }); return r; }; }
   App.navBack = function () {
+    if (yrsBack()) return true; // an open school stage goes back to the four stages first
     if (this.nav.length < 2) return false;
     this.nav.pop(); const p = this.nav[this.nav.length - 1]; this._navBusy = true;
     try {
