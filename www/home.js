@@ -76,6 +76,8 @@
   const stats = p => { try { return Object.assign({ solved: 0, correct: 0, wrong: 0, xp: 0, days: {} }, JSON.parse(localStorage.getItem('mwk.stats.' + p.id)) || {}); } catch (e) { return { solved: 0, correct: 0, wrong: 0, xp: 0, days: {} }; } };
   const level = xp => Math.floor(Math.sqrt(xp / 40)) + 1;
   const streak = s => { const d = s.daily || {}; let n = 0; const x = new Date(); const k = y => y.toISOString().slice(0, 10); if (!(d[k(x)] || {}).done) x.setDate(x.getDate() - 1); for (;;) { if ((d[k(x)] || {}).done) { n++; x.setDate(x.getDate() - 1); } else break; } return n; };
+  // every day with a solved problem or an answered question counts (s.days), not only the days whose daily challenge was finished; the run in a row stays alive until today ends
+  const dayRun = s => { const d = s.days || {}, x = new Date(), k = () => x.toISOString().slice(0, 10), back = () => x.setDate(x.getDate() - 1); let n = 0; if (!d[k()]) back(); while (d[k()]) { n++; back(); } return n; };
   const nameOf = (p, i) => p.name || App.L[(isStudent(p) ? 'student' : 'child') + 'N' + (p.gender === 'girl' ? 'f' : '')].replace('{n}', (i == null ? App.profiles.indexOf(p) : i) + 1);
   const avatar = (p, size) => {
     const i = Math.max(0, App.profiles.indexOf(p)), c = COLORS[(p.color != null ? p.color : i) % COLORS.length];
@@ -93,7 +95,7 @@
     inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const url = URL.createObjectURL(f), im = new Image();
       im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight, s = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
         g.drawImage(im, (w - s) / 2, (h - s) * 0.3, s, s, 0, 0, 256, 256); URL.revokeObjectURL(url);
-        try { localStorage.setItem('mwk.photo.' + p.id, c.toDataURL('image/jpeg', 0.85)); } catch (e) {} done(); };
+        let ok = true; try { localStorage.setItem('mwk.photo.' + p.id, c.toDataURL('image/jpeg', 0.85)); } catch (e) { ok = false; } done(ok); };
       im.onerror = () => URL.revokeObjectURL(url); im.src = url; };
     inp.click(); };
   // correct Arabic counting of years: سنة واحدة، سنتان، 3-10 سنوات، 11+ سنة
@@ -224,9 +226,10 @@
   } catch (e) { return null; } };
   const acYear = () => { const d = new Date(), y = d.getFullYear() - (d.getMonth() < 8 ? 1 : 0); return y + '/' + (y + 1); };
   // country/year chosen here also counts as the advanced mode's school info, so it is not asked again
+  let advKept = true; // false when the phone refused to store the year or the school
   const setAdv = (p, o) => { const a0 = advOf(p), a = Object.assign({}, a0, o); const ch = k => k in o && (o[k] == null ? null : o[k]) !== (a0[k] == null ? null : a0[k]); const fam = ch('sys') && isEgSys(o.sys) && isEgSys(a0.sys);
     if (ch('grade') || (ch('sys') && !fam) || ch('ck') || ch('eg')) { if (!('eg' in o)) delete a.eg; if (!('ck' in o)) delete a.ck; if (!('ckn' in o)) delete a.ckn; delete a.egp; if (typeof advStash === 'object') Object.keys(advStash).forEach(k => delete advStash[k]); if (window.Adv) { Adv.cKey = null; Adv.cOpen = null; Adv.egKey = null; Adv.cExamSel = null; Adv.egExamSel = null; } }
-    Object.keys(a).forEach(k => { if (a[k] === null) delete a[k]; }); /* a new year: the curriculum and exams follow it at once (no old year's track or page kept) */ if (a.sys) a.school = Object.assign({ year: acYear() }, a.school || {}, { type: a.sys, name: p.schoolName || (a.school && a.school.name) || '' }); localStorage.setItem('mwk.adv.' + p.id, JSON.stringify(a)); };
+    Object.keys(a).forEach(k => { if (a[k] === null) delete a[k]; }); /* a new year: the curriculum and exams follow it at once (no old year's track or page kept) */ if (a.sys) a.school = Object.assign({ year: acYear() }, a.school || {}, { type: a.sys, name: p.schoolName || (a.school && a.school.name) || '' }); advKept = false; localStorage.setItem('mwk.adv.' + p.id, JSON.stringify(a)); advKept = true; };
   const phoneCC = () => { let l = ''; try { l = (window.AndroidApp && AndroidApp.locale && AndroidApp.locale()) || ''; } catch (e) {} l = l || (navigator.languages && navigator.languages[0]) || navigator.language || ''; const m = /[-_]([A-Za-z]{2})\b/.exec(l); const r = m ? m[1].toLowerCase() : ''; return { eg: 'eg', sa: 'sa', kw: 'kw', ae: 'ae', qa: 'qa', gb: 'gb', uk: 'gb', us: 'us', fr: 'fr', es: 'es', pt: 'pt' }[r] || ''; };
   // a profile whose curriculum is switched off keeps its year in mwk.hold.<id> and moves to its country's own curriculum (or chooses one);
   // when the curriculum is back, the year returns by itself; a user who has another curriculum by then is asked on the home screen
@@ -342,7 +345,7 @@
     const QA_CTR = { 'الدوحة': [25.286, 51.533], 'الريان': [25.292, 51.424], 'الوكرة': [25.171, 51.603], 'أم صلال': [25.415, 51.404], 'الخور والذخيرة': [25.684, 51.506], 'الشمال': [26.129, 51.201], 'الضعاين': [25.470, 51.470], 'الشيحانية': [25.371, 51.223] };
     // x.ap = [lat, lon, zoom?]: centre of the school's village or town, only where the map starts, never shown as the school's spot
     const mapCtr = () => { if (Array.isArray(p.schoolApx)) return p.schoolApx; const cc = ccOf(p), cy = p.schoolCity || p.city || ''; if (cc === 'sa') return SA_CTR[cy] || [24.71, 46.68]; if (cc === 'kw') { const z = KW_CTR[cy] || KW_CTR[p.region]; if (z) return z; const q = ((window.MWK_SCHOOLS || {}).kw || []).find(x => x && x.lat && (x.city === cy || x.region === cy)); return q ? [q.lat, q.lon] : [29.33, 47.98]; } if (cc === 'ae') { const z = AE_CTR[cy] || AE_CTR[p.region]; if (z) return z; const q = ((window.MWK_SCHOOLS || {}).ae || []).find(x => x && x.lat && (x.city === cy || x.region === cy)); return q ? [q.lat, q.lon] : [24.9, 55.1]; } if (cc === 'qa') { const z = QA_CTR[cy] || QA_CTR[p.region]; if (z) return z; const q = ((window.MWK_SCHOOLS || {}).qa || []).find(x => x && x.lat && (x.city === cy || x.region === cy)); return q ? [q.lat, q.lon] : [25.3, 51.45]; } if (cc === 'eg') { const g = GOV.find(x => x[0] === cy || x[0] === p.region); return g ? [g[1], g[2]] : [30.044, 31.236]; } return null; };
-    const mb = btn('mw-map', '📍 ' + T('اعرض مدرستك على الخريطة', 'See your school on the map', 'Voir ton école sur la carte', 'Ver tu colegio en el mapa', 'Ver a tua escola no mapa'), e => { e.preventDefault(); if (window.MWMap) MWMap.open({ lat: p.schoolLat, lon: p.schoolLon, name: p.schoolName, sub: p.schoolCity || p.city || '', lang: App.lang, center: mapCtr(), cz: Array.isArray(p.schoolApx) ? p.schoolApx[2] || 15 : 0, onSet: (la, lo) => { p.schoolLat = +la.toFixed(6); p.schoolLon = +lo.toFixed(6); saveProfiles(); } }); else { const u = schoolMapUrl(p); if (u) openOut(u); } });
+    const mb = btn('mw-map', '📍 ' + T('اعرض مدرستك على الخريطة', 'See your school on the map', 'Voir ton école sur la carte', 'Ver tu colegio en el mapa', 'Ver a tua escola no mapa'), e => { e.preventDefault(); if (window.MWMap) MWMap.open({ lat: p.schoolLat, lon: p.schoolLon, name: p.schoolName, sub: p.schoolCity || p.city || '', lang: App.lang, center: mapCtr(), cz: Array.isArray(p.schoolApx) ? p.schoolApx[2] || 15 : 0, onSet: (la, lo) => { p.schoolLat = +la.toFixed(6); p.schoolLon = +lo.toFixed(6); saveProfiles(); if (App.screen === 'profile') savedNote(p); } }); else { const u = schoolMapUrl(p); if (u) openOut(u); } });
     mb.appendChild(MWNew.badge('schoolpin')); mb.addEventListener('click', () => MWNew.seen('schoolpin'));
     function mapB() { mb.hidden = !p.schoolName; }
     w.appendChild(mb); mapB();
@@ -910,6 +913,18 @@
   if (window.Adv) { const pt = Adv.paintTop; Adv.paintTop = function () { pt.call(this); this.kidsB.textContent = '⌂ ' + T('الرئيسية', 'Home', 'Accueil', 'Inicio', 'Início'); this.kidsB.hidden = true; /* the bottom tab bar has Home */ }; }
 
   // ---------- 4. profile page
+  // the page has no save button: every choice says «تم الحفظ» (Walid 2026-12-31; opening a stage is no choice), after reading it back from the phone's storage
+  let noteEl = null, noteT = 0;
+  const savedNote = (p, ok) => {
+    if (ok !== false) try { const kept = (JSON.parse(localStorage.getItem('mwk.profiles')) || []).find(x => x.id === p.id); ok = advKept && JSON.stringify(kept) === JSON.stringify(p); } catch (e) { ok = false; }
+    if (!noteEl) { noteEl = el('div', 'mw-saved'); noteEl.setAttribute('role', 'status'); document.body.appendChild(noteEl); }
+    noteEl.textContent = ok ? '✓ ' + T('تم الحفظ', 'Saved', 'Enregistré', 'Guardado', 'Guardado') : '⚠ ' + T('تعذّر الحفظ: ذاكرة الهاتف ممتلئة', 'Not saved: the phone storage is full', 'Non enregistré : mémoire pleine', 'No se guardó: memoria llena', 'Não guardado: memória cheia');
+    noteEl.classList.toggle('bad', !ok); noteEl.classList.remove('on'); void noteEl.offsetWidth; noteEl.classList.add('on');
+    clearTimeout(noteT); noteT = setTimeout(() => noteEl.classList.remove('on'), ok ? 1600 : 4000);
+  };
+  { const PICK = '.mw-cast,.mw-emo,.mw-col,.mw-cct,.mw-yrs-g:not(.st) .mw-yb,.mw-seg button,.mw-sch-list button:not(.mw-sch-x)', later = () => { const p = App.profile; setTimeout(() => p && savedNote(p), 0); };
+    prof.addEventListener('click', e => { const b = e.target.closest && e.target.closest(PICK); if (b && !b.disabled) later(); }, true);
+    prof.addEventListener('change', later, true); }
   App.showProfile = function () {
     const p = this.profile; if (!p) return; const i = App.profiles.indexOf(p), s = stats(p), stu = isStudent(p);
     // a re-render of the same profile keeps the scroll position (Walid: choosing a chip must never jump to the top)
@@ -933,21 +948,26 @@
       body.appendChild(qs);
     }
     // avatar & colour
-    body.appendChild(el('h3', 'mw-h', T('الصورة', 'Avatar', 'Avatar', 'Avatar', 'Avatar')));
-    const phr = el('div', 'mw-photo-row'); const redo = () => this.showProfile();
+    body.appendChild(el('h3', 'mw-h', T('الصورة واللون', 'Picture and colour', 'Image et couleur', 'Imagen y color', 'Imagem e cor')));
+    const phr = el('div', 'mw-photo-row'); const redo = ok => { this.showProfile(); savedNote(p, ok !== false); };
     phr.append(btn('mw-btn mw-ph', '🖼️ ' + T('صورة من المعرض', 'Photo from gallery', 'Photo de la galerie', 'Foto de la galería', 'Foto da galeria'), () => pickPhoto(p, false, redo)), btn('mw-btn mw-ph', '📷 ' + T('التقاط صورة', 'Take a photo', 'Prendre une photo', 'Hacer una foto', 'Tirar uma foto'), () => pickPhoto(p, true, redo)));
     if (photoOf(p)) phr.appendChild(btn('mw-btn ghost mw-ph', '✕ ' + T('إزالة الصورة', 'Remove photo', 'Retirer la photo', 'Quitar la foto', 'Remover a foto'), () => { try { localStorage.removeItem('mwk.photo.' + p.id); } catch (e) {} redo(); }));
-    body.appendChild(phr); body.appendChild(el('small', 'mw-ph-note', T('أو اختر شخصية:', 'Or pick a character:', 'Ou choisis un personnage :', 'O elige un personaje:', 'Ou escolhe uma personagem:')));
-    const av = el('div', 'mw-castrow'); castFor(p).forEach(c => { const k = 'c:' + c[0]; const b = btn('mw-cast' + (p.avatar === k ? ' on' : ''), '', () => { p.avatar = k; try { localStorage.removeItem('mwk.photo.' + p.id); } catch (e) {} saveProfiles(); this.showProfile(); }); const im = el('img'); im.src = 'avatars/' + c[0] + '.svg'; im.alt = T(c[4], c[5], c[5], c[5], c[5]); im.loading = 'lazy'; b.title = im.alt; b.appendChild(im); av.appendChild(b); }); av.appendChild(btn('mw-emo' + (!p.avatar ? ' on' : ''), nameOf(p, i).charAt(0), () => { delete p.avatar; try { localStorage.removeItem('mwk.photo.' + p.id); } catch (e) {} saveProfiles(); this.showProfile(); })); body.appendChild(av);
-    const cr = el('div', 'mw-pickrow'); COLORS.forEach((c, k) => { const b = btn('mw-col' + ((p.color != null ? p.color : i % COLORS.length) === k ? ' on' : ''), '', () => { p.color = k; saveProfiles(); this.showProfile(); }); b.style.background = `linear-gradient(145deg, ${c[0]}, ${c[1]})`; cr.appendChild(b); }); body.appendChild(cr);
+    body.appendChild(phr); const look = el('div', 'mw-look'); look.style.setProperty('--pc', COLORS[(p.color != null ? p.color : i) % COLORS.length][0]); body.appendChild(look); look.appendChild(el('small', 'mw-look-l', T('أو اختر شخصية:', 'Or pick a character:', 'Ou choisis un personnage :', 'O elige un personaje:', 'Ou escolhe uma personagem:')));
+    const av = el('div', 'mw-castrow'); castFor(p).forEach(c => { const k = 'c:' + c[0]; const b = btn('mw-cast' + (p.avatar === k ? ' on' : ''), '', () => { p.avatar = k; try { localStorage.removeItem('mwk.photo.' + p.id); } catch (e) {} saveProfiles(); this.showProfile(); }); const im = el('img'); im.src = 'avatars/' + c[0] + '.svg'; im.alt = T(c[4], c[5], c[5], c[5], c[5]); im.loading = 'lazy'; b.title = im.alt; b.appendChild(im); av.appendChild(b); }); av.appendChild(btn('mw-emo' + (!p.avatar ? ' on' : ''), nameOf(p, i).charAt(0), () => { delete p.avatar; try { localStorage.removeItem('mwk.photo.' + p.id); } catch (e) {} saveProfiles(); this.showProfile(); })); look.appendChild(av);
+    look.appendChild(el('small', 'mw-look-l', T('لون الإطار حول صورتك:', 'Colour of the ring around your picture:', 'Couleur du cercle autour de ton image :', 'Color del aro de tu imagen:', 'Cor do aro à volta da tua imagem:')));
+    const cr = el('div', 'mw-colrow'); COLORS.forEach((c, k) => { const b = btn('mw-col' + ((p.color != null ? p.color : i % COLORS.length) === k ? ' on' : ''), '', () => { p.color = k; saveProfiles(); this.showProfile(); }); b.style.background = `linear-gradient(145deg, ${c[0]}, ${c[1]})`; b.setAttribute('aria-label', T('اللون', 'Colour', 'Couleur', 'Color', 'Cor') + ' ' + (k + 1)); cr.appendChild(b); }); look.appendChild(cr);
     // numbers
-    const kp = el('div', 'mw-kpis'); [[level(s.xp), T('المستوى', 'Level', 'Niveau', 'Nivel', 'Nível')], [s.solved, T('مسألة', 'Solved', 'Résolus', 'Resueltos', 'Resolvidos')], [s.correct, T('صحيحة', 'Correct', 'Justes', 'Correctos', 'Certos')], [streak(s), T('🔥 أيام', '🔥 days', '🔥 jours', '🔥 días', '🔥 dias')]].forEach(([v, l]) => { const k = el('div', 'mw-kpi'); k.append(el('b', '', String(v)), el('small', '', l)); kp.appendChild(k); }); body.appendChild(kp);
+    { const tried = s.correct + s.wrong, days = Object.keys(s.days || {}).filter(d => s.days[d]).length, run = dayRun(s);
+      const kp = el('div', 'mw-kpis'); [[level(s.xp), T('المستوى', 'Level', 'Niveau', 'Nivel', 'Nível')], [s.solved, T('مسألة محلولة', 'Solved', 'Résolus', 'Resueltos', 'Resolvidos')], [tried ? s.correct + '/' + tried : '–', T('إجابة صحيحة', 'Right answers', 'Réponses justes', 'Aciertos', 'Certas')], [days, T('🔥 أيام نشاط', '🔥 Active days', '🔥 Jours actifs', '🔥 Días activos', '🔥 Dias ativos')]].forEach(([v, l]) => { const k = el('div', 'mw-kpi'), n = el('b', '', String(v)); n.dir = 'ltr'; k.append(n, el('small', '', l)); kp.appendChild(k); }); body.appendChild(kp);
+      const arD = n => n === 2 ? 'يومان متتاليان' : n <= 10 ? n + ' أيام متتالية' : n + ' يومًا متتاليًا';
+      const note = [tried ? '' : T('تُحسب الإجابات الصحيحة عندما تجيب بنفسك في التمارين.', 'Right answers count when you answer practice questions yourself.', 'Les réponses justes comptent quand tu réponds toi-même aux exercices.', 'Los aciertos cuentan cuando respondes tú en los ejercicios.', 'As respostas certas contam quando respondes tu nos exercícios.'), run > 1 ? T('نشاطك الآن: ' + arD(run) + '.', run + ' days in a row now.', run + ' jours de suite en ce moment.', run + ' días seguidos ahora.', run + ' dias seguidos agora.') : ''].filter(Boolean).join(' ');
+      if (note) body.appendChild(el('small', 'mw-kpi-note', note)); }
     const schH = el('h3', 'mw-h', '🏫 ' + T('منهج الدولة والمدرسة', 'Country curriculum and school', 'Programme du pays et école', 'Currículo del país y colegio', 'Currículo do país e escola')); schH.id = 'mw-school-sec'; body.appendChild(schH);
     body.appendChild(placeBlock(p, () => this.showProfile()));
     // details form
     body.appendChild(el('h3', 'mw-h', T('البيانات', 'Details', 'Détails', 'Datos', 'Dados')));
     const form = el('div', 'mw-form');
-    const field = (label, key, ph, type) => { const w = el('label', 'mw-field'); w.appendChild(el('span', '', label)); const inp = el('input'); inp.type = type || 'text'; inp.value = p[key] || ''; inp.placeholder = ph || ''; inp.maxLength = 40; inp.onchange = () => { p[key] = inp.value.trim(); saveProfiles(); }; w.appendChild(inp); form.appendChild(w); return inp; };
+    const field = (label, key, ph, type) => { const w = el('label', 'mw-field'); w.appendChild(el('span', '', label)); const inp = el('input'); inp.type = type || 'text'; inp.value = p[key] || ''; inp.placeholder = ph || ''; inp.maxLength = 40; inp.oninput = inp.onchange = () => { p[key] = inp.value.trim(); if (key === 'teacher' && Array.isArray(p.teachers)) { if (p.teachers[0]) p.teachers[0].n = p[key]; else p.teachers.push({ n: p[key], s: '' }); } saveProfiles(); }; w.appendChild(inp); form.appendChild(w); return inp; };
     field(T('الاسم', 'Name', 'Nom', 'Nombre', 'Nome'), 'name', T('اسم المستخدم', 'Name', 'Nom', 'Nombre', 'Nome'));
     const rl = el('div', 'mw-field'); rl.appendChild(el('span', '', T('هذا المستخدم', 'This user is', 'Cet utilisateur est', 'Este usuario es', 'Este utilizador é'))); const rs = el('div', 'mw-seg'); Object.keys(ROLES).forEach(r => rs.appendChild(btn((p.role || 'student') === r ? 'on' : '', ROLES[r][LI()], () => { p.role = r; saveProfiles(); this.showProfile(); }))); rl.appendChild(rs); form.appendChild(rl);
     const ag = el('div', 'mw-field'); ag.appendChild(el('span', '', T('العمر', 'Age', 'Âge', 'Edad', 'Idade'))); ag.appendChild(ageSelect(p.age, a => { p.age = a; App.age = a; saveProfiles(); this.showProfile(); })); form.appendChild(ag);
@@ -956,7 +976,7 @@
     field(T('اسم الأم', "Mother's name", "Nom de la mère", "Nombre de la madre", "Nome da mãe"), 'mother');
     field(T('رقم واتساب ولي الأمر (لإرسال التقرير الأسبوعي)', "Parent's WhatsApp number (for the weekly report)", 'WhatsApp du parent (rapport hebdomadaire)', 'WhatsApp del padre o la madre (informe semanal)', 'WhatsApp do encarregado (relatório semanal)'), 'parentPhone', '+20 10 1234 5678', 'tel');
     field(T('اسم معلّم الرياضيات', 'Maths teacher', 'Professeur de maths', 'Profesor de matemáticas', 'Professor de matemática'), 'teacher');
-    form.appendChild(cityField(p, () => { saveProfiles(); this.showProfile(); }));
+    form.appendChild(cityField(p, () => { saveProfiles(); this.showProfile(); savedNote(p); }));
     body.appendChild(form);
     if (stu) {
       const sc = schoolOf(p);

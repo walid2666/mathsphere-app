@@ -2438,3 +2438,19 @@ body[data-theme=light] .ln-term{color:#8a5a00}body[data-theme=light] .ln-row.on,
 .ls-top .ls-bar.ln-bar{padding:6px 0 2px}.ls-top:has(.ln-bar){margin-bottom:8px}
 .ls-top+.ls-tools{margin:0 0 12px}
 .ls-top{box-shadow:0 -14px 0 var(--mw-bg,#07090d)}
+
+/* profile page: small pictures and their colours in one card, active days, «تم الحفظ» after every choice */
+.mw-look{background:var(--mw-card);border:1px solid var(--mw-line);border-radius:18px;padding:12px;margin-top:10px}
+.mw-look-l{display:block;color:var(--mw-mut);font-size:13px;margin:0 2px 8px}
+.mw-look .mw-castrow{grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:7px;margin:0 0 14px}
+.mw-look .mw-emo{font-size:19px;border-width:2px;border-color:var(--mw-line)}
+.mw-look .mw-cast.on,.mw-look .mw-emo.on{border-color:var(--pc);outline:0;box-shadow:0 0 0 2px var(--pc)}
+.mw-colrow{display:grid;grid-template-columns:repeat(8,1fr);justify-items:center}
+.mw-colrow .mw-col{position:relative;width:26px;height:26px;margin:4px 0}
+.mw-colrow .mw-col::before{content:"";position:absolute;inset:-9px -5px}
+.mw-colrow .mw-col.on{outline:2px solid var(--mw-ink);outline-offset:3px}
+.mw-kpi small{line-height:1.35}
+.mw-kpi-note{display:block;color:var(--mw-mut);font-size:12.5px;line-height:1.6;margin:8px 4px 0}
+.mw-saved{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:99998;background:#12805a;color:#fff;font:700 16px/1.4 system-ui;padding:10px 20px;border-radius:24px;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility .2s;max-width:88vw;text-align:center}
+.mw-saved.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.mw-saved.bad{background:#b3261e}

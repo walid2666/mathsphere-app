@@ -25,7 +25,6 @@
   let keep = null; // a screen change can wipe the bar: put it back until the user answers
   setInterval(() => { if (keep && bar && !bar.isConnected) document.body.appendChild(bar); }, 1500);
   const hide = () => { keep = null; if (bar) { bar.remove(); bar = null; } };
-  window.mwUpdateReady = () => show(t('ready'), [[t('now'), () => { hide(); try { AndroidApp.applyUpdate(); } catch (e) {} }, true], [t('later'), hide]]);
   // Walid 2026-12-16: the update must start by itself as soon as the app opens. Within the first 90 s after opening,
   // a new web update is applied at once and a new APK downloads by itself (Android still asks for one tap on «Install»).
   let T0 = Date.now(); const fresh = () => Date.now() - T0 < 90e3 && !(window.MWWidgetBusy && MWWidgetBusy()); /* not under a photo that came from the widget */ let autoApk = false, askAllow = false, lastAsk = 0;
@@ -34,12 +33,20 @@
   let watchT = 0, tries = 0;
   const run = () => { try { if (window.AndroidApp && AndroidApp.checkUpdate) { AndroidApp.checkUpdate(); if (AndroidApp.updateStatus) watch(); } } catch (e) {} };
   const watch = () => { clearTimeout(watchT); watchT = setTimeout(() => { let s = ''; try { s = String(AndroidApp.updateStatus() || ''); } catch (e) {} if (/^(checking|down)/.test(s)) watch(); else if (/^error/.test(s) && !document.hidden && tries < 3) { tries++; watchT = setTimeout(run, tries * 15e3); } }, 20e3); };
+  // GitHub may answer with the old version for 5 minutes after a publish: one more look 6 minutes after opening or returning, never again and again (battery, data).
+  let again = 0, later = false; const jobs = {};
+  const repeat = () => { clearTimeout(again); again = document.hidden ? 0 : setTimeout(() => { if (document.hidden || later || keep || autoApk || jobs.web || jobs.apk) return; tries = 0; run(); }, 6 * 60e3); };
   const ask = () => { if (Date.now() - lastAsk < 60e3) return; lastAsk = Date.now(); tries = 0; run(); };
-  setTimeout(ask, 2500);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { T0 = Date.now(); autoApk = false; ask(); } });
+  // nobody is interrupted in a lesson, an exam, a solution, a game or while typing: the news waits until a quiet screen is open (or the next start, which uses the new version anyway)
+  const calm = () => { const A = window.App, f = document.activeElement; return !document.hidden && !!A && ['home', 'profiles', 'profile', 'settings'].includes(A.screen) && !document.querySelector('body > [class*="-ov"], .kl-ov, .sim-ov, .tl-ov, .tm-mail, .sv-sheet, .modal:not(.hidden)') && !(f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)); };
+  let poll = 0; const look = () => { if (calm()) Object.keys(jobs).forEach(k => { const f = jobs[k]; delete jobs[k]; f(); }); if (!Object.keys(jobs).length) { clearInterval(poll); poll = 0; } };
+  const when = (k, f) => { jobs[k] = f; look(); if (jobs[k] && !poll) poll = setInterval(look, 3000); };
+  setTimeout(ask, 2500); repeat();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { T0 = Date.now(); autoApk = later = false; ask(); } repeat(); });
   const install = () => { try { AndroidApp.installUpdate(); } catch (e) {} };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && askAllow) { askAllow = false; install(); } }); // back from «allow installs»
-  window.mwUpdateReady = () => { if (fresh() && !document.querySelector('.tl-ov, .kl-ov, .sim-ov, .tm-mail')) { try { AndroidApp.applyUpdate(); return; } catch (e) {} } show(t('ready'), [[t('now'), () => { hide(); try { AndroidApp.applyUpdate(); } catch (e) {} }, true], [t('later'), hide]]); };
-  window.mwApkUpdate = vn => { if (!autoApk) { autoApk = true; show(t('down')); install(); return; } show(t('apk') + (vn ? ' (' + vn + ')' : ''), [[t('inst'), install, true], [t('later'), hide]]); };
+  const apply = () => { hide(); try { AndroidApp.applyUpdate(); } catch (e) {} }, no = () => { later = true; hide(); };
+  window.mwUpdateReady = () => when('web', () => { if (fresh()) apply(); else show(t('ready'), [[t('now'), apply, true], [t('later'), no]]); });
+  window.mwApkUpdate = vn => when('apk', () => { if (!autoApk) { autoApk = true; show(t('down')); install(); return; } show(t('apk') + (vn ? ' (' + vn + ')' : ''), [[t('inst'), install, true], [t('later'), no]]); });
   window.mwApkState = s => { if (s === 'down') show(t('down')); else if (s === 'allow') { askAllow = true; show(t('allow'), [[t('inst'), install, true], [t('later'), hide]]); } else if (s === 'ready') hide(); else show(t('fail'), [[t('later'), hide]]); };
 })();
