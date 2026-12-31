@@ -34,6 +34,10 @@
   };
 
   A.M.venn = d => {
+    if (d.rule === 'count') { // how many stand in each part: only the first, both, only the second
+      const r = 78, C = rtl() ? [[W / 2 + 46, 106], [W / 2 - 46, 106]] : [[W / 2 - 46, 106], [W / 2 + 46, 106]], V = d.values; let b = C.map((c, i) => `<circle cx="${f2(c[0])}" cy="${c[1]}" r="${r}" fill="${PAL[i]}" fill-opacity=".28" stroke="${INK}" stroke-width="2" data-g="s"/>`).join('');
+      C.forEach((c, i) => { b += must(c[0] + Math.sign(c[0] - W / 2) * 30, 17, digits(d.rows[i][0]), { z: 14 }); }); [[C[0][0] + Math.sign(C[0][0] - W / 2) * 32, V[0]], [W / 2, V[1]], [C[1][0] + Math.sign(C[1][0] - W / 2) * 32, V[2]]].forEach(([x, v]) => { b += `<g data-g="e">${must(x, 106, N(v), { z: 18 })}</g>`; }); return done('venn', W, 196, b, d.say, { n: { s: 2 }, lines: { e: 3 } });
+    }
     const S = d.rows.map(r => ({ n: r[0], e: r.slice(1) })), three = S.length === 3, r = three ? 72 : 78, h = three ? 250 : 196, C = three ? [[W / 2 - 42, 96], [W / 2 + 42, 96], [W / 2, 166]] : [[W / 2 - 46, 106], [W / 2 + 46, 106]]; if (rtl()) [C[0], C[1]] = [C[1], C[0]];
     let b = C.map((c, i) => `<circle cx="${f2(c[0])}" cy="${c[1]}" r="${r}" fill="${PAL[i]}" fill-opacity=".28" stroke="${INK}" stroke-width="2" data-g="s"/>`).join(''), n = 0; S.forEach((s, i) => { const c = C[i], y = three && i === 2 ? c[1] + r + 11 : c[1] - r - 11, x = three && i === 2 ? c[0] : c[0] + Math.sign(c[0] - W / 2) * 30; b += must(x, y, digits(s.n), { z: 14 }); });
     const all = [...new Set([].concat(...S.map(s => s.e)))], cell = {}; all.forEach(e => { const k = S.map(s => s.e.includes(e) ? 1 : 0).join(''); (cell[k] = cell[k] || []).push(e); }); const box = [];

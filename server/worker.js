@@ -500,7 +500,7 @@ async function completed(x, problem, l, copy, tell) {
     doubt = !any() && (clash || !(o && Array.isArray(o.marks) && o.marks.length));
   }
   if (gap) { apart(x, asks, got, K, inCase, doubt, l); doubt = false; }
-  tell.asks = ledger(asks, got, ref => loose || inCase.has(ref), x);
+  tell.asks = ledger(asks, got, ref => (loose || inCase.has(ref)) && !(K.length > 1 && K.every(c => c.k === 'ok')) /* two right cases, both allowed by the data, are a complete answer */, x);
   const left = gap ? [] : open(), one = asks.length === 1 && !asks[0].part && got.get(asks[0].ref).length < 2 && (x.type === 'proof' || !got.get(asks[0].ref).some(r => r.c || r.s)); if (one && !doubt && !cases(x.cases).length) return x; // one thing asked, one result: "answer" says it
   // a part that repeats, word for word, values another entry already shows
   const seen = L => L.map(twin).join('|'); for (const a of [...asks]) if (/^p/.test(a.ref) && got.get(a.ref)?.length && asks.some(b => b !== a && !/^p/.test(b.ref) && seen(got.get(b.ref) || []) === seen(got.get(a.ref)))) asks.splice(asks.indexOf(a), 1);
@@ -725,7 +725,7 @@ function drawOK(d, src, ask) {
     // categories one after the other, each with its values in the order of the series; rows = [[title, axis of the things, axis of the numbers], names of the series]
     case 'bars': { const k = G[1] ? G[1].length : 1; return G.length === 2 && G[0].length === 3 && k >= 1 && k <= 3 && B.length >= 2 && B.length <= 12 && n === B.length * k && (k === 1 || all(G[1], c => c.trim())) && /^(?:|flat|line)$/.test(d.rule || '') && all(V, v => v >= 0 && ok(v)) && Math.max(...V) > 0; }
     // [name of the set, its elements]: every element stands in the problem
-    case 'venn': return G.length >= 2 && G.length <= 3 && all(G, r => r.length >= 2 && r.length <= 13 && r[0].trim() && new Set(r).size === r.length && all(r, c => c.trim() && flat.includes(west(c).trim())));
+    case 'venn': if (d.rule === 'count') return n === 3 && G.length === 2 && all(V, v => int(v) && v >= 0) && has(V[1]) && has(V[0] + V[1]) && has(V[1] + V[2]) && all(G, r => r[0].trim() && flat.includes(west(r[0]).trim())); return G.length >= 2 && G.length <= 3 && all(G, r => r.length >= 2 && r.length <= 13 && r[0].trim() && new Set(r).size === r.length && all(r, c => c.trim() && flat.includes(west(c).trim())));
     case 'solid': return !n && B.length === 1 && /^(?:prism|pyramid)[3-6]$/.test(B[0]);
     case 'dots': return n >= 3 && n <= 30 && all(V, v => v >= 0 && ok(v)) && new Set(V).size <= 14 && (ex || all(V, v => V.filter(x => near(x, v)).length <= nums(src).filter(x => near(x, v)).length));
     case 'box': { if (n !== 5 && n !== 10 || B.length && B.length !== n / 5) return false; for (let i = 0; i < n; i += 5) if (!up(V.slice(i, i + 5)) || V[i] === V[i + 4]) return false; return all(V, v => v >= 0 && ok(v)); }
