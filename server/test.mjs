@@ -163,6 +163,9 @@ await t('second look: a wrong sum goes back to the solver once, the right one co
   repair = d => { assert.match(d.found[0], /= 624, but/); return good; }; let n = solves(), p = await go(bad); assert.equal(solves(), n + 2); assert.match(p.steps[0].m, /٣٩٠٠٠٠٠٠/); assert.ok(!p.ck);
   repair = () => ({}); n = solves(); p = await go(bad); assert.equal(solves(), n + 2); assert.equal(p.ck, 'no'); // asked once, never in a circle
 });
+await t('a greatest value that the relations do not state is no reason to pay for a second look', async () => {
+  const n = solves(); await go({ q: 'من قطعة مربعة طول ضلعها 24 cm تُقص مربعات متساوية من الأركان. أوجد طول ضلع المربع الذي يجعل حجم العلبة أكبر ما يمكن.', asks: [A('1', '', 'طول ضلع المربع')], steps: [{ t: 'قاعدة الحجم', m: 'V = x(24 − 2x)²' }, { t: 'الحجم متزايد ثم متناقص، فله قيمة عظمى مطلقة', m: 'x = 4 cm' }], results: [R('1', 'x = 4 cm')], check: 'let x: length\nlet V: volume\nV = x*(24 - 2*x)^2\n0 < x\nx < 12\nwant 1: x -> 4' }); assert.equal(solves(), n + 1);
+});
 await t('second look: 7 cm chord in a circle of diameter 8√3/3, told as sound, comes out as a computed value with its reason', async () => {
   const S = { q: 'في المثلث المتطابق الأضلاع الذي طول ضلعه 8 cm دائرة داخلية فيها وتر AB = 7 cm. أوجد ED.', asks: [A('1', '', 'طول ED')], steps: [{ t: '', m: '3 × 4 = 2 × ED\nED = 6 cm' }], results: [R('1', 'ED = 6 cm')], check: 'let r, x: length\nr = 8*sqrt(3)/6\nchord(7, r)\n3*4 = 2*x\nwant 1: x -> 6' };
   repair = d => { assert.match(d.found.join(), /cannot exist with these data \(chord/); return {}; }; let p = await go(S); assert.equal(p.st, 'calc'); assert.equal(p.warn.k, 'conflict'); assert.deepEqual(p.items[0].rows.map(r => r.s || ''), ['', 'calc']); assert.match(p.warn.t, /طول الوتر أكبر من قطر الدائرة/); assert.match(p.answer, /قيمة حسابية فقط/);
