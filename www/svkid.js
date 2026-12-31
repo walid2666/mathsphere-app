@@ -113,7 +113,7 @@
   // years above the primary school: such words mean that the page stays as it is, whatever the numbers are
   const ADV = /بيانات|جدول|(?:^|\s)(?:ظا|جا|جتا|لو)(?=\s|\(|$)|[∩∪]|كتل[ةه]|قو[ةه]|عجل[ةه]|%|تباين|معياري|وسيط|وسط|متوسط|المدى|ربيع|تكرار|فتر[ةه]|متتالي|حدود|تكبير|تصغير|تطابق|تشابه|قطاع|مخروط|[أا]سطوان|معين|قطر|زاوي|زوايا|مماس|شغل|نيوتن|جول|طريق[ةه]|دال[ةه]|ميل|نسب[ةه]|تناسب|مقياس|حجم|منحرف|عبار[ةه]|تبسيط|بسّ?ط|\bvarianc|deviation|median|\bmean\b|average|\brange\b|quartile|frequen|interval|scale|sequence|expression|simplif|tangent|radius|diameter|ratio|interest|committee|\bwork\b|power|newton|joule|slope|volume|function|angle|perpendic|parallel|\b(?!(?:LE|EGP|SAR|QAR|SR|QR|AED|KWD|KD|A|I)\b)[A-Z]{1,3}\b/;
   function read(e, lg) {
-    lang = lg || 'ar'; if (!e || e.multi || e.error || e.kind === 'error' || e.graph || e.proof || e.warn || e.cases && e.cases.length) return null;
+    lang = lg || 'ar'; if (!e || e.multi || e.error || e.kind === 'error' || e.graph || e.proof || e.warn || e.cases && e.cases.length || (e.items || []).some(i => (i.rows || []).some(r => /^(calc|if|none|impossible|lack)$/.test(r.s || '')))) return null; // a result that does not hold is never drawn as a story
     const raw = String(e.photo ? e.problem : e.q || e.problem || ''), steps = (e.steps || []).filter(s => s && (s.t || s.m)); if (!raw.trim() || !steps.length) return null; decC = decimals(raw + ' ' + String(e.answer || '') + ' ' + steps.map(s => s.m).join(' '));
     const t0 = sq(norm(raw)), seen = raw + steps.map(s => s.m).join(' ') + String(e.answer || ''); if (HIGH.test(t0)) return null;
     const N = numbers(noOpt(raw)), list = N.list, nt = norm(N.t), story = (N.t.match(/[\u0621-\u064AA-Za-zÀ-ÿ]{2,}/g) || []).length >= 3;
@@ -427,7 +427,7 @@
     try {
       const lg = this.sl(), v = window.MWNt && MWNt.sol ? MWNt.sol(e, lg) || e : e, out = this.out, cur = window.MWCur ? MWCur() : null; lang = lg;
       let M = read(v, lg); if (!M && v !== e) M = read(e, lg); if (!M) return r; const lv = level(M, cur, age()); if (!M.photo && !M.ops.length) return r; if (!lv && !(childlike(M) && (M.ops.length || M.count || M.shape || M.cmp))) return r;
-      const rest = [...out.children].filter(c => !c.classList.contains('sv-photo-q')), pq = out.querySelector('.sv-photo-q');
+      const rest = [...out.children].filter(c => !c.matches('.sv-photo-q,.sv-check.warn')), pq = out.querySelector('.sv-photo-q');
       const back = el('button', 'kd-open', '🧩 ' + L('شرح بالصور للأطفال', 'Explain with pictures for children', 'Explication en images pour enfants', 'Explicación con dibujos para niños', 'Explicação com imagens para crianças')); back.type = 'button'; let box = null;
       const full = on => { rest.forEach(c => c.classList.toggle('kd-hid', !on)); if (box) box.classList.toggle('kd-hid', on); back.classList.toggle('kd-hid', !on); if (on && this.hand) this.fit(out); };
       const show = l => { lang = lg; if (!box) { box = panel(M, l, { cur, full: () => full(true), steps: () => cards(e) }); if (pq && pq.parentNode === out) pq.after(box); else out.prepend(box); } full(false); };
