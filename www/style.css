@@ -2384,3 +2384,18 @@ body.big-text .paper{--fs:27px}body.big-text .paper[dir=rtl]{--fs:23px}body.big-
 .sv-lsw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.sv-lsw-l{grid-column:1/-1}.sv-lsw-b{width:100%;padding:8px 2px;min-height:40px;white-space:nowrap}
 /* results without a value: no solution, impossible data, data missing */
 .sv-it9 .sv-f9r.st9.none,.sv-it9 .sv-f9r.st9.impossible{border-color:#b3261e}.sv-it9 .sv-f9r.st9.lack{border-color:#1d5fa8}
+
+/* web 511: one large open/close arrow on every row that opens (year, branch, term, unit, help).
+   closed = dark circle, gold arrow down; open = full gold circle, dark arrow up */
+body{--chv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd98a' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 9l6.5 6.5L18.5 9'/%3E%3C/svg%3E");--chv-o:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1408' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 9l6.5 6.5L18.5 9'/%3E%3C/svg%3E");--chv-c:#f0c76e;--chv-b:rgba(240,199,110,.14)}
+body[data-theme=light]{--chv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b4700' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 9l6.5 6.5L18.5 9'/%3E%3C/svg%3E");--chv-o:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 9l6.5 6.5L18.5 9'/%3E%3C/svg%3E");--chv-c:#8a5a00;--chv-b:#fff6e0}
+.yr-chev,.eg-branch>summary::after,.eg-term>summary::after,.eg-unit>summary::after,.hp-ov summary::after{content:'';flex:none;box-sizing:border-box;width:36px;height:36px;font-size:0;border-radius:50%;border:2px solid var(--chv-c);background:var(--chv-b) var(--chv) center/22px 22px no-repeat;transition:transform .2s}
+.yr-card.open .yr-chev,.eg-branch[open]>summary::after,.eg-term[open]>summary::after,.eg-unit[open]>summary::after,.hp-ov details[open]>summary::after{background-color:var(--chv-c);background-image:var(--chv-o)}
+/* the search hint starts from the right in Arabic, so its dots end the sentence */
+[dir=rtl] .cs-in{padding:13px 14px 13px 44px}
+[dir=rtl] .cs-in:placeholder-shown{direction:rtl;padding-left:14px}
+/* the count sits under the name: the big arrow keeps its own column and names stay on one line */
+.eg-branch>summary,.eg-term>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;align-items:center}
+.eg-branch>summary>*,.eg-term>summary>*{grid-column:1}
+.eg-branch>summary::after,.eg-term>summary::after{grid-column:2;grid-row:1/span 2}
+.cs-in::-webkit-search-cancel-button{display:none}
