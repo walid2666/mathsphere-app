@@ -28,7 +28,7 @@
   function sound(P) {
     const c = P.chk; if (!c || /NaN|undefined|Infinity|="-\d+(?:\.\d+)?" (?:height|rx|fill)/.test(P.svg)) return false; const G = {};
     P.svg.replace(/<(rect|circle)[^>]*data-g="([^"]+)"[^>]*>/g, (m, t, g) => { const v = a => +((new RegExp(' ' + a + '="([^"]*)"').exec(m) || [])[1]); (G[g] = G[g] || []).push(t === 'rect' ? { w: v('width'), h: v('height'), x: v('x'), y: v('y') } : { w: 2 * v('r'), h: 2 * v('r'), x: v('cx') - v('r'), y: v('cy') - v('r') }); return m; });
-    const all = [].concat(...Object.keys(G).map(g => G[g])); if (all.some(r => r.x < -.6 || r.x + r.w > W + .6 || r.y < -.6 || r.y + r.h > P.h + .6 || !(r.w > 0) || !(r.h > 0))) return false;
+    const all = [].concat(...Object.keys(G).map(g => G[g])); if (all.some(r => r.x < -.6 || r.x + r.w > (P.w || W) + .6 || r.y < -.6 || r.y + r.h > P.h + .6 || !(r.w > 0) || !(r.h > 0))) return false;
     if (c.n && Object.keys(c.n).some(g => (G[g] || []).length !== c.n[g])) return false;
     if (c.n && Object.keys(G).some(g => !(g in c.n) && !(c.len && g in c.len))) return false;
     if (c.eq) { const l = [].concat(...c.eq.map(g => G[g] || [])); if (!l.length || l.some(r => Math.abs(r.w * r.h - l[0].w * l[0].h) > .02 * l[0].w * l[0].h + .5)) return false; }
@@ -192,7 +192,9 @@
   /* ---------- on the solution page: every drawing stands in the card of its own step ---------- */
   const S = window.Solver, el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }, store = new Map();
   const key = e => { const t = K.norm([e.problem || e.q || '', (e.steps || []).map(s => (s.t || '') + (s.m || '')).join(''), e.answer || ''].join('|')).replace(/\s+/g, ''); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) % 4294967296; return t.slice(0, 60) + '#' + t.length + '#' + h.toString(36); };
-  const fig = p => { const f = el('figure', 'ks'), c = el('figcaption', '', p.say); f.dir = c.dir = lang === 'ar' ? 'rtl' : 'ltr'; f.append(c); if (p.svg) { const d = el('div', 'ks-p'); d.innerHTML = p.svg; f.append(d); } else { const d = el('div', 'kd ks-kd'); d.innerHTML = '<div class="kd-pic">' + p.html + '</div>'; f.append(d); } return f; };
+  // a tap opens the drawing over the whole screen, larger, and it can be moved with the finger
+  function zoom(p) { const o = el('div', 'ks-zoom'), i = el('div', 'ks-zi'), b = el('button', '', '✕'); b.type = 'button'; b.setAttribute('aria-label', L('إغلاق', 'Close', 'Fermer', 'Cerrar', 'Fechar')); i.innerHTML = p.svg; const v = i.firstChild, k = Math.max(1.6, Math.min(3, (innerWidth - 24) / p.w * 1.6)); v.setAttribute('width', p.w * k); v.setAttribute('height', p.h * k); const end = () => o.remove(); b.onclick = o.onclick = end; i.onclick = z => z.stopPropagation(); o.append(b, i); document.body.append(o); if (lang === 'ar') i.scrollLeft = i.scrollWidth; }
+  const fig = p => { const f = el('figure', 'ks'), c = el('figcaption', '', p.say); f.dir = c.dir = lang === 'ar' ? 'rtl' : 'ltr'; f.append(c); if (p.svg) { const d = el('div', 'ks-p' + (p.w > W ? ' wide' : '')); d.innerHTML = p.svg; d.onclick = z => { z.stopPropagation(); zoom(p); }; f.append(d); } else { const d = el('div', 'kd ks-kd'); d.innerHTML = '<div class="kd-pic">' + p.html + '</div>'; f.append(d); } return f; };
   // the readers of kidpics.js and the pages of svkid.js: one drawing for a problem whose steps gave none
   function whole(e, o, steps) {
     const M = K.read(e, o.lang) || K.read(e, o.lang, 1), out = {}; if (!M) return out; const B = K.build(M, { l: o.l, g: o.g }, o.cur, o.lang), P = B.pages.filter(p => (p.pics || p.op != null) && p.ways[0].some(z => z.pic && !z.node)), p = P[P.length - 1]; if (!p) return out; lang = o.lang; AR = M.ar;
@@ -204,7 +206,7 @@
   }
   // o: { lang, l, g, cur, any: 1 = asked for by the pupil: also plain calculations without a story }. Gives { step number: drawing }
   function plan(e, o) {
-    const steps = (e.steps || []).filter(s => s && (s.t || s.m)); if (!steps.length || e.error || e.proof) return {}; const M = K.read(e, o.lang); let P = {};
+    const steps = (e.steps || []).filter(s => s && (s.t || s.m)); if (!steps.length || e.error || e.proof) return {}; const M = K.read(e, o.lang); let P = {}; lang = o.lang; AR = /[٠-٩]/.test((e.problem || '') + steps.map(s => s.m).join('')) ? 1 : 0; const row = window.MWKidRow && MWKidRow.read(e); if (row) return row;
     if (M) { P = of(e, { lang: o.lang, M, l: o.l }); if (o.any === 1 && !Object.keys(P).length) P = of(e, { lang: o.lang, M, l: o.l, force: 1 }); }
     if (!Object.keys(P).length) { P = whole(e, o, steps); }
     lang = o.lang; return P;
@@ -218,7 +220,13 @@
   }
   function put(e, box, P) { const { out, after } = places(e, box); const M = [...box.querySelectorAll('.paper .hl.m')].filter(n => !/\bans\b/.test(n.className)), end = after ? M[M.length - 1] : null; Object.keys(P).forEach(i => { const n = out[i] || (P[i].k === 'reader' || +i === out.length - 1 ? end : null); if (!n) { delete P[i]; return; } if (after) n.after(fig(P[i])); else n.append(fig(P[i])); }); }
   // called by svkid.js for every solution it renders
-  const levelOf = e => { const y = K.yearNow(), M = K.read(e, S.sl()); const ok = y && y.l < 3 || M && K.primary(M); return ok ? { l: y && y.l < 3 ? y.l : 2, g: y && y.l < 3 ? y.g : 5 } : null; };
+  // the profile may hold a later year (a parent, an older brother): the problem itself shows that it is a primary one. Whole numbers, decimals, fractions, measures and plain shapes; anything that is taught later stops it
+  const LATE = new RegExp(['[∛∜△√∫∑Σπθαβλ∞∠∩∪⊂∈∉⊥∥≅∼±₀₁₂ⁿ⁻]', '\\b(?:sin|cos|tan|cot|sec|csc|log|ln|lim|det)\\b', '(?:^|[^\\u0621-\\u064A])(?:جا|جتا|ظا|ظتا|لو|نها|[سصعنهر])(?:\\s*[=+\\-*/<>(\\d_])', '(?:^|[^\\u0621-\\u064A])(?:جا|جتا|ظا|ظتا|لو|نها|نق|راديان)(?![\\u0621-\\u064A])', '[\\d)=+\\-*/(]\\s*[سصعن](?![\\u0621-\\u064A])', '(?:^|[^a-z])[a-z]\\s*(?:[=+*<>]|-\\s*[\\da-z])', '[\\d)=+*(]\\s*[xyznt](?![a-z])', '(?:^|[(=*:<>])\\s*-\\s*\\d'].join('|'), 'i'), LATEW = new RegExp([
+    '[²³⁴⁵⁶⁷⁸⁹^]|ثق[ةه]|تكبير|باستخدام التحليل|الفئ[ةه]|تكراري|ربيع[يى]|الربيع ال|متسامت|مشتق|تكامل|تفاضل|لوغاريتم|مصفوف|متتابع|متسلسل|متتالي(?:[ةه]|ات)|احتمال|عشوائي|تباين|معياري|ارتباط|انحدار|توزيع|مئيني|كثير[ةه]? (?:ال)?حدود|حدودي|المقدار|معادل[ةه]|جذر|تشابه|متشابه|تطابق|متطابق|فيثاغور|مماس|محيطي|قطاع|مخروط|هرم|[أا]سطوان|متجه|[إا]حداثي|(?:^|\\s)ال?ميل|قو[ةه]|عجل[ةه]|سرع[ةه]|تسارع|شغل|(?:^|\\s)(?:ال)?طاق[ةه]|قدر[ةه]|نيوتن|جول|كتل[ةه]|احتكاك|عزم|اتزان|زنبرك|تخيلي|برهن|[أا]ثبت|توافيق|تباديل|مضروب|خصم|ضريب|مرابح|مظلل|منحرف|قطر',
+    'stem.and.leaf|quartile|map scale|frequenc|capital of|derivativ|integral|\\blimit|logarithm|matri(?:x|ces)|sequence|series|probabilit|random|varianc|deviation|correlation|regress|polynom|quadratic|\\blinear|\\bfunction|equation|inequalit|\\broots?\\b|expon|similar (?:tri|fig|pol)|congruen|pythag|hypoten|tangent|chord|\\barc\\b|sector|\\bcone|cylinder|pyramid|sphere|vector|coordinate|slope|intercept|velocity|speed|accelerat|\\bforce|energy|newton|joule|\\bmass\\b|friction|moment|torque|complex|\\bprove|proof|permutation|combination|factorial|interest|discount|\\btax\\b|scale factor|proportion'].join('|'), 'i');
+  const flat = x => K.norm(x).replace(/[\u064b-\u0652]/g, '').replace(/((?:سم|كم|مم|دسم|(?:^|\s)م|(?:^|[^a-z])[ckmd]?m|ft|in|وحد[ةه]\S*)\s*)[²³]/g, '$1').replace(/(\d\s*)(?:g|m|l|h|s|t)(?![a-z])/gi, '$1').replace(/[.…]\s*(?:g|m|l)(?=\s)/gi, '. ');
+  const basic = e => { if (e.proof || e.graph || !(e.steps || []).length) return false; const q = flat(String(e.problem || e.q || '')), t = flat([q, (e.steps || []).map(s => (s.t || '') + '\n' + (s.m || '')).join('\n'), e.answer || ''].join('\n')); return /\d/.test(t) && (e.photo || /[\u0621-\u064Aa-z]{3}/i.test(q)) && !LATE.test(t) && !LATEW.test(q) && !(t.match(/\d+/g) || []).some(d => d.length > 8); };
+  const levelOf = e => { const y = K.yearNow(), M = K.read(e, S.sl()); const ok = y && y.l < 3 || M && K.primary(M) || basic(e); return ok ? { l: y && y.l < 3 ? y.l : 2, g: y && y.l < 3 ? y.g : 5 } : null; };
   const opt = (e, lv, any) => ({ lang: S.sl(), l: lv.l, g: lv.g, cur: window.MWCur ? MWCur() : null, any });
   let last = null;
   function onPage(e, box) { if (e.multi || e.cases && e.cases.length || e.warn) return; const lv = levelOf(e), kept = window.MWKidAsk && MWKidAsk.kept(e), P = lv ? plan(e, opt(e, lv)) : {}; if (kept && !Object.keys(P).length) P = kept; lang = S.sl(); store.set(key(e), { P, n: (e.steps || []).length }); if (store.size > 60) store.delete(store.keys().next().value); put(e, box, P); last = { e, P }; }
@@ -238,5 +246,5 @@
     X1.pic = t => { const m = TK.exec(String(t || '')), i = at(m); return i ? { d: i.c.toDataURL('image/png'), w: i.w, h: i.h, ext: 'png', say: i.say } : null; };
     ['openExport', 'share'].forEach(f => { const g = S[f]; if (g) S[f] = async function () { try { await ready(); } catch (x) { } return g.apply(this, arguments); }; });
   }
-  window.MWKidStep = { of, D, sound, shareOf, plan, put, onPage, ready, levelOf, key, store, fig, opt, L: (...a) => L(...a), esc, kit: { T, R, LN, brace, pic, row, wide, N, EQ, f2, INK, RED, YEL, GRN, BLU, ORG, PUR, GRY, PAL, W, X0, FULL, HB, set: (l, ar) => { lang = l; AR = ar; } } };
+  window.MWKidStep = { of, D, sound, shareOf, plan, put, onPage, ready, levelOf, basic, key, store, fig, opt, L: (...a) => L(...a), esc, kit: { T, R, LN, brace, pic, row, wide, N, EQ, f2, INK, RED, YEL, GRN, BLU, ORG, PUR, GRY, PAL, W, X0, FULL, HB, rtl, set: (l, ar) => { lang = l; AR = ar; } } };
 })();

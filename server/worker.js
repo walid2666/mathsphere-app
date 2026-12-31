@@ -594,11 +594,12 @@ async function run(q, env, ctx, bank, who, spent, live) {
     const p = d.item && typeof d.item === 'object' ? d.item : bad(), problem = str(p.problem, MAX_TEXT).trim(), st = steps(p.steps), answer = str(p.answer, MAX_TEXT); if (!problem || !st.length && !answer) bad();
     await take(0, .5, 0, { off: Math.min(99, Math.max(0, +q.off || 0)) });
     const src = [problem, ...st.map(s => s.t + '\n' + s.m), answer].join('\n'), age = d.age === 'kg' ? 'kindergarten (4 to 6 years old: counting things up to 20, no fractions, hardly any words)' : d.age === 'low' ? 'years 1 to 3 of primary school (6 to 9 years old: things to count, bars, number lines, clocks, very few words)' : 'years 4 to 6 of primary school (9 to 12 years old: bars, fractions, areas, tables, charts)';
-    const o = await call({ model: HAIKU, effort: 'medium', system: P.draw(l, age), content: [text(JSON.stringify({ problem, steps: st.map((s, i) => ({ n: i + 1, ...s })), answer }))], schema: SCHEMA.draw }, x => Array.isArray(x.draws) && x.draws.some(w => drawOK(w, src, problem)));
+    const tries = [], lost = e => { if (who.trial && e instanceof Stop && e.code === 'failed') return null; throw e; }; // with the trial code a failure says what was refused
+    const o = await call({ model: HAIKU, effort: 'medium', system: P.draw(l, age), content: [text(JSON.stringify({ problem, steps: st.map((s, i) => ({ n: i + 1, ...s })), answer }))], schema: SCHEMA.draw }, x => tries.push(x) && Array.isArray(x.draws) && x.draws.some(w => drawOK(w, src, problem))).catch(lost); if (!o) return { draws: [], _tries: tries };
     const D = o.draws.filter(w => drawOK(w, src, problem)).slice(0, 3); // then a second pair of eyes for the meaning: does every value stand under its own name?
     const c = await call({ model: HAIKU, effort: 'medium', system: P.drawcheck, content: [text(JSON.stringify({ problem, steps: st, answer, drawings: D.map((w, i) => ({ n: i + 1, ...w })) }))], schema: SCHEMA.drawcheck }, x => Array.isArray(x.checks) && D.every((w, i) => x.checks.some(k => k.n === i + 1 && typeof k.right === 'boolean')));
-    const good = D.filter((w, i) => c.checks.filter(k => k.n === i + 1).every(k => k.right === true)); if (!good.length) throw new Stop(502, 'failed');
-    return { draws: good };
+    const good = D.filter((w, i) => c.checks.filter(k => k.n === i + 1).every(k => k.right === true)); if (!good.length && !who.trial) throw new Stop(502, 'failed');
+    return who.trial ? { draws: good, _tries: tries, _checks: c.checks } : { draws: good };
   }
   if (!Array.isArray(d.items) || !d.items.length || d.items.length > MAX_ITEMS) bad();
 
