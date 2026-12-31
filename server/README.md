@@ -5,6 +5,12 @@ A small Cloudflare Worker between the app and the Claude API. The app sends a jo
 - **Key:** `ANTHROPIC_API_KEY` is a Worker secret typed into Cloudflare. It is never in this repository or in the app.
 - **Closed by default:** with `OPEN = "0"` only callers with the `X-Trial` header equal to the `TRIAL_CODE` secret are served.
 - **Models:** Haiku 5.5 for reading and ordinary problems; Sonnet 5.6 for proofs, geometry, calculus, long word problems and drawings (`isHard`), and once more when Haiku returns nothing usable.
+- **Second calculation (`engine.js`, no AI):** the model also writes the data of the problem as relations (`check`). The engine works out the arithmetic of the steps again, solves the relations itself, and compares. It says "wrong" or "impossible" only when it can prove it. A proved fault goes back to the solver once (`vet`, never a loop, at most `CAP` dollars a problem); what is still not settled goes out with a warning (`ck: "no"`). `VET = "0"` switches the paid second look off; the free check stays.
+- **State of each result:** `ok`, `if` (with a condition), `calc` (a value that cannot exist in the figure), `none` (no solution), `impossible` (data that contradict one another), `lack` (not enough data). It goes with the result to the screen, the copied text, PDF and Word.
+- **Signs with two readings:** the reading step returns `doubts` (`at`, `b`, `why`); the app asks about that one sign only.
+- **What is asked:** `orders`/`owes` recognise prove, explain, compare, draw, all cases…; a proof without a reason or a largest value without its proof goes back once.
+- **Same job twice:** the same phone asking the same thing within an hour gets the saved answer and pays nothing. The key holds the problem, year, country, way of solving and a fingerprint of all rules, so a new version never returns an old answer. Answers are not shared between phones.
+- **Times and cost by kind:** `/v1/usage` → `perf` (30 days): time to the first useful part, whole time, cost, retries, share that needed a second look. Only counts, no text and no device number.
 - **Curriculum:** the app sends `cur: {c, y}` (country, lesson-file key). `sheets/<c>-<y>.txt` on main is fetched and cached for six hours and goes into the solve prompt without its Source line; no sheet means the short built-in lines in `COUNTRY`.
 - **Maths only:** the reading step marks questions that clearly belong to another subject; they are left out before solving and counted in `other`, so the app can say so. Mechanics and statistics count as maths, and so does anything doubtful.
 - **Money:** before each call the most it can cost is set aside; at `DAY_USD` or `MONTH_USD` the service answers `paused`. `DAY_USD` × 31 stays under the monthly API credit, whichever day the billing month starts. `RAISED` ("15@2027-01-31") lifts the day limit up to and including that day; `MONTH_USD` still stops it.
@@ -15,3 +21,6 @@ A small Cloudflare Worker between the app and the Claude API. The app sends a jo
 
 Test (no Claude account, no cost): `node test.mjs` with `wrangler` installed; it runs the Worker locally against a fake Claude.
 `GET /health`; `GET /v1/usage` with `X-Trial` shows this month's spending.  Its `sheet` is the length of the Saudi secondary 3 sheet as the server loads it: 0 means the sheets cannot be reached.
+
+**Before every release:** `node tests/gate.mjs` (needs `WRANGLER`, Playwright and the kit in `/mnt/project-files/solver-tests`) runs the new and the live version side by side and stops at any problem that was right before. `tests/random.mjs <seed> <count>` makes new problems; a seed gives the same ones again.
+**Going back:** `git revert` the release and publish it under the next number (a version that was accepted before needs no new gate run); the Worker goes back with the earlier version in Cloudflare → mathsphere-api → Deployments.

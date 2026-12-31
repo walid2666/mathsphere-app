@@ -1,9 +1,8 @@
 // THE RELEASE GATE. A version of the engine is accepted only when nothing that worked before is worse, not when it merely builds.
 //   WRANGLER=<wrangler's bin> KIT=/mnt/project-files/solver-tests node server/tests/gate.mjs [ref to compare with, default origin/main]
 // It writes $KIT/engine/passed.json with a fingerprint of the engine files; publish.py refuses other engine files than these. About two minutes, no account, no key, no cost.
-import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import { join } from 'node:path'; import { createHash } from 'node:crypto'; import { pathToFileURL } from 'node:url'; import { gzipSync } from 'node:zlib';
+import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import { join } from 'node:path'; import { createHash } from 'node:crypto'; import { pathToFileURL } from 'node:url'; import { gzipSync } from 'node:zlib'; import { GUARD } from './guard.mjs';
 const HERE = import.meta.dirname, REPO = join(HERE, '../..'), KIT = process.env.KIT || '/mnt/project-files/solver-tests', REF = process.argv[2] || 'origin/main', TMP = fs.mkdtempSync(join(os.tmpdir(), 'gate-')), T0 = Date.now();
-export const GUARD = ['server/worker.js', 'server/engine.js', ...['solver', 'arn', 'svfix', 'svalg', 'svtask', 'svask', 'svtext', 'svpart', 'svar', 'svlook', 'svconic', 'svmath', 'svdoubt', 'mathfmt'].map(f => `www/${f}.js`)];
 const print = root => createHash('sha256').update(GUARD.map(f => { const p = join(root, f); return f + ' ' + (fs.existsSync(p) ? createHash('sha256').update(fs.readFileSync(p)).digest('hex') : '-'); }).join('\n')).digest('hex');
 const run = (cmd, a, o = {}) => new Promise(done => { const c = spawn(cmd, a, { env: process.env, ...o }); let s = ''; c.stdout.on('data', d => s += d); c.stderr.on('data', d => s += d); c.on('close', code => done({ code, s })); });
 const lines = [], fail = []; const say = (ok, t) => { lines.push((ok ? 'ok    ' : 'STOP  ') + t); console.log(lines.at(-1)); if (!ok) fail.push(t); };
