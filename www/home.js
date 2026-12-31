@@ -185,15 +185,37 @@
   const stageName = g => { if (STAGES[g.k]) return T(...STAGES[g.k]); const c = v => String(v || g.k).split(/[:：]/)[0].trim(); return T(g.k, c(g.stage.en), c(g.stage.en), c(g.stage.en), c(g.stage.en)); };
   // inside its stage a year does not repeat the stage's name: «الصف الأول», not «الصف الأول الابتدائي»
   const shortYear = (y, g) => { if (!g.k) return yName(y); const n = yName(y).replace(/^(رياض الأطفال|Kindergarten)\s*[:：]\s*/, ''); return n.replace(/ (الابتدائي|الإعدادي|المتوسط|الثانوي)(?= |$)/, ''); };
-  let yrsOpen = null, yrsBack = () => false; // the stage that is open now; a choice closes it and its block carries the year's name
+  let yrsOpen = null, yrsBack = () => false, yrsPlay = () => {}; // the stage that is open now; a choice closes it and its block carries the year's name
+  // the move between the stages and the years (Walid 2026-12-31: beautiful, not a sudden switch): the tapped block grows out of its place into the heading and the years follow one after another; the same backwards.
+  // About a third of a second, once per tap; only transform and opacity move, and the height of the box so that the page below slides instead of jumping. old = { h, lay }: the height and the blocks that were there before.
+  const yearsMove = (wrap, old, k, open) => {
+    if (!old || !wrap.isConnected || !wrap.animate || document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    const lay = old.lay, D = 340, ease = 'cubic-bezier(.25,.8,.3,1)', h1 = wrap.offsetHeight, R = e => e.getBoundingClientRect();
+    const news = [...wrap.querySelectorAll('.mw-yrs-g>.mw-yb')]; wrap.appendChild(lay); wrap.style.overflow = 'hidden';
+    const olds = [...lay.querySelectorAll('.mw-yrs-g>.mw-yb')], head = (open ? wrap : lay).querySelector('.mw-yrs-top'), block = (open ? olds : news).find(b => b.dataset.k === k);
+    const done = () => { lay.remove(); wrap.style.overflow = ''; };
+    if (!head || !block) return done();
+    const bg = head.querySelector('i'), name = head.querySelector('b'), a = R(bg), b = R(block), n = R(name), m = R(block.querySelector('b'));
+    const there = `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width},${b.height / a.height})`, nameThere = `translate(${(m.left + m.right - n.left - n.right) / 2}px,${(m.top + m.bottom - n.top - n.bottom) / 2}px)`;
+    const go = (e, f, o) => e.animate(f, Object.assign({ duration: D, easing: ease, fill: 'both' }, o));
+    const path = t => open ? [{ transform: t }, { transform: 'none' }] : [{ transform: 'none' }, { transform: t }], fade = (e, f) => go(e, f, { easing: 'linear' });
+    go(bg, path(there)); go(name, path(nameThere));
+    go(head.querySelector('button'), open ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], open ? { delay: 160, duration: 180 } : { duration: 100 });
+    if (open) block.style.visibility = 'hidden'; else { fade(block, [{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }]); [bg, name].forEach(e => fade(e, [{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }])); }
+    olds.forEach(e => { if (e !== block) go(e, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.92)' }], { duration: 140 }); });
+    const step = Math.min(30, 150 / news.length);
+    news.forEach((e, i) => { if (e !== block) go(e, open ? [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { delay: open ? 90 + i * step : 100, duration: 210, fill: 'backwards' }); });
+    const w = wrap.animate([{ height: old.h + 'px' }, { height: h1 + 'px' }], { duration: D, easing: ease }); w.onfinish = w.oncancel = done;
+  };
   const yearField = (p, sys, repaint) => {
     const yf = el('div', 'mw-field'); { const h = el('span', '', T('السنة الدراسية', 'School year', 'Classe', 'Curso', 'Ano')); if (window.MWNew) h.append(' ', MWNew.badge('yearstages')); yf.appendChild(h); }
     const L = yearList(sys);
     if (!L) { yf.appendChild(el('small', 'mw-hint', T('جارٍ التحميل…', 'Loading…', 'Chargement…', 'Cargando…', 'A carregar…'))); Adv.loadCIdx(C_OF[sys]).then(I => { if (I && yf.isConnected) repaint(); }); return yf; }
     const cur = yearOf(p, sys, L), wrap = el('div', 'mw-yrs'), at = p.id + '/' + sys, groups = [];
     L.forEach(y => { const k = y.stage ? String(y.stage.ar || y.stage.en).split(/[:：]/)[0].trim() : ''; let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, stage: y.stage, years: [] }); g.years.push(y); });
+    const take = () => { const h = wrap.offsetHeight, top = wrap.getBoundingClientRect().top, f = wrap.querySelector('.mw-yrs-fx'); if (f) f.remove(); (wrap.getAnimations ? wrap.getAnimations() : []).forEach(x => x.cancel()); const lay = el('div', 'mw-yrs mw-yrs-fx'); lay.setAttribute('aria-hidden', 'true'); lay.append(...wrap.childNodes); return { h, lay, top }; };
     const yearBtn = (y, g) => {
-      const b = btn('mw-yb' + (y === cur ? ' on' : ''), '', () => { window.MWNew && MWNew.seen('yearstages'); yrsOpen = null; pickYear(p, sys, y); repaint(); });
+      const b = btn('mw-yb' + (y === cur ? ' on' : ''), '', () => { window.MWNew && MWNew.seen('yearstages'); const old = take(); yrsOpen = null; pickYear(p, sys, y); repaint(); yrsPlay(old, g.k, false); });
       const t = el('b', '', shortYear(y, g)); t.dir = 'auto'; b.appendChild(t); b.setAttribute('aria-label', yName(y)); b.setAttribute('aria-pressed', String(y === cur)); if (y === cur) b.appendChild(el('i', 'mw-yb-ok', '✓'));
       return b;
     };
@@ -201,18 +223,22 @@
     const draw = () => {
       wrap.textContent = ''; const g = yrsOpen && yrsOpen.at === at && groups.find(x => x.k === yrsOpen.k), grid = el('div', 'mw-yrs-g' + (g ? '' : ' st'));
       if (g) {
-        const top = el('div', 'mw-yrs-top'); top.appendChild(el('b', '', stageName(g)));
-        top.appendChild(btn('mw-yrs-back', T('كل المراحل', 'All stages', 'Tous les cycles', 'Todas las etapas', 'Todas as etapas'), () => { yrsOpen = null; draw(); })); wrap.appendChild(top);
+        const top = el('div', 'mw-yrs-top'); top.append(el('i'), el('b', '', stageName(g)));
+        top.appendChild(btn('mw-yrs-back', T('كل المراحل', 'All stages', 'Tous les cycles', 'Todas las etapas', 'Todas as etapas'), () => yrsBack())); wrap.appendChild(top);
         g.years.forEach(y => grid.appendChild(yearBtn(y, g)));
       } else groups.forEach(x => {
-        const mine = x.years.includes(cur), b = btn('mw-yb' + (mine ? ' on' : ''), '', () => { window.MWNew && MWNew.seen('yearstages'); yrsOpen = { at, k: x.k }; draw(); });
+        const mine = x.years.includes(cur), b = btn('mw-yb' + (mine ? ' on' : ''), '', () => { window.MWNew && MWNew.seen('yearstages'); const old = take(); yrsOpen = { at, k: x.k }; draw(); yearsMove(wrap, old, x.k, true); }); b.dataset.k = x.k;
         b.appendChild(el('b', '', stageName(x))); if (mine) { const c = el('small', '', shortYear(cur, x)); c.dir = 'auto'; b.append(c, el('i', 'mw-yb-ok', '✓')); }
         grid.appendChild(b);
       });
       wrap.appendChild(grid);
     };
     // the phone's Back button leaves the open stage first (App.navBack)
-    yrsBack = () => { if (!wrap.isConnected || !wrap.offsetParent || !yrsOpen || yrsOpen.at !== at) return false; yrsOpen = null; draw(); return true; };
+    yrsBack = () => { if (!wrap.isConnected || !wrap.offsetParent || !yrsOpen || yrsOpen.at !== at) return false; const old = take(), k = yrsOpen.k; yrsOpen = null; draw(); yearsMove(wrap, old, k, false); return true; };
+    yrsPlay = (old, k, open) => { // the page was drawn again: the box stays where the finger left it, also when something above it changed its height
+      if (!wrap.isConnected) return; const d = wrap.getBoundingClientRect().top - old.top; let sc = wrap.parentNode; while (sc && sc.nodeType === 1 && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentNode; if (sc && sc.nodeType === 1 && Math.abs(d) > 1) { sc.scrollTop += d; sc._y = sc.scrollTop; }
+      yearsMove(wrap, old, k, open);
+    };
     draw();
     yf.appendChild(wrap); return yf;
   };
@@ -931,7 +957,7 @@
     const ob = prof.querySelector('.mw-body'), keepY = ob && this._profPid === p.id && !prof.classList.contains('hidden') ? ob.scrollTop : 0; this._profPid = p.id;
     prof.innerHTML = ''; prof.className = 'screen mw-screen';
     const head = el('header', 'mw-head'); head.append(btn('mw-ic', App.lang === 'ar' ? '›' : '‹', () => App.navBack() || this.showHome()), el('b', 'mw-title', T('الملف الشخصي', 'Profile', 'Profil', 'Perfil', 'Perfil')), btn('mw-ic mw-gear', '', () => this.showSettings())); head.lastChild.appendChild(icon('gear')); if (window.MWSearch) head.insertBefore(MWSearch.button(), head.lastChild); head.lastChild.setAttribute('aria-label', T('الإعدادات', 'Settings', 'Réglages', 'Ajustes', 'Definições')); prof.appendChild(head);
-    const body = el('main', 'mw-body'); prof.appendChild(body); if (keepY) { const rs = () => { body.scrollTop = keepY; }; requestAnimationFrame(rs); setTimeout(rs, 60); }
+    const body = el('main', 'mw-body'); prof.appendChild(body); if (keepY) { const rs = () => { body.scrollTop = body._y != null ? body._y : keepY; }; requestAnimationFrame(rs); setTimeout(rs, 60); }
     const top = el('div', 'mw-prof-top'); top.appendChild(avatar(p, 'xl')); top.append(el('h2', '', nameOf(p, i)), el('small', '', [roleLabel(p), yrs(p.age)].join(' · '))); body.appendChild(top);
     body.appendChild(btn('mw-btn', '✎ ' + T('تعديل كل البيانات', 'Edit all details', 'Modifier toutes les infos', 'Editar todos los datos', 'Editar todos os dados'), () => this.openForm(p, 'profile')));
     if (stu && window.Adv) { // shortcuts (Walid 2026-12-16: he looked for the new features here)
