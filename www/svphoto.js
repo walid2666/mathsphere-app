@@ -76,5 +76,5 @@
     return go();
   });
   ['showHistory', 'showExamples', 'newPage'].forEach(k => wrap(k, function (go) { hide(); if (k === 'showHistory') prune(); return go(); }));
-  window.MWShot = { get on() { return !!cur; }, hide };
+  window.MWShot = { get on() { return !!cur; }, get src() { return cur && box && !box.hidden ? cur.src : ''; }, hide };
 })();
