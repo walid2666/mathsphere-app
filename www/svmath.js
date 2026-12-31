@@ -427,7 +427,10 @@
   const prime = t => t.replace(/([\u0621-\u064A]ـ?\u0305)(?=[\u0621-\u064A]ـ?\u0305)/g, '$1 ').replace(/([\u0621-\u064A]ـ?)\/\/\//g, '$1‴').replace(/([\u0621-\u064A]ـ?)\/\//g, '$1″').replace(/(^|[\s(\[{=+−×÷∴∵⟹،,-])([دقرهوت]ـ?)\/(?=\s?\(\s*[−-]?(?:[\u0621-\u064A]ـ?|[0-9٠-٩.٫]{1,5})\s*\))/g, '$1$2′'); // د/(س) is the derivative; ٩س/(١٦ص) is a fraction
   // a page just read: the reader sometimes writes 48 for a printed ٤٨, but it also says which digits the page has
   function page(L, dg) {
-    L = (Array.isArray(L) ? L : []).filter(a => a && a.text); const all = L.map(a => a.text).join(' '), on = dg || dg == null && /[٠-٩]/.test(all);
+    L = (Array.isArray(L) ? L : []).filter(a => a && a.text);
+    // the shape that the photo shows (a round cake, a square one), kept for the drawing: the words of the problem often leave it open
+    try { const o = JSON.parse(localStorage.getItem('mwk.shapes')) || {}, kq = t => window.MWKidAsk ? MWKidAsk.shapeKey(t) : ''; L.forEach(a => { const k = kq(a.text); if (!k) return; delete o[k]; if (/^(?:round|rect|square)$/.test(a.shape)) o[k] = a.shape; }); const q = Object.keys(o); while (q.length > 60) delete o[q.shift()]; localStorage.setItem('mwk.shapes', JSON.stringify(o)); } catch (x) { }
+    const all = L.map(a => a.text).join(' '), on = dg || dg == null && /[٠-٩]/.test(all);
     L.forEach(a => { const s = String(a.text); if (/[\u0621-\u064A]/.test(s) && !/[A-Za-z]/.test(nobr(s))) { a.text = prime(s); if (on) { a.text = ad(a.text); a.label = ad(a.label || ''); } else a.text = num(a.text); } });
   }
   // an Arabic sheet is answered in Arabic and an English one in English; the language buttons above the answer still translate it

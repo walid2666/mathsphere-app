@@ -30,6 +30,7 @@
       if (B.some((a, i) => B.some((c, j) => { if (j <= i) return false; const x = Math.min(a.b.x + a.b.width, c.b.x + c.b.width) - Math.max(a.b.x, c.b.x), y = Math.min(a.b.y + a.b.height, c.b.y + c.b.height) - Math.max(a.b.y, c.b.y); return x > 3 * z && y > .55 * Math.min(a.b.height, c.b.height) && x > .35 * Math.min(a.b.width, c.b.width); }))) bad.push('over');
       if ([...svg.querySelectorAll('[data-g][fill]')].some(n => { const c = n.getAttribute('fill'); if (!/^#[0-9a-f]{6}$/i.test(c)) return false; const m = getComputedStyle(n).fill.match(/\d+/g) || []; return [1, 3, 5].some((z, i) => Math.abs(parseInt(c.slice(z, z + 2), 16) - m[i]) > 2); })) bad.push('colour');
     }
+    const wrong = KA.onScreen ? KA.onScreen(e, box) : ''; if (wrong) bad.push('shape'); // the shape, the number of parts, the groups and their names, measured on what is shown
     return { n: P.length, bad };
   }
 
