@@ -127,7 +127,7 @@
     return { x, rtl: R, jc: ar && !R ? 'right' : '' };
   }
   const para = (q, o) => { o = o || {}; return `<w:p><w:pPr>${o.style ? `<w:pStyle w:val="${o.style}"/>` : ''}${o.keep ? '<w:keepNext/>' : ''}${o.line ? `<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="${o.line}"/></w:pBdr>` : ''}<w:bidi w:val="${q.rtl ? 1 : 0}"/><w:spacing w:before="${o.before || 0}" w:after="${o.after == null ? 80 : o.after}" w:line="300" w:lineRule="auto"/>${o.ind ? q.rtl ? `<w:ind w:start="${o.ind}"/>` : `<w:ind w:${q.jc === 'right' ? 'right' : 'left'}="${o.ind}"/>` : ''}${o.center ? '<w:jc w:val="center"/>' : q.jc ? `<w:jc w:val="${q.jc}"/>` : ''}</w:pPr>${q.x}</w:p>`; };
-  const TONE = { ok: ['FFF8E1', 'D9A300', '7A4B00'], none: ['FDECEA', 'D32F2F', '8C1D18'], if: ['FFF8E1', 'D9A300', '7A4B00'], warn: ['FFF0E6', 'E65100', 'A63A00'] };
+  const TONE = { ok: ['FFF8E1', 'D9A300', '7A4B00'], none: ['FDECEA', 'D32F2F', '8C1D18'], if: ['FFF8E1', 'D9A300', '7A4B00'], warn: ['FFF0E6', 'E65100', 'A63A00'], hyp: ['EEF4FC', '3F6FB0', '24528F'] };
   const frame = (inner, T, ar) => `<w:tbl><w:tblPr>${ar ? '<w:bidiVisual/>' : ''}<w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${['top', 'left', 'bottom', 'right'].map(s => `<w:${s} w:val="single" w:sz="12" w:space="0" w:color="${T[1]}"/>`).join('')}</w:tblBorders><w:tblCellMar><w:top w:w="100" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="9800"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/><w:shd w:val="clear" w:color="auto" w:fill="${T[0]}"/></w:tcPr>${inner}</w:tc></w:tr></w:tbl>`;
 
   async function docx(items, lang, name) {

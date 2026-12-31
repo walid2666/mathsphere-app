@@ -1,5 +1,6 @@
 // Runs the Worker locally against a fake Claude: no account, no key, no cost.  WRANGLER=<path to wrangler's bin> node test.mjs
 import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
+import { judge, model } from './engine.js';
 const ELL = JSON.parse(readFileSync(join(import.meta.dirname, 'ellipse.json'), 'utf8')), ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', slow = 1, sheet = null, read = null, repair = () => ({}), fill = () => [], marks = () => [];
 const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { try { return r.end(readFileSync(join(HERE, q.url))); } catch { r.writeHead(404); return r.end(); } } let b = ''; q.setEncoding('utf8').on('data', c => b += c).on('end', () => {
   const m = JSON.parse(b); seen.push({ ...m, key: q.headers['x-api-key'] });
@@ -120,6 +121,37 @@ await t('the problem comes back as it was read, whatever the solver writes; its 
   assert.deepEqual(['ب) ٩٢٤', '(د) −٩٢٤م^١٢', 'الاختيار د: ٣', 'الإجابة الصحيحة هي (أ) ٥', 'الاختيار ب', '٩٢٤', 'الإجابة ٩٢٤'].map(a => c(a)), ['ب) ٩٢٤', 'د) −٩٢٤م^١٢', 'د) ٣', 'أ) ٥', 'الاختيار ب', '٩٢٤', 'الإجابة ٩٢٤']);
   assert.deepEqual(['Choice (b): 2', 'Option C: 3', 'The answer is 7', 'Answer: a = 4'].map(a => c(a, E)), ['b) 2', 'c) 3', 'The answer is 7', 'Answer: a = 4']); assert.equal(c('(أ) ٥', 'أوجد\nأ) س\nب) ص'), '(أ) ٥');
 });
+// the cloth problem (Walid, 2026-12-31): the price of the second day is not given
+const CLOTH = { q: 'اشترى تاجر قماش 3 لفات من القماش طول كل لفة 15 متراً، بسعر 45 جنيهاً للمتر الواحد. باع التاجر (2)/(5) إجمالي القماش في اليوم الأول، ثم باع 12 متراً في اليوم الثاني، وقرر بيع باقي القماش بسعر 60 جنيهاً للمتر الواحد. فإذا كان إجمالي ما حصله التاجر من بيع كل القماش هو 2490 جنيهاً، فبكم جنيه باع المتر الواحد من القماش في اليوم الأول؟',
+  asks: [{ ref: '1', part: '', n: 'سعر بيع المتر في اليوم الأول' }], warn: { k: 'missing', t: 'سعر بيع المتر في اليوم الثاني غير مذكور في المسألة.', a: 'اعتمد الحل على أن سعر المتر في اليوم الثاني هو نفس سعره في اليوم الأول.' },
+  steps: [['طول القماش كله', '3 × 15 = 45 مترًا'], ['طول القماش المبيع في اليوم الأول', '45 × (2)/(5) = 18 مترًا'], ['طول القماش الباقي بعد اليومين', '45 − 18 − 12 = 15 مترًا'], ['ثمن بيع الباقي', '15 × 60 = 900 جنيه'], ['ثمن ما بيع في اليومين الأول والثاني', '2490 − 900 = 1590 جنيهًا'], ['طول ما بيع في اليومين، بفرض أن سعر المتر فيهما واحد', '18 + 12 = 30 مترًا'], ['سعر بيع المتر في اليوم الأول', '1590 ÷ 30 = 53 جنيهًا']].map(([t, m]) => ({ t, m })),
+  results: [{ ref: '1', n: '', v: '53 جنيهًا', x: '', y: '', s: 'if', c: 'سعر المتر في اليوم الثاني مثل اليوم الأول' }], answer: '53 جنيهًا' }, UNDET = 'لا يمكن تحديد إجابة واحدة من المعطيات المتاحة';
+await t('missing data: the first answer says that nothing can be determined and what is missing; the assumed value stands apart, after its assumption', async () => {
+  const want = p => { assert.equal(p.items.length, 1); assert.deepEqual(p.items[0].rows.map(r => [r.n, r.v, r.s]), [['سعر بيع المتر في اليوم الأول', UNDET, 'lack'], ['المعلومة الناقصة', 'سعر بيع المتر في اليوم الثاني', 'lack']]);
+    assert.equal(p.cases.length, 1); const c = p.cases[0]; assert.equal(c.k, 'if'); assert.match(c.res[0].v, /^53/); assert.equal(c.steps.length, 2); assert.equal(p.steps.length, 5); assert.ok(!/53/.test(JSON.stringify(p.steps) + p.base)); assert.match(c.note, /غير مذكور/); assert.equal(p.warn.a, ''); assert.equal(p.st, 'lack');
+    const A = p.answer; assert.ok(A.indexOf(UNDET) >= 0 && A.indexOf(UNDET) < A.indexOf('حل افتراضي مشروط') && A.indexOf('حل افتراضي مشروط') < A.indexOf(c.title) && A.indexOf(c.title) < A.indexOf('53')); };
+  // the solver keeps the two apart by itself
+  const good = { ...CLOTH, warn: { ...CLOTH.warn, a: '' }, steps: CLOTH.steps.slice(0, 5), results: [{ ref: '1', n: '', v: '', x: '', y: '', s: 'lack', c: 'سعر بيع المتر في اليوم الثاني' }], answer: '', cases: [{ title: 'إذا تساوى سعر البيع في اليومين الأول والثاني', k: 'if', steps: CLOTH.steps.slice(5), res: [{ ref: '1', n: 'سعر بيع المتر في اليوم الأول', v: '53 جنيهًا', x: '', y: '' }], say: '', note: '' }] };
+  want(await go(good)); want(await go({ ...good, results: [], warn: { ...good.warn, t: 'سعر بيع المتر في اليوم الثاني' } }));
+  // it mixes them, as on Walid's phone: the server takes them apart
+  const p = await go({ ...CLOTH, warn: { ...CLOTH.warn, t: 'سعر بيع المتر في اليوم الثاني' } }); want(p); assert.equal(p.cases[0].title, 'بفرض أن سعر المتر في اليوم الثاني مثل اليوم الأول');
+  // no mark at all: the small model traces the values; silent, the value still counts as assumed
+  marks = d => [{ ref: '1', s: 'if', c: 'سعر المتر في اليوم الثاني مثل اليوم الأول' }]; const bare = { ...CLOTH, warn: { ...CLOTH.warn, t: 'سعر بيع المتر في اليوم الثاني' }, results: [{ ...CLOTH.results[0], s: 'ok', c: '' }] }; want(await go(bare)); marks = () => []; assert.equal((await go(bare)).items[0].rows[0].v, UNDET);
+  // an older app
+  const o = await go(good, 2); assert.ok(o.answer.startsWith('سعر بيع المتر في اليوم الأول: ' + UNDET)); assert.match(o.steps.map(s => s.t).join('|'), /حل افتراضي مشروط \(إذا تساوى/);
+});
+await t('missing data: the parts that the data fix stay certain; with the datum added the same value is certain', async () => {
+  const S = { q: '1) أوجد محيط مربع طول ضلعه 5 cm.\n2) أوجد مساحة مستطيل طوله 8 cm.', asks: [{ ref: '1', part: '1', n: 'محيط المربع' }, { ref: '2', part: '2', n: 'مساحة المستطيل' }], warn: { k: 'missing', t: 'عرض المستطيل', a: 'فُرض أن العرض 5 cm' }, steps: [{ t: 'المطلوب 2: بفرض أن العرض 5 cm', m: '8 × 5 = 40 cm²' }, { t: 'المطلوب 1: محيط المربع', m: '4 × 5 = 20 cm' }], results: [{ ref: '1', n: '', v: '20 cm', x: '', y: '', s: 'ok', c: '' }, { ref: '2', n: '', v: '40 cm²', x: '', y: '', s: 'if', c: 'العرض 5 cm' }], answer: '' };
+  let p = await go(S); assert.deepEqual(p.items.map(i => i.rows[0].v), ['20 cm', UNDET]); assert.equal(p.steps.length, 1); assert.match(p.steps[0].m, /20 cm/); assert.equal(p.cases[0].res[0].v, '40 cm²'); assert.equal(p.cases[0].steps.length, 1);
+  // the same relations, first without the second price, then with it
+  const rel = (more, v) => 'let p, q: money\n45*2/5*p + 12*q + (45 - 45*2/5 - 12)*60 = 2490\n' + more + 'want 1: p -> ' + v, c = judge(model(rel('', 'lack'))), f = judge(model(rel('q = 53\n', '53')));
+  assert.equal(c.want[0].k, 'ok'); assert.equal(f.want[0].k, 'ok'); assert.equal(judge(model(rel('q = 53\n', 'lack'))).want[0].k, 'known'); assert.equal(judge(model(rel('', '53'))).want[0].k, 'lack');
+  const whole = { ...CLOTH, q: CLOTH.q.replace('12 متراً في اليوم الثاني', '12 متراً في اليوم الثاني بالسعر نفسه'), warn: undefined, results: [{ ...CLOTH.results[0], s: 'ok', c: '' }] }; p = await go(whole); assert.ok(!p.cases && !p.warn); assert.equal(p.answer, '53 جنيهًا'); assert.equal(p.steps.length, 7);
+});
+await t('a datum called missing although the data fix the result goes back to the solver once', async () => {
+  repair = d => { assert.match(d.found.join(), /nothing is missing/); return { warn: { k: 'none', t: '', a: '' }, answer: 's = 7', results: [{ ref: '1', n: '', v: 's = 7', x: '', y: '', s: 'ok', c: '' }], check: 'let s, u: real\ns + u = 9\nu = 2\nwant 1: s -> 7' }; };
+  const p = await go({ q: 'عددان مجموعهما 9 وأحدهما 2. أوجد الآخر.', asks: [{ ref: '1', part: '', n: 'العدد الآخر' }], warn: { k: 'missing', t: 'العدد الثاني', a: '' }, steps: [{ t: 'المجموع', m: 's + 2 = 9' }, { t: '', m: 's = 7' }], results: [{ ref: '1', n: '', v: '', x: '', y: '', s: 'lack', c: 'العدد الثاني' }], answer: '', check: 'let s, u: real\ns + u = 9\nu = 2\nwant 1: s -> lack' }); assert.equal(p.st, 'ok'); assert.match(p.answer, /7/); repair = () => ({});
+});
 await t('parts that the steps count and the sheet names are the same parts, shown once and under the name of the sheet', async () => {
   const W = [['المطلوب 1: معدل التغير ثابت', 'm = 50d'], ['المطلوب 2: بالتعويض', 'm = 50 × 30 = 1500']].map(([t, m]) => ({ t, m })), Q = 'يرسل عمر 50 رسالة كل يوم.\na) اكتب معادلة العدد.\nb) كم رسالة في 30 يومًا؟', res = [{ ref: '1.1', n: '', v: 'm = 50d', x: '', y: '', c: '' }, { ref: '2.1', n: '', v: 'm = 1500', x: '', y: '', c: '' }];
   const p = await go({ q: Q, asks: [{ ref: '1.1', part: 'a', n: 'المعادلة' }, { ref: '2.1', part: 'b', n: 'عدد الرسائل' }], results: res, steps: W, answer: '' });
@@ -176,8 +208,8 @@ await t('second look: a forgotten root and a value outside the limits go back', 
   await go(S); assert.match(said[0], /not complete[^]*-3 and 3/); await go({ ...S, check: 'let x: length\nx^2 = 9\nwant 1: x -> 3; -3' }); assert.match(said[0], /breaks a limit/); await go({ ...S, check: 'let x: length\nx^2 = 9\nwant 1: x -> 5' }); assert.match(said.join(), /= 3 for result 1/); repair = () => ({});
 });
 await t('states without a value: no solution, impossible data, data missing, in the words of the language and in every version of the app', async () => {
-  for (const [s, ar, en] of [['none', 'لا يوجد حل', 'No solution exists'], ['impossible', 'معطيات مستحيلة التحقق', 'The data cannot all be true'], ['lack', 'المعطيات غير كافية لإيجاده', 'Not enough data to find it']]) {
-    const S = { q: 'x + y = 5 , x + y = 7', asks: [A('1', '', 'الحل')], steps: [{ t: '', m: '5 = 7' }], results: [{ ...R('1', ''), s, c: 'السبب' }], check: '' }, p = await go(S); assert.deepEqual(p.items[0].rows, [{ n: 'الحل', v: ar, s }, { n: '', v: 'السبب', s }]); assert.equal(p.st, s); assert.equal(p.answer, `الحل: ${ar} (السبب)`);
+  for (const [s, ar, en] of [['none', 'لا يوجد حل', 'No solution exists'], ['impossible', 'معطيات مستحيلة التحقق', 'The data cannot all be true'], ['lack', 'لا يمكن تحديد إجابة واحدة من المعطيات المتاحة', 'No single answer can be determined from the given data']]) {
+    const S = { q: 'x + y = 5 , x + y = 7', asks: [A('1', '', 'الحل')], steps: [{ t: '', m: '5 = 7' }], results: [{ ...R('1', ''), s, c: 'السبب' }], check: '' }, p = await go(S); assert.deepEqual(p.items[0].rows, [{ n: 'الحل', v: ar, s }, { n: s === 'lack' ? 'المعلومة الناقصة' : '', v: 'السبب', s }]); assert.equal(p.st, s); assert.equal(p.answer, s === 'lack' ? `الحل: ${ar}. المعلومة الناقصة: السبب` : `الحل: ${ar} (السبب)`);
     sheet = S; const e = (await call({ ...solve('x + y = 5'), lang: 'en', v: 2 }, T)).problems[0]; sheet = null; assert.match(e.answer, new RegExp(en)); }
 });
 await t('an order that the solution does not follow goes back: a proof without reasons, a why without words', async () => {
