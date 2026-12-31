@@ -1,7 +1,7 @@
 // Runs the Worker locally against a fake Claude: no account, no key, no cost.  WRANGLER=<path to wrangler's bin> node test.mjs
 import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
 import { judge, model } from './engine.js';
-const ELL = JSON.parse(readFileSync(join(import.meta.dirname, 'ellipse.json'), 'utf8')), ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', slow = 1, sheet = null, read = null, repair = () => ({}), fill = () => [], marks = () => [];
+const ELL = JSON.parse(readFileSync(join(import.meta.dirname, 'ellipse.json'), 'utf8')), ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', page = null, slow = 1, sheet = null, read = null, repair = () => ({}), fill = () => [], marks = () => [];
 const DRAW = { step: 1, kind: 'parts', values: [24, 16, 32], labels: ['a', 'b', 'c'], rows: [], axis: [], op: '', rule: '', example: false, say: 'three parts' };
 const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { try { return r.end(readFileSync(join(HERE, q.url))); } catch { r.writeHead(404); return r.end(); } } let b = ''; q.setEncoding('utf8').on('data', c => b += c).on('end', () => {
   const m = JSON.parse(b); seen.push({ ...m, key: q.headers['x-api-key'] });
@@ -20,6 +20,7 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   else if (p.problems.items.properties.fig && read) out = { problems: read, arabic_digits: true };
   else if (p.problems.items.properties.fig) out = { problems: mode === 'other' ? [{ label: '1', maths: false, text: '', fig: false }] : [{ label: '1', maths: true, text: '2+2', fig: false }, ...(mode === 'mixed' ? [{ label: '2', maths: false, text: '', fig: false }] : [])] };
   else if (/^Your solution of this problem was checked/.test(last)) { const d = JSON.parse(last.slice(last.indexOf('\n') + 1)), id = JSON.parse(m.messages[0].content.at(-2).text)[0].id; out = { problems: [{ ...d.earlier, ...structuredClone(repair(d)), id }] }; }
+  else if (page && p.problems) out = page(m, JSON.parse(last));
   else if (sheet) out = { problems: JSON.parse(last).map(x => ({ type: 'solve', given: '', required: '', construction: '', problem: x.problem, warn: { k: 'none', t: '', a: '' }, cases: [], answer: 'old', ...structuredClone(sheet), id: x.id })) };
   else if (mode === 'ellipse') out = { problems: JSON.parse(last).map(x => ({ ...ELL, id: x.id })) };
   else if (mode === 'rod') out = { problems: JSON.parse(last).map(x => ({ ...ROD, id: x.id })) };
@@ -27,7 +28,7 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   if (m.stream) { // the same answer in small pieces, as Claude streams it
     const txt = typeof out === 'string' ? out : JSON.stringify(out), ev = o => r.write('event: ' + o.type + '\ndata: ' + JSON.stringify(o) + '\n\n'); r.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' });
     ev({ type: 'message_start', message: { usage: { input_tokens: 1000, output_tokens: 1 } } }); let at = 0;
-    const go = () => { if (mode === 'break' && at > 60) return r.destroy(); if (at < txt.length) { ev({ type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: txt.slice(at, at += 37) } }); return setTimeout(go, slow); } ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 1000 } }); ev({ type: 'message_stop' }); r.end(); };
+    const go = () => { if (mode === 'break' && at > 60) return r.destroy(); if (mode === 'cut' && m.model.includes('haiku') && at > txt.length * .55) return r.destroy(); if (at < txt.length) { ev({ type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: txt.slice(at, at += 37) } }); return setTimeout(go, slow); } ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 1000 } }); ev({ type: 'message_stop' }); r.end(); };
     return go();
   }
   setTimeout(() => send(200, { stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 1000 }, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: typeof out === 'string' ? out : JSON.stringify(out) }] }), 30);
@@ -54,6 +55,33 @@ await t('read', async () => { const r = await call({ task: 'read', lang: 'ar', i
 await t('read: questions of other subjects are left out and counted', async () => { mode = 'other'; let r = await call({ task: 'read', lang: 'ar', images: img }, T); assert.deepEqual([r.s, r.problems, r.other], [200, [], 1]); mode = 'mixed'; r = await call({ task: 'read', lang: 'ar', images: img }, T); assert.deepEqual([r.problems, r.other], [[{ label: '1', text: '2+2', fig: false }], 1]); assert.match(seen[0].system, /electric circuits/); });
 await t('read: a page in another language goes to Haiku', async () => { await call({ task: 'read', lang: 'en', images: img }, T); assert.equal(seen.at(-1).model, 'claude-haiku-5-5'); });
 await t('easy to Haiku, hard to Sonnet, order and labels kept', async () => { const r = await call(solve('2+2', 'برهن أن المثلث متساوي الساقين', '3x=9'), T); assert.deepEqual(r.problems.map(p => p.label), ['q0', 'q1', 'q2']); assert.deepEqual(r.problems.map(p => p.steps[0].m.split('-')[1]), ['haiku', 'sonnet', 'haiku']); assert.deepEqual(r.problems.map(p => p.answer), ['A0', 'A1', 'A2']); });
+const job = async (body, dev = 'device-0001', stopAfter, h = T) => { // reads the lines; stopAfter = leaves after so many
+  const c = new AbortController(), r = await fetch('http://127.0.0.1:9912/v1/ai', { method: 'POST', signal: c.signal, headers: { 'content-type': 'application/json', 'x-device': dev, ...h }, body: JSON.stringify({ v: 3, ...body, ...(body.data && !body.same ? { data: { ...body.data, n: body.job } } : {}) }) }); // n: a problem of its own for each test
+  if (!/ndjson/.test(r.headers.get('content-type'))) return { s: r.status, ...(await r.json()) };
+  const L = []; let buf = ''; const d = new TextDecoder(); try { for await (const x of r.body) { buf += d.decode(x, { stream: true }); const p = buf.split('\n'); buf = p.pop(); L.push(...p.filter(Boolean).map(z => JSON.parse(z))); if (stopAfter && L.length >= stopAfter) { c.abort(); break; } } } catch (e) { if (!stopAfter) throw e; }
+  return { L, end: L.at(-1) && L.at(-1).end, err: L.at(-1) && L.at(-1).error };
+};
+/* every problem of a page is a request of its own: what came back whole is kept, only what is missing is asked for again */
+const one = (x, own = x.problem) => ({ id: x.id, type: 'solve', given: '', required: '', construction: '', steps: [{ t: 'نحسب', m: own }], cases: [], answer: own }), P3 = ['12 + 35', '48 + 71', '64 + 29'], ids = m => JSON.parse(m.messages[0].content.at(-1).text).map(x => x.id);
+await t('an answer that was cut off: the finished problems stay, only the rest is asked for again', async () => {
+  page = (m, L) => /haiku/.test(m.model) ? JSON.stringify({ problems: L.map(x => one(x)) }).slice(0, -60) : { problems: L.map(x => one(x)) };
+  const r = await call(solve(...P3), T); assert.deepEqual(r.problems.map(p => [p.i, p.answer]), P3.map((q, i) => [i, q])); assert.ok(!r.failed); assert.deepEqual(seen.map(ids), [[0, 1, 2], [2]]); page = null;
+});
+await t('a stream that breaks in the middle loses only what was not finished', async () => {
+  page = (m, L) => ({ problems: L.map(x => one(x)) }); mode = 'cut'; const r = await job({ ...solve(...P3), job: 'job-cut-0000000001' }); page = null; const asked = seen.map(ids); assert.equal(r.end.problems.length, 3); assert.ok(!r.end.failed); assert.ok(asked.length >= 2 && asked[1].length < 3, JSON.stringify(asked)); assert.deepEqual(r.L.filter(x => x.ids).map(x => x.ids), asked);
+});
+await t('a problem that never gets a solution is named, not dropped, and not counted; it alone can be asked for again', async () => {
+  page = (m, L) => ({ problems: L.filter(x => x.id !== 1).map(x => one(x)) }); const e = await call(solve(...P3), T); assert.deepEqual(e.problems.map(p => p.i), [0, 2]); assert.deepEqual(e.failed.map(f => [f.i, f.label, f.problem]), [[1, 'q1', P3[1]]]); assert.ok(seen.length <= 3); page = null;
+  const again = await call(solve(e.failed[0].problem), T); assert.equal(again.problems.length, 1);
+});
+await t('foreign ids, an id twice, an empty solution and exchanged solutions are never shown', async () => {
+  let k = 0; page = (m, L) => k++ ? { problems: L.map(x => one(x)) } : { problems: [{ ...one(L[0]), id: 77 }, one(L[0], L[1].problem), one(L[1], L[0].problem), { ...one(L[2]), answer: 'first' }, { ...one(L[2]), answer: 'second' }] };
+  const r = await call(solve(...P3), T); assert.deepEqual(r.problems.map(p => p.answer), [P3[0], P3[1], 'first']); assert.deepEqual(seen.map(ids), [[0, 1, 2], [0, 1]]);
+  k = 0; page = (m, L) => k++ ? { problems: L.map(x => one(x)) } : { problems: L.map(x => ({ ...one(x), steps: [] })) }; assert.equal((await call(solve(...P3), T)).problems.length, 3); page = null;
+});
+await t('20 problems, one group fails for good: the others arrive', async () => {
+  page = (m, L) => ({ problems: L.filter(x => x.id < 8 || x.id > 15).map(x => one(x)) }); const r = await call(solve(...Array.from({ length: 20 }, (_, i) => `${i + 21} + ${i + 41}`)), T); page = null; assert.equal(r.problems.length, 12); assert.deepEqual(r.failed.map(f => f.i), [8, 9, 10, 11, 12, 13, 14, 15]);
+});
 await t('photo goes along only for a problem with a drawing', async () => { await call({ ...solve('2+2', { label: 'b', problem: 'x', fig: true }), images: img }, T); assert.deepEqual(seen.map(m => [m.model.split('-')[1], m.messages[0].content.length]).sort(), [['haiku', 1], ['sonnet', 2]]); });
 await t('20 problems are split', async () => { const r = await call(solve(...Array(20).fill('2+2')), T); assert.equal(r.problems.length, 20); assert.equal(seen.length, 3); });
 await t('unusable Haiku answer goes to Sonnet once', async () => { mode = 'junk'; const r = await call(solve('2+2'), T); assert.equal(r.s, 200); assert.deepEqual(r._models, ['claude-haiku-5-5', 'claude-sonnet-5-6']); });
@@ -72,12 +100,6 @@ await t('drawing against words: both regions, points as pairs, tangent and norma
   const b = (await call({ task: 'translate', v: 3, lang: 'en', data: { items: [p] } }, T)).items[0]; assert.deepEqual([b.items, b.cases, b.base, b.answer], [p.items, p.cases, p.base, p.answer]);
   assert.match(seen[0].system, /SHADED REGION[^]*never two answers for one region/);
 });
-const job = async (body, dev = 'device-0001', stopAfter, h = T) => { // reads the lines; stopAfter = leaves after so many
-  const c = new AbortController(), r = await fetch('http://127.0.0.1:9912/v1/ai', { method: 'POST', signal: c.signal, headers: { 'content-type': 'application/json', 'x-device': dev, ...h }, body: JSON.stringify({ v: 3, ...body, ...(body.data && !body.same ? { data: { ...body.data, n: body.job } } : {}) }) }); // n: a problem of its own for each test
-  if (!/ndjson/.test(r.headers.get('content-type'))) return { s: r.status, ...(await r.json()) };
-  const L = []; let buf = ''; const d = new TextDecoder(); try { for await (const x of r.body) { buf += d.decode(x, { stream: true }); const p = buf.split('\n'); buf = p.pop(); L.push(...p.filter(Boolean).map(z => JSON.parse(z))); if (stopAfter && L.length >= stopAfter) { c.abort(); break; } } } catch (e) { if (!stopAfter) throw e; }
-  return { L, end: L.at(-1) && L.at(-1).end, err: L.at(-1) && L.at(-1).error };
-};
 await t('a solve sends its steps while it is written, the same answer at the end', async () => {
   mode = 'rod'; const r = await job({ ...solve('2+2'), job: 'job-00000000000001' }); assert.deepEqual(r.L[0], { ids: [0] }); const st = r.L.filter(x => 'm' in x); assert.equal(st.length, 2 + 7 + 8); assert.deepEqual(r.L.filter(x => x.title).map(x => x.title), ROD.cases.map(c => c.title)); assert.equal(st[0].t, ROD.steps[0].t); assert.equal(r.end.problems[0].cases.length, 2); assert.ok(r.end._cost > 0);
 });
@@ -99,7 +121,7 @@ const FIVE = ['k = 4', '(2, 1)', 'MN = 1 وحدة', '(2)/(3) وحدة مربعة
 const go = async (S, v = 3) => { sheet = { ...('check' in S ? { check: S.check } : {}), asks: S.asks, steps: S.steps, results: S.results, ...(S.cases ? { cases: S.cases } : {}), ...(S.type ? { type: S.type } : {}), ...(S.answer ? { answer: S.answer } : {}), ...(S.problem ? { problem: S.problem } : {}), ...(S.warn ? { warn: S.warn } : {}) }; try { return (await call({ ...solve(S.q), v }, T)).problems[0]; } finally { sheet = null; } };
 await t('acceptance: the problem of Qatar shows all five results, in order, from one list', async () => {
   const n = seen.length, p = await go(QATAR); assert.deepEqual(vals(p), FIVE); assert.deepEqual(p.items.map(i => [i.n, i.rows.length]), [['المطلوب 1', 2], ['المطلوب 2', 1], ['المطلوب 3', 1], ['المطلوب 4', 1]]); assert.equal(p.all, 1); assert.equal(seen.length, n + 1);
-  assert.equal(p.answer, '1) قيمة الثابت: k = 4 ، النقطة B: (2, 1)\n2) أكبر طول: MN = 1 وحدة\n3) المساحة: (2)/(3) وحدة مربعة\n4) الحجم: (16π)/(5) وحدة مكعبة'); assert.ok(!p.asks && !p.results);
+  assert.equal(p.answer, '1) قيمة الثابت: k = 4 ، النقطة B: (2, 1)\n2) أكبر طول: MN = 1 وحدة\n3) المساحة: (2)/(3) وحدة مربعة\n4) الحجم: (16π)/(5) وحدة مكعبة'); assert.ok(p.asks.every(a => a.id && a.s) && !p.results);
   const old = await go(QATAR, 2); assert.equal(old.answer, p.answer); assert.ok(!old.items && !old.all);
 });
 await t('results left out, given twice, out of order or against the steps are put right from the steps', async () => {
@@ -385,6 +407,10 @@ await t('draw ordered by the problem: not counted, made again by the stronger mo
   for (let n = 5; n <= 12; n++) assert.ok((await go(n, D)).end, 'ordered ' + n); assert.equal((await go(13, D)).err, 'daily_limit');
   // a solution with cases: a drawing for every case, or it is not complete
   const C = { ...P, cases: [{ title: 'أ', k: 'if', steps: [{ t: '', m: '٣٢' }], res: [{ n: 'س', v: '٣٢' }], say: '', note: '' }, { title: 'ب', k: 'if', steps: [], res: [{ n: 'س', v: '٢٤' }], say: '', note: '' }] }; r = (await go(20, 'device-must2', {}, C)).end; assert.equal(r.all, false); assert.equal(seen.length, 4); assert.match(seen[2].messages[0].content.at(-1).text, /no right drawing for case 1: أ[^]*case 2: ب/);
+});
+await t('a lost problem of a page is given back to the day of the phone', async () => {
+  const D = 'device-lost-1', go = (i, ...q) => job({ ...solve(...q), job: 'job-lost-00000000' + i, got: Array.from({ length: i }, (_, k) => 'job-lost-00000000' + k) }, D, 0, {}); page = (m, L) => ({ problems: L.filter(x => !/71/.test(x.problem)).map(x => one(x)) });
+  const a = await go(1, ...P3); assert.equal(a.end.failed.length, 1); assert.ok((await go(2, '5 + 13')).end); assert.equal((await go(3, '6 + 13')).err, 'daily_limit'); page = null;
 });
 await t('talk: two questions for each problem, solves and talks apart, offline solves count', async () => {
   const D = 'device-5555', item = n => ({ problem: n + ' + ' + n, steps: [{ t: '', m: '4' }], answer: '4' }); let k = 0;

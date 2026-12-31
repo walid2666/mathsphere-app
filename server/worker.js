@@ -3,6 +3,7 @@
 // It never stores or logs a photo. The answer to a photo or a solve waits one hour for the phone that asked for it, then it is erased. A rating the student taps is kept with the text of its problem and of the solution it is about. See README.md.
 // Plain fetch instead of the Anthropic SDK: one small file that fits the free plan's 10 ms of CPU per request.
 
+import { foreign } from './plan.js';
 import { audit, judge, model, points, unused, owes, branch, plain as worth, orders } from './engine.js';
 const VERSION = 'engine-1';
 const HAIKU = 'claude-haiku-5-5', SONNET = 'claude-sonnet-5-6';
@@ -288,20 +289,21 @@ const usd = (m, i, o) => (i * PRICE[m][0] + o * PRICE[m][1]) / 1e6;
 // an answer that comes as a stream: hands every finished step (and the title of a case) to "live" while the rest is still being written
 async function listen(r, live) {
   const m = { content: [{ type: 'text', text: '' }], usage: {}, stop_reason: null }, c = m.content[0], rd = r.body.getReader(), dec = new TextDecoder();
+  const read = async () => { try { return await rd.read(); } catch (e) { if (!c.text) throw e; return { done: true }; } }; // the line broke: what has arrived is kept
   const FIND = /"id"\s*:\s*(\d+)|"title"\s*:\s*("(?:[^"\\]|\\.)*")|\{\s*"t"\s*:\s*("(?:[^"\\]|\\.)*")\s*,\s*"m"\s*:\s*("(?:[^"\\]|\\.)*")\s*\}/g; let buf = '', id = 0;
   for (;;) {
-    const { done, value } = await rd.read(); if (done) break;
+    const { done, value } = await read(); if (done || m.broke) break;
     buf += dec.decode(value, { stream: true }); const rows = buf.split('\n'); buf = rows.pop(); let more = false;
     for (const row of rows) {
       if (!row.startsWith('data:')) continue; const e = JSON.parse(row.slice(5));
       if (e.type === 'message_start') m.usage = { ...e.message.usage };
       else if (e.type === 'content_block_delta' && e.delta.type === 'text_delta') { c.text += e.delta.text; more = true; }
       else if (e.type === 'message_delta') { m.stop_reason = e.delta.stop_reason; Object.assign(m.usage, e.usage); }
-      else if (e.type === 'error') throw new Error('stream');
+      else if (e.type === 'error') { if (!c.text) throw new Error('stream'); m.broke = true; }
     }
     if (more) for (let at = FIND.lastIndex, f; ; at = FIND.lastIndex) { f = FIND.exec(c.text); if (!f) { FIND.lastIndex = at; break; } if (f[1]) id = +f[1]; else live(f[2] ? { id, title: JSON.parse(f[2]) } : { id, t: JSON.parse(f[3]), m: JSON.parse(f[4]) }); }
   }
-  if (!m.stop_reason) throw new Error('stream');
+  if (!m.stop_reason || m.broke) { if (!c.text) throw new Error('stream'); m.stop_reason = 'broken'; }
   return m;
 }
 async function claude(env, ctx, bank, { model, effort, system, content, schema, live }) {
@@ -327,9 +329,10 @@ async function claude(env, ctx, bank, { model, effort, system, content, schema, 
       throw new Stop(503, r.status === 400 || r.status === 413 ? 'failed' : 'paused'); // no credit, bad key: closed for now
     }
     const m = live && /event-stream/.test(r.headers.get('content-type') || '') ? await listen(r, live) : await r.json(), u = m.usage || {};
-    cost = usd(model, (u.input_tokens || 0) + .1 * (u.cache_read_input_tokens || 0) + 1.25 * (u.cache_creation_input_tokens || 0), u.output_tokens || 0);
-    if (m.stop_reason !== 'end_turn') { console.error('claude stop', m.stop_reason); return { cost, stop: m.stop_reason }; }
-    try { return { cost, out: JSON.parse(m.content.filter(c => c.type === 'text').map(c => c.text).join('')) }; } catch { return { cost, stop: 'json' }; }
+    if (m.stop_reason !== 'broken') cost = usd(model, (u.input_tokens || 0) + .1 * (u.cache_read_input_tokens || 0) + 1.25 * (u.cache_creation_input_tokens || 0), u.output_tokens || 0);
+    const said = (m.content || []).filter(c => c.type === 'text').map(c => c.text).join(''); // what is whole in an answer that was cut off is not thrown away (salvage)
+    if (m.stop_reason !== 'end_turn') { console.error('claude stop', m.stop_reason); return { cost, stop: m.stop_reason, said }; }
+    try { return { cost, out: JSON.parse(said) }; } catch { return { cost, stop: 'json', said }; }
   } finally { ctx.waitUntil(bank.settle(id, cost)); }
 }
 
@@ -343,6 +346,37 @@ async function ask(env, ctx, bank, spent, job, good) {
     if (r.stop === 'refusal') break;
   }
   throw new Stop(502, 'failed');
+}
+
+// the finished objects of the list "problems" in an answer that was cut off in the middle
+export function salvage(text) {
+  const t = String(text || ''), out = []; let i = t.search(/"problems"\s*:\s*\[/); if (i < 0) return out; i = t.indexOf('[', i) + 1;
+  for (let from = -1, deep = 0, quote = false; i < t.length; i++) {
+    const c = t[i]; if (quote) { if (c === '\\') i++; else if (c === '"') quote = false; continue; }
+    if (c === '"') quote = true; else if (c === '{' || c === '[') { if (!deep++ && c === '{') from = i; } else if (c === '}' || c === ']') { if (!deep) break; if (!--deep && from >= 0) { try { out.push(JSON.parse(t.slice(from, i + 1))); } catch { /* not whole */ } from = -1; } }
+  }
+  return out;
+}
+/* Every problem is a request of its own (Walid, 2026-12-31). A problem that came back whole is kept, whatever happened to the others of its call; only what is missing is asked for again, in smaller portions when the answer was too long, by the stronger model; an answer is taken once, for a problem that was sent, and never when it plainly solves another problem of the page. */
+const TRIES = 3;
+export const whole = x => !!x && typeof x === 'object' && (Array.isArray(x.steps) && x.steps.length > 0 || cases(x.cases).some(c => c.steps.length));
+const wording = x => [...(x.steps || []), ...(Array.isArray(x.cases) ? x.cases : []).flatMap(c => c.steps || [])].map(s => s.t + ' ' + s.m).concat(x.answer || '').join('\n');
+async function each(env, ctx, bank, spent, jobs, page, make) {
+  const got = new Map(), why = new Map();
+  const send = async (part, model, n) => {
+    const job = make(part); let r = null, err = null;
+    if (job.live) job.live({ ids: part.map(p => p.id) }); // starts only these afresh on the screen
+    try { r = await claude(env, ctx, bank, { ...job, model }); spent.usd += r.cost; spent.models.add(model); spent.calls = (spent.calls || 0) + 1; } catch (e) { err = e; }
+    const list = r ? r.out ? r.out.problems : salvage(r.said) : [];
+    for (const x of Array.isArray(list) ? list : []) { const p = x && part.find(q => q.id === x.id); if (!p || got.has(p.id) || !whole(x)) continue; if (foreign(p.problem, wording(x), page.filter(q => q !== p).map(q => q.problem))) { why.set(p.id, 'mixed'); continue; } got.set(p.id, x); why.delete(p.id); }
+    const left = part.filter(p => !got.has(p.id)); if (!left.length) return;
+    for (const p of left) if (!why.has(p.id) || n > 1) why.set(p.id, why.get(p.id) || (err ? err instanceof Stop ? err.code : 'lost' : r.stop || 'lost'));
+    if (!err || !(err instanceof Stop)) spent.again = (spent.again || 0) + 1;
+    if (n >= TRIES || err instanceof Stop || r && r.stop === 'refusal' && part.length === 1 || n > 1 && left.length === part.length && part.length === 1) { if (err && !got.size) spent.err = err; return; }
+    await Promise.all(chunks(left, r && r.stop === 'max_tokens' ? Math.ceil(left.length / 2) : left.length).map(q => send(q, SONNET, n + 1)));
+  };
+  await Promise.all(jobs.map(j => send(j.part, j.model, 1)));
+  return { got, why };
 }
 
 /* ---------- checking what the app sent ---------- */
@@ -438,13 +472,17 @@ export function apart(x, asks, got, K, inCase, all, l) {
   if (moved.length || cases(x.cases).length || x.type !== 'proof') x.warn.a = ''; // the case says it now, and without a case nothing was assumed
 }
 // what is missing, and what does not stand in the steps, is copied from the steps by the small model; nothing is worked out again
-export async function complete(x, problem, l, copy) {
+// the requests of a problem as the app follows them: id, part, name, kind, state and value of each. "open" = no result reached it
+const DRAWN = /رسم|ارسم|تمثيل|مثّ?ل|المخطط|منحنى|draw|sketch|graph|plot|diagram|dessin|dibuj|desenh|gr[áa]fic/i, PROOF = /برهان|إثبات|اثبات|proof|prove|preuve|démonstration|demostraci|demonstra/i;
+export const ledger = (asks, got, held, x) => asks.map(a => { const L = got.get(a.ref) || [], s = L.map(r => r.s).filter(Boolean); return { id: a.ref, part: a.part, n: a.n, k: DRAWN.test(a.n) ? 'draw' : x.type === 'proof' && (PROOF.test(a.n) || !L.length) ? 'proof' : 'calc', s: s.includes('lack') ? 'lack' : s.includes('calc') ? 'calc' : s.some(k => k === 'none' || k === 'impossible') ? 'impossible' : s.includes('if') || !L.length && held(a.ref) ? 'if' : L.length || DRAWN.test(a.n) || x.type === 'proof' ? 'ok' : 'open', v: L.filter(r => r.s !== 'lack').map(r => (r.n && L.length > 1 ? r.n + ': ' : '') + r.v).join(' ؛ ') }; });
+export async function complete(x, problem, l, copy) { const o = {}; x = await completed(x, problem, l, copy, o); if (o.asks) x.asks = o.asks; return x; }
+async function completed(x, problem, l, copy, tell) {
   const clash = x.warn && x.warn.k === 'conflict' && str(x.warn.t).trim(), gap = !!(x.warn && x.warn.k === 'missing');
   if (gap && x.type !== 'proof' && !(Array.isArray(x.asks) && x.asks.length) && (str(x.warn.a).trim() || cases(x.cases).length)) { x.asks = [{ ref: '1', part: '', n: '' }]; x.results = [cases(x.cases).length ? { ref: '1', n: '', v: '', x: '', y: '', s: 'lack', c: '' } : { ref: '1', n: '', v: str(x.answer, 300), x: '', y: '', s: 'if', c: '' }]; }
   const asks = requests(x, problem); delete x.asks; if (!asks) { delete x.results; if (clash && !cases(x.cases).length && x.answer) x.answer += '\n' + DOUBT[l].join(': '); return x; }
   const got = gather(x, asks, l), K = Array.isArray(x.cases) ? x.cases : [], inCase = new Set(K.flatMap(c => rows(c.res).length ? c.res.map(r => str(r.ref, 20).trim()) : [])), loose = cases(K).length && !inCase.size; delete x.results;
   const all = [...x.steps, ...K.flatMap(c => c.steps || [])], txt = all.flatMap(s => [s.t, ...String(s.m).split('\n')]).map(bare).join('|'), open = () => asks.filter(a => !got.get(a.ref)?.length && !inCase.has(a.ref) && !loose);
-  if (x.type === 'proof' && ![...got.values()].some(L => L.length)) return x;
+  if (x.type === 'proof' && ![...got.values()].some(L => L.length)) { tell.asks = ledger(asks, got, () => false, x); return x; }
   for (const a of asks) if (!got.has(a.ref)) got.set(a.ref, []);
   const odd = asks.filter(a => got.get(a.ref).some(r => !inSteps(r, txt))), need = open();
   if (all.length > 1 && (need.length || odd.length)) {
@@ -459,6 +497,7 @@ export async function complete(x, problem, l, copy) {
     doubt = !any() && (clash || !(o && Array.isArray(o.marks) && o.marks.length));
   }
   if (gap) { apart(x, asks, got, K, inCase, doubt, l); doubt = false; }
+  tell.asks = ledger(asks, got, ref => loose || inCase.has(ref), x);
   const left = gap ? [] : open(), one = asks.length === 1 && !asks[0].part && got.get(asks[0].ref).length < 2 && (x.type === 'proof' || !got.get(asks[0].ref).some(r => r.c || r.s)); if (one && !doubt && !cases(x.cases).length) return x; // one thing asked, one result: "answer" says it
   // a part that repeats, word for word, values another entry already shows
   const seen = L => L.map(twin).join('|'); for (const a of [...asks]) if (/^p/.test(a.ref) && got.get(a.ref)?.length && asks.some(b => b !== a && !/^p/.test(b.ref) && seen(got.get(b.ref) || []) === seen(got.get(a.ref)))) asks.splice(asks.indexOf(a), 1);
@@ -482,6 +521,7 @@ export function shape(p, rich, l) {
   const hyp = p.warn && p.warn.k === 'missing' ? c => c.k === 'if' && c.title !== GAP[l][1] ? GAP[l][1] + ' (' + c.title + ')' : c.title : c => c.title, { warn, cases: list, region, items: named, base, all, ...o } = p, w = warning(warn), k = cases(list), it = items(named), semi = s => l === 'ar' ? s : s.replace(/ ؛ /g, '; ');
   const common = k.length ? str(base ?? o.answer, MAX_TEXT).trim() : ''; if (k.length) o.answer = [common, ...k.map(c => semi(hyp(c) + ': ' + result(c)))].filter(Boolean).join('\n');
   if (rich) return { ...o, ...(w ? { warn: w } : {}), ...(k.length ? { cases: k } : {}), ...(common ? { base: common } : {}), ...(it.length ? { items: it, ...(all ? { all: 1 } : {}) } : {}) };
+  delete o.asks;
   o.steps = [...(w ? [{ t: [w.t, w.a].filter(Boolean).join(' '), m: '' }] : []), ...o.steps, ...k.flatMap(c => (c.steps.length ? c.steps : [{ t: '', m: semi(result(c)) }]).map((s, i) => i ? s : { t: [hyp(c), s.t].filter(Boolean).join(': '), m: s.m }))];
   return o;
 }
@@ -767,23 +807,24 @@ async function run(q, env, ctx, bank, who, spent, live) {
     const up = new Set(hard.slice(0, got.hard)), jobs = [], system = P.solve(l, cur, await sheet(cur, env));
     for (const [model, set] of [[SONNET, list.filter(p => up.has(p))], [HAIKU, list.filter(p => !up.has(p))]])
       for (const fig of [true, false]) for (const part of chunks(set.filter(p => p.fig === fig), CHUNK)) jobs.push({ model, part, fig });
-    const done = await Promise.allSettled(jobs.map(({ model, part, fig }) => call({
-      model, effort: 'medium', system, schema: SCHEMA.solve, ...(live ? { live, ids: part.map(p => p.id) } : {}),
-      content: [...(fig && img ? [img] : []), text(JSON.stringify(part.map(({ id, problem }) => ({ id, problem }))))]
-    }, o => Array.isArray(o.problems) && part.every(p => o.problems.some(x => x.id === p.id && (x.steps.length || cases(x.cases).some(c => c.steps.length)))))));
-    const out = done.flatMap(r => r.status === 'fulfilled' ? r.value.problems : []);
-    if (!out.length) throw done[0].reason;
+    const { got: own, why } = await each(env, ctx, bank, spent, jobs, list, part => ({
+      effort: 'medium', system, schema: SCHEMA.solve, ...(live ? { live } : {}),
+      content: [...(part[0].fig && img ? [img] : []), text(JSON.stringify(part.map(({ id, problem }) => ({ id, problem }))))]
+    }));
+    const out = list.filter(p => own.has(p.id)).map(p => own.get(p.id));
+    if (!out.length) throw spent.err || new Stop(502, 'failed');
     const looked = Date.now(), notes = []; spent.solved = spent.usd;
     await Promise.all(out.map(async (o, i) => {
-      const p = list.find(q => q.id === o.id) || {}, big = up.has(p), before = spent.usd; o.steps = Array.isArray(o.steps) ? o.steps : [];
-      const v = await vet(o, p.problem, l, async (say, data) => { const r = await call({ model: SONNET, effort: 'medium', system, schema: SCHEMA.solve, content: [...(p.fig && img ? [img] : []), text(JSON.stringify([{ id: p.id, problem: p.problem }])), text(say + '\n' + JSON.stringify(data))] }, () => true).catch(() => null); return r && Array.isArray(r.problems) && r.problems.find(q => q.id === p.id); }, () => env.VET !== '0' && before / out.length < CAP[big ? 'hard' : 'easy'], live ? Math.min(3e6, 24e6 / out.length) : 2e5); // outside a job the platform allows little computing time
+      const p = list.find(q => q.id === o.id) || {}, big = up.has(p), before = spent.usd; o.steps = Array.isArray(o.steps) ? o.steps : []; const raw = structuredClone(o);
+      try { const v = await vet(o, p.problem, l, async (say, data) => { const r = await call({ model: SONNET, effort: 'medium', system, schema: SCHEMA.solve, content: [...(p.fig && img ? [img] : []), text(JSON.stringify([{ id: p.id, problem: p.problem }])), text(say + '\n' + JSON.stringify(data))] }, () => true).catch(() => null); return r && Array.isArray(r.problems) && r.problems.find(q => q.id === p.id); }, () => env.VET !== '0' && before / out.length < CAP[big ? 'hard' : 'easy'], live ? Math.min(3e6, 24e6 / out.length) : 2e5); // outside a job the platform allows little computing time
       notes[list.indexOf(p)] = { b: branch(p.problem), first: v.first, fixed: v.fixed, left: v.left, sure: v.sure, st: v.st, more: v.more };
-      out[i] = await complete(v.x, p.problem, l, (data, k = 'final') => call({ model: HAIKU, effort: k === 'mark' ? 'medium' : 'low', system: P[k](l), content: [text(JSON.stringify(data))], schema: SCHEMA[k] }, () => true).catch(() => null));
+      out[i] = await complete(v.x, p.problem, l, (data, k = 'final') => call({ model: HAIKU, effort: k === 'mark' ? 'medium' : 'low', system: P[k](l), content: [text(JSON.stringify(data))], schema: SCHEMA[k] }, () => true).catch(() => null)); } catch (e) { console.error('check', e && e.name); const { check, results, asks, region, ...rest } = raw; out[i] = { ...rest, ck: 'no' }; } // the check itself broke: this problem keeps its solution, marked as not checked, and the others are not touched
     }));
     spent.look = Date.now() - looked; spent.list = notes.filter(Boolean);
     // the problem is always the text that was sent, never the solver's own version of it (Walid, 2026-12-31: ٣ن on paper, ١٢ in the app)
-    // a chunk that failed is left out: the app shows the solved ones
-    return { problems: list.flatMap(p => { const x = out.find(o => o.id === p.id); if (!x) return []; const { id, ...rest } = x; for (const w of [...rest.steps, ...(rest.cases || []).flatMap(c => c.steps)]) for (const k of ['t', 'm']) if (w[k]) w[k] = (k === 't' ? oneLine : joined)(w[k].replace(/ *[✓✔]/g, '')); rest.answer = choice(rest.answer, p.problem); return [{ label: p.label, ...shape(rest, q.v >= 3, l), requiresDiagram: rest.requiresDiagram === true || mustDraw(p.problem), problem: p.problem }]; }) };
+    // a problem that is still without a solution is named in "failed" and not counted; the app shows its place and asks for it alone
+    const failed = list.filter(p => !own.has(p.id)); if (failed.length) await bank.refund(who.dev, who.job, failed.length, failed.filter(p => up.has(p)).length).catch(() => {});
+    return { ...(failed.length ? { failed: failed.map(p => ({ i: p.id, label: p.label, problem: p.problem, why: why.get(p.id) || 'lost' })) } : {}), problems: list.flatMap(p => { const x = out.find(o => o.id === p.id); if (!x) return []; const { id, ...rest } = x; for (const w of [...rest.steps, ...(rest.cases || []).flatMap(c => c.steps)]) for (const k of ['t', 'm']) if (w[k]) w[k] = (k === 't' ? oneLine : joined)(w[k].replace(/ *[✓✔]/g, '')); rest.answer = choice(rest.answer, p.problem); return [{ i: p.id, label: p.label, ...shape(rest, q.v >= 3, l), requiresDiagram: rest.requiresDiagram === true || mustDraw(p.problem), problem: p.problem }]; }) };
   }
   if (q.task === 'translate') {
     const list = d.items.map((p, id) => ({ id, problem: str(p && p.problem, MAX_TEXT), given: str(p && p.given, MAX_TEXT), required: str(p && p.required, MAX_TEXT), construction: str(p && p.construction, MAX_TEXT), answer: str(p && p.answer, MAX_TEXT), steps: steps(p && p.steps), ...(q.v >= 3 && p && (p.warn || p.cases || p.items) ? { warn: warning(p.warn) || { k: 'none', t: '', a: '' }, cases: cases(p.cases).map(full), items: items(p.items).map(full) } : {}) })), rich = list.some(p => p.cases);
@@ -986,7 +1027,7 @@ export class Bank extends DurableObject {
       let o, twin = null; const t0 = Date.now(); let t1 = 0; const tell = x => { if (!t1 && 'm' in x) t1 = Date.now(); say(x); };
       try {
         twin = ['read', 'solve'].includes(q.task) ? this.env.BANK.get(this.env.BANK.idFromName('same:' + await hash(JSON.stringify([who.dev, RULES(), q.task, q.v, q.lang, !!q.us, q.cur, q.data, q.images])))) : null;
-        let out = twin && await twin.claim(); const again = !!out; if (!out) { out = await run(q, this.env, this.ctx, main, who, spent, tell); if (twin) await twin.done(out).catch(() => {}); }
+        let out = twin && await twin.claim(); const again = !!out; if (!out) { out = await run(q, this.env, this.ctx, main, who, spent, tell); if (twin) await twin.done(out.failed ? null : out).catch(() => {}); }
         const S = spent.list || [], k = q.task + (S.length === 1 ? ':' + S[0].b : S.length ? ':page' : ''); // a page of several problems is a kind of its own
         await main.note([again ? { k: k + ':same' } : { k, ms: Date.now() - t0, first: t1 && t1 - t0, look: spent.look, usd: spent.usd, calls: spent.calls, again: spent.again, problems: S.length, found: S.filter(x => x.first).length, fixed: S.filter(x => x.fixed).length, left: S.filter(x => x.left).length, sure: S.filter(x => x.sure).length, ...Object.fromEntries(['if', 'calc', 'none', 'impossible', 'lack'].map(s => ['st_' + s, S.filter(x => x.st === s).length])) }]).catch(() => {});
         o = { end: who.trial ? { ...out, _cost: +spent.usd.toFixed(6), _models: [...spent.models], ...(spent.list ? { _look: { solved: +spent.solved.toFixed(6), list: spent.list } } : {}) } : out }; }
@@ -1002,6 +1043,11 @@ export class Bank extends DurableObject {
     const r = this.one('SELECT * FROM ask WHERE id = ? AND dev = ?', id, dev); if (!r) return; this.sql.exec('DELETE FROM ask WHERE id = ?', id);
     this.sql.exec('UPDATE used SET photos = MAX(0, photos - ?), items = MAX(0, items - ?), hard = MAX(0, hard - ?) WHERE who = ? AND day = ?', r.photos, r.items, r.hard, 'd:' + dev, r.day);
     if (r.talk) this.sql.exec('UPDATE used SET calls = MAX(0, calls - 1) WHERE who IN (?, ?) AND day = ?', r.talk, 'Q:' + dev, r.day);
+  }
+  // a page of which some problems stayed without a solution: only these are given back
+  refund(dev, id, items, hard) {
+    const day = bankDay(); this.sql.exec('UPDATE used SET items = MAX(0, items - ?), hard = MAX(0, hard - ?) WHERE who = ? AND day = ?', items, hard, 'd:' + dev, day);
+    if (id) this.sql.exec('UPDATE ask SET items = MAX(0, items - ?), hard = MAX(0, hard - ?) WHERE id = ? AND dev = ?', items, hard, id, dev);
   }
   // Walid, 2026-12-30: what never reached the student is not counted against the student. At most three a day, so that closing the app on purpose brings nothing
   unseen(who, day) {
