@@ -1,6 +1,6 @@
 // Runs the Worker locally against a fake Claude: no account, no key, no cost.  WRANGLER=<path to wrangler's bin> node test.mjs
 import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
-const ELL = JSON.parse(readFileSync(join(import.meta.dirname, 'ellipse.json'), 'utf8')), ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', slow = 1, sheet = null, fill = () => [], marks = () => [];
+const ELL = JSON.parse(readFileSync(join(import.meta.dirname, 'ellipse.json'), 'utf8')), ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', slow = 1, sheet = null, read = null, repair = () => ({}), fill = () => [], marks = () => [];
 const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { try { return r.end(readFileSync(join(HERE, q.url))); } catch { r.writeHead(404); return r.end(); } } let b = ''; q.setEncoding('utf8').on('data', c => b += c).on('end', () => {
   const m = JSON.parse(b); seen.push({ ...m, key: q.headers['x-api-key'] });
   const send = (s, o) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
@@ -13,7 +13,9 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   else if (p.text) out = { k: /خطأ/.test(JSON.parse(last).question) ? 'fixed' : 'answer', text: 'لأن\n= ٢', steps: [{ t: 'a', m: 'b' }], answer: '7' };
   else if (p.items && p.items.items.properties.student) out = { items: [{ label: '1', problem: '2+2', student: '5', correct: false, right: '4', note: 'n', lines: [], first_wrong: 0, why: '', topic: 'lin' }] };
   else if (p.items) out = { items: JSON.parse(last) };
+  else if (p.problems.items.properties.fig && read) out = { problems: read, arabic_digits: true };
   else if (p.problems.items.properties.fig) out = { problems: mode === 'other' ? [{ label: '1', maths: false, text: '', fig: false }] : [{ label: '1', maths: true, text: '2+2', fig: false }, ...(mode === 'mixed' ? [{ label: '2', maths: false, text: '', fig: false }] : [])] };
+  else if (/^Your solution of this problem was checked/.test(last)) { const d = JSON.parse(last.slice(last.indexOf('\n') + 1)), id = JSON.parse(m.messages[0].content.at(-2).text)[0].id; out = { problems: [{ ...d.earlier, ...structuredClone(repair(d)), id }] }; }
   else if (sheet) out = { problems: JSON.parse(last).map(x => ({ type: 'solve', given: '', required: '', construction: '', problem: x.problem, warn: { k: 'none', t: '', a: '' }, cases: [], answer: 'old', ...structuredClone(sheet), id: x.id })) };
   else if (mode === 'ellipse') out = { problems: JSON.parse(last).map(x => ({ ...ELL, id: x.id })) };
   else if (mode === 'rod') out = { problems: JSON.parse(last).map(x => ({ ...ROD, id: x.id })) };
@@ -67,7 +69,7 @@ await t('drawing against words: both regions, points as pairs, tangent and norma
   assert.match(seen[0].system, /SHADED REGION[^]*never two answers for one region/);
 });
 const job = async (body, dev = 'device-0001', stopAfter, h = T) => { // reads the lines; stopAfter = leaves after so many
-  const c = new AbortController(), r = await fetch('http://127.0.0.1:9912/v1/ai', { method: 'POST', signal: c.signal, headers: { 'content-type': 'application/json', 'x-device': dev, ...h }, body: JSON.stringify({ v: 3, ...body }) });
+  const c = new AbortController(), r = await fetch('http://127.0.0.1:9912/v1/ai', { method: 'POST', signal: c.signal, headers: { 'content-type': 'application/json', 'x-device': dev, ...h }, body: JSON.stringify({ v: 3, ...body, ...(body.data && !body.same ? { data: { ...body.data, n: body.job } } : {}) }) }); // n: a problem of its own for each test
   if (!/ndjson/.test(r.headers.get('content-type'))) return { s: r.status, ...(await r.json()) };
   const L = []; let buf = ''; const d = new TextDecoder(); try { for await (const x of r.body) { buf += d.decode(x, { stream: true }); const p = buf.split('\n'); buf = p.pop(); L.push(...p.filter(Boolean).map(z => JSON.parse(z))); if (stopAfter && L.length >= stopAfter) { c.abort(); break; } } } catch (e) { if (!stopAfter) throw e; }
   return { L, end: L.at(-1) && L.at(-1).end, err: L.at(-1) && L.at(-1).error };
@@ -90,7 +92,7 @@ const QATAR = { q: 'f(x) = 5 − x^2:\n1) قيمة الثابت k، وإحداث
   steps: [{ t: 'المطلوب 1: بالتعويض', m: 'g(1) = 4\n∴ k = 4' }, { t: 'بالتعويض', m: '∴ B(2, 1)' }, { t: 'المطلوب 2: الطول', m: 'h(√2) = 5 − 2 − 2 = 1' }, { t: 'المطلوب 3: المساحة', m: 'A_R = (28)/(3) − (26)/(3) = (2)/(3)' }, { t: 'المطلوب 4: الحلقات', m: 'V = (16π)/(5)' }],
   results: [R('1.1', 'k = 4'), PT('1.2', '2', '1'), R('2.1', 'MN = 1 وحدة'), R('3.1', '(2)/(3) وحدة مربعة'), R('4.1', '(16π)/(5) وحدة مكعبة')] };
 const FIVE = ['k = 4', '(2, 1)', 'MN = 1 وحدة', '(2)/(3) وحدة مربعة', '(16π)/(5) وحدة مكعبة'], vals = p => p.items.flatMap(i => i.rows.map(r => r.v));
-const go = async (S, v = 3) => { sheet = { asks: S.asks, steps: S.steps, results: S.results, ...(S.cases ? { cases: S.cases } : {}), ...(S.type ? { type: S.type } : {}), ...(S.answer ? { answer: S.answer } : {}), ...(S.problem ? { problem: S.problem } : {}), ...(S.warn ? { warn: S.warn } : {}) }; try { return (await call({ ...solve(S.q), v }, T)).problems[0]; } finally { sheet = null; } };
+const go = async (S, v = 3) => { sheet = { ...('check' in S ? { check: S.check } : {}), asks: S.asks, steps: S.steps, results: S.results, ...(S.cases ? { cases: S.cases } : {}), ...(S.type ? { type: S.type } : {}), ...(S.answer ? { answer: S.answer } : {}), ...(S.problem ? { problem: S.problem } : {}), ...(S.warn ? { warn: S.warn } : {}) }; try { return (await call({ ...solve(S.q), v }, T)).problems[0]; } finally { sheet = null; } };
 await t('acceptance: the problem of Qatar shows all five results, in order, from one list', async () => {
   const n = seen.length, p = await go(QATAR); assert.deepEqual(vals(p), FIVE); assert.deepEqual(p.items.map(i => [i.n, i.rows.length]), [['المطلوب 1', 2], ['المطلوب 2', 1], ['المطلوب 3', 1], ['المطلوب 4', 1]]); assert.equal(p.all, 1); assert.equal(seen.length, n + 1);
   assert.equal(p.answer, '1) قيمة الثابت: k = 4 ، النقطة B: (2, 1)\n2) أكبر طول: MN = 1 وحدة\n3) المساحة: (2)/(3) وحدة مربعة\n4) الحجم: (16π)/(5) وحدة مكعبة'); assert.ok(!p.asks && !p.results);
@@ -141,6 +143,56 @@ await t('contradictory page: the state travels with each result, sound results s
   n = seen.length; p = await go({ ...plain, warn: { k: 'none', t: '', a: '' } }); assert.equal(seen.length, n + 1); assert.ok(p.items.every(i => i.rows.every(r => !r.s))); // nothing disputed: no mark, no extra call
   assert.match(JSON.stringify(seen.find(q => /ORDER OF POINTS/.test(q.system || '')).system), /whose sum is longer than the diameter/);
   assert.ok(7 > 2 * 4 / Math.sqrt(3) && Math.abs(16 * Math.sqrt(3) - 4 * Math.PI / 3 - 23.5) < 0.05);
+});
+// ---------- the second look (engine.js): what can be computed is computed again; Claude is asked again only for a proved fault ----------
+const solves = () => seen.filter(q => q.output_config.format.schema.properties.problems?.items.properties.steps).length;
+await t('second look: a result that the program confirms is marked, without another call', async () => {
+  const S = { q: 'مستطيل محيطه ٢٨ سم ومساحته ٤٨ سم². أوجد بعديه.', asks: [A('1', '', 'الطول'), A('2', '', 'العرض')], steps: [{ t: '', m: 'س + ص = ١٤\nس ص = ٤٨' }, { t: '', m: 'س = ٨ ، ص = ٦' }], results: [R('1', '٨ سم'), R('2', '٦ سم')], check: 'let l, w: length\n2*(l + w) = 28\nl*w = 48\nl >= w\nwant 1: l -> 8\nwant 2: w -> 6' };
+  let n = seen.length, p = await go(S); assert.equal(seen.length, n + 1); assert.equal(p.ck, 'ok'); assert.equal(p.st, 'ok'); assert.ok(!('check' in p));
+  p = await go({ ...S, check: S.check.replace('l*w = 48', 'l*w = 45') }, 3); assert.notEqual(p.ck, 'ok'); // a number of the problem that the check does not use is no confirmation
+});
+await t('second look: a wrong sum goes back to the solver once, the right one comes out', async () => {
+  const bad = { q: 'احسب كتلة الجسم', asks: [A('1', '', 'الكتلة')], steps: [{ t: '', m: 'ك = (٢ × ٣٩٠٠٠٠٠)/(١٢٥٠٠) = ٦٢٤٠ جرام' }], results: [R('1', '٦٢٤٠ جرام')], check: '' }, good = { steps: [{ t: '', m: 'ك = (٢ × ٣٩٠٠٠٠٠٠)/(١٢٥٠٠) = ٦٢٤٠ جرام' }] };
+  repair = d => { assert.match(d.found[0], /= 624, but/); return good; }; let n = solves(), p = await go(bad); assert.equal(solves(), n + 2); assert.match(p.steps[0].m, /٣٩٠٠٠٠٠٠/); assert.ok(!p.ck);
+  repair = () => ({}); n = solves(); p = await go(bad); assert.equal(solves(), n + 2); assert.equal(p.ck, 'no'); // asked once, never in a circle
+});
+await t('second look: 7 cm chord in a circle of diameter 8√3/3, told as sound, comes out as a computed value with its reason', async () => {
+  const S = { q: 'في المثلث المتطابق الأضلاع الذي طول ضلعه 8 cm دائرة داخلية فيها وتر AB = 7 cm. أوجد ED.', asks: [A('1', '', 'طول ED')], steps: [{ t: '', m: '3 × 4 = 2 × ED\nED = 6 cm' }], results: [R('1', 'ED = 6 cm')], check: 'let r, x: length\nr = 8*sqrt(3)/6\nchord(7, r)\n3*4 = 2*x\nwant 1: x -> 6' };
+  repair = d => { assert.match(d.found.join(), /cannot exist with these data \(chord/); return {}; }; let p = await go(S); assert.equal(p.st, 'calc'); assert.equal(p.warn.k, 'conflict'); assert.deepEqual(p.items[0].rows.map(r => r.s || ''), ['', 'calc']); assert.match(p.warn.t, /طول الوتر أكبر من قطر الدائرة/); assert.match(p.answer, /قيمة حسابية فقط/);
+  repair = () => ({ warn: { k: 'conflict', t: 'الوتر أطول من القطر.', a: '' }, results: [{ ...R('1', 'ED = 6 cm'), s: 'calc', c: 'الوتر أطول من القطر' }] }); p = await go(S); assert.equal(p.items[0].rows[1].v, 'لا يوجد حل هندسي ممكن وفق المعطيات (الوتر أطول من القطر)'); repair = () => ({});
+});
+await t('second look: a forgotten root and a value outside the limits go back', async () => {
+  const S = { q: 'x² = 9', asks: [A('1', '', 'x')], steps: [{ t: '', m: 'x = 3' }], results: [R('1', 'x = 3')], check: 'let x: real\nx^2 = 9\nwant 1: x -> 3' }; let said = []; repair = d => { said = d.found; return {}; };
+  await go(S); assert.match(said[0], /not complete[^]*-3 and 3/); await go({ ...S, check: 'let x: length\nx^2 = 9\nwant 1: x -> 3; -3' }); assert.match(said[0], /breaks a limit/); await go({ ...S, check: 'let x: length\nx^2 = 9\nwant 1: x -> 5' }); assert.match(said.join(), /= 3 for result 1/); repair = () => ({});
+});
+await t('states without a value: no solution, impossible data, data missing, in the words of the language and in every version of the app', async () => {
+  for (const [s, ar, en] of [['none', 'لا يوجد حل', 'No solution exists'], ['impossible', 'معطيات مستحيلة التحقق', 'The data cannot all be true'], ['lack', 'المعطيات غير كافية لإيجاده', 'Not enough data to find it']]) {
+    const S = { q: 'x + y = 5 , x + y = 7', asks: [A('1', '', 'الحل')], steps: [{ t: '', m: '5 = 7' }], results: [{ ...R('1', ''), s, c: 'السبب' }], check: '' }, p = await go(S); assert.deepEqual(p.items[0].rows, [{ n: 'الحل', v: ar, s }, { n: '', v: 'السبب', s }]); assert.equal(p.st, s); assert.equal(p.answer, `الحل: ${ar} (السبب)`);
+    sheet = S; const e = (await call({ ...solve('x + y = 5'), lang: 'en', v: 2 }, T)).problems[0]; sheet = null; assert.match(e.answer, new RegExp(en)); }
+});
+await t('an order that the solution does not follow goes back: a proof without reasons, a why without words', async () => {
+  let said = ''; repair = d => { said = d.found.join(); return {}; };
+  await go({ q: 'برهن أن المثلث متساوي الساقين', type: 'proof', asks: [A('1', '', 'x')], steps: [{ t: '', m: 'أ ب = أ جـ' }], results: [] }); assert.match(said, /asks for a proof/); said = '';
+  await go({ q: 'علل: 5 عدد أولي', asks: [A('1', '', '')], steps: [{ t: '', m: '5' }], results: [R('1', '5')] }); assert.match(said, /asks why/); said = '';
+  await go({ q: 'أوجد القيمة العظمى المطلقة للدالة باستخدام المشتقة', asks: [A('1', '', '')], steps: [{ t: 'المشتقة الأولى', m: 'f′(x) = 0 عند x = 4' }], results: [R('1', '16')] }); assert.match(said, /absolute one/); repair = () => ({});
+});
+await t('a graph that is asked for: the marked points are computed from the function itself', async () => {
+  const p = await go({ q: 'ارسم منحنى الدالة f(x) = x² − 4x + 3', asks: [A('1', '', 'الرسم')], steps: [{ t: 'رأس المنحنى', m: '(2, −1)' }], results: [R('1', '(2, −1)')], check: 'plot: x^2 - 4*x + 3, -1, 5' }); assert.deepEqual(p.graph, { fns: [{ expr: 'x^2 - 4*x + 3', label: 'y' }], points: [[0, 3], [1, 0], [2, -1], [3, 0]], from: -1, to: 5 });
+});
+await t('the solver may write anything into "check": it never breaks a solution', async () => {
+  for (const check of ['', 'x', 'let', 'let a: b\nwant 1: a -> ', 'let x: real\nx = = 3', 'want 1: S(k^9, k, 1, 1e99) -> 3', 'let x: real\n' + 'x = 1\n'.repeat(400), '('.repeat(500), 'let x: real\nMAX(MAX(sin(x*y),x,0,9),y,0,9) = x\nwant 1: x -> 1', null, 7, '<script>']) { const p = await go({ q: '2+2', asks: [A('1', '', 'x')], steps: [{ t: '', m: '2 + 2 = 4' }], results: [R('1', '4')], answer: '4', check }); assert.equal(p.answer, '4'); assert.notEqual(p.ck, 'ok'); }
+});
+await t('reading: a sign with two readings is asked about, never a doubt that is not in the text', async () => {
+  read = [{ label: '1', maths: true, fig: false, text: 'أوجد ٣ن + ١ = ٧', doubts: [{ at: '٣ن', a: '٣ن', b: '٢ن', why: '' }, { at: 'zz', a: '', b: 'y', why: '' }, { at: '٧', a: '٧', b: '٧', why: '' }] }]; const p = (await call({ task: 'read', lang: 'ar', images: img }, T)).problems[0]; read = null; assert.deepEqual(p.doubts, [{ at: '٣ن', b: '٢ن', why: '' }]);
+});
+await t('pressed twice, or sent again within the hour: one answer, one payment, one count; another grade is another problem', async () => {
+  slow = 5; const b = { ...solve('7 + 8'), same: 1, cur: { c: 'eg', y: 'p3' } }, n = seen.length, d = 'device-twin'; const [x, y] = await Promise.all([job({ ...b, job: 'job-twin-00000001' }, d), job({ ...b, job: 'job-twin-00000002' }, d)]); slow = 1;
+  assert.equal(seen.length, n + 1); assert.deepEqual(x.end.problems, y.end.problems); assert.equal((await job({ ...b, job: 'job-twin-00000003' }, d)).end.problems.length, 1); assert.equal(seen.length, n + 1);
+  await job({ ...b, job: 'job-twin-00000004', cur: { c: 'eg', y: 'p4' } }, d); assert.equal(seen.length, n + 2); await job({ ...b, job: 'job-twin-00000005', lang: 'en' }, d); assert.equal(seen.length, n + 3); await job({ ...b, job: 'job-twin-00000006' }, 'device-other'); assert.equal(seen.length, n + 4);
+  mode = '429'; assert.ok((await job({ ...b, job: 'job-twin-00000007', cur: null }, d)).err); mode = 'ok'; assert.ok((await job({ ...b, job: 'job-twin-00000008', cur: null }, d)).end); // a failure is not kept
+});
+await t('times, cost and second looks are added up by kind, without a text or a device number', async () => {
+  await new Promise(f => setTimeout(f, 100)); const P = (await usage()).perf, k = Object.fromEntries(P.map(r => [r[1], r[2]])); assert.ok(P.length); const one = k['solve:numbers']; assert.ok(one.n >= 1 && one.ms > 0 && one.usd > 0 && one.calls >= 1); assert.ok(k['solve:same'].n >= 1); assert.ok(k['solve:failed'].n >= 1); assert.ok(!/device|7 \+ 8/.test(JSON.stringify(P)));
 });
 await t('cone in a sphere: sign of the derivative on both sides, the extra value is not taken for a result', async () => {
   const S = { q: 'أوجد أبعاد أكبر مخروط دائري قائم يمكن وضعه داخل كرة نصف قطرها 12 cm.', asks: [A('1', '', 'الارتفاع'), A('2', '', 'نصف قطر القاعدة')], answer: 'x', results: [R('1', 'h = 16 cm'), R('2', 'r = 8√2 cm')],
