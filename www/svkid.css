@@ -48,3 +48,8 @@
 .kdp-w td{padding:3px;text-align:center;vertical-align:middle}.kdp-w td.bs{font-size:2.2em;border-radius:14px;background:#fdf3e4}
 
 .kdp-row.one{flex-wrap:nowrap;gap:2px}.kdp-row.one .kdp-c{min-width:0;padding:3px 2px;flex:0 1 auto}.kdp-row.one .kdp-c>i{font-size:clamp(1em,7vw,1.5em)}
+
+/* drawings inside the steps (kidstep.js): their own light sheet, the same on every theme */
+.ks{margin:10px 0 2px;padding:10px 8px 8px;border-radius:14px;background:#fffdf7;color:#22304a;border:1px solid #e3d9bd}.ks figcaption{font-size:.95em;font-weight:600;line-height:1.7;margin:0 4px 6px;color:#22304a}.ks figcaption:empty{display:none}.ks-p svg{display:block;width:100%;max-width:460px;height:auto;margin:0 auto}.ks .ks-kd{background:none;border:0;box-shadow:none;padding:0;margin:0}
+.paper .ks{font-family:'Segoe UI','Noto Sans Arabic',Roboto,Arial,sans-serif;font-size:16px;max-width:480px}
+.ks-btn{margin:14px 0}.ks-btn>button{width:100%;min-height:50px;border-radius:14px;border:2px solid #e0b14a;background:#fff6dc;color:#4a3200;font-family:inherit;font-size:1.08em;font-weight:700;line-height:1.5;padding:8px 12px;cursor:pointer}.ks-ask{margin-top:10px;padding:12px;border-radius:14px;background:#fffdf7;color:#22304a;border:1px solid #e3d9bd}.ks-ask .ks{border:0;padding:4px 0}.ks-n{display:block;font-size:.85em;color:#6a5a2c}.ks-t{margin:4px 0;font-weight:700;color:#22304a}.ks-no{margin:0;line-height:1.8;color:#22304a}.ks-nav{display:flex;gap:10px;margin-top:8px}.ks-nav button{flex:1;min-height:46px;border-radius:12px;border:0;background:#1f63d6;color:#fff;font-family:inherit;font-size:1em;font-weight:700}.ks-nav button:disabled{opacity:.35}

@@ -174,6 +174,12 @@
   // the year written on the sheet itself wins over everything
   function sheetYear(t) { const m = /الصف\s+(?:ال)?(أول|اول|ثاني|ثالث|رابع|خامس|سادس)\s+(?:ال)?[اإ]بتدائي/.exec(norm(t)), g = m && { 'أول': 1, 'اول': 1, 'ثاني': 2, 'ثالث': 3, 'رابع': 4, 'خامس': 5, 'سادس': 6 }[m[1]]; return g ? { l: g <= 3 ? 1 : 2, g } : null; }
   const childlike = M => M.nt.length < 260 && !ADV.test(M.nt) && M.ops.length <= 3;
+  // a problem of the primary school whatever year is written in the profile (the problem decides): a story, plain numbers in every step, none of the signs and words of later years
+  const LATER = /بيانات|(?:^|\s)(?:ظا|جا|جتا|لو)(?=\s|\(|$)|[∩∪]|كتل[ةه]|قو[ةه]|عجل[ةه]|تباين|معياري|وسيط|ربيع|تكرار|فتر[ةه]|متتالي|تكبير|تصغير|تطابق|متطابق|تشابه|متشابه|قطاع|مخروط|[أا]سطوان|معين|قطر|مثلث|مظلل|خصم|discount|triangle|مماس|شغل|نيوتن|جول|دال[ةه]|ميل|تناسب|مقياس|منحرف|تبسيط|بسّ?ط|حلل إلى|فائد[ةه]|ربح|خسار|احتمال|عشوائي|سرع[ةه]|قدر[ةه]|[Pp]robab|\bvarianc|deviation|median|\bmean\b|average|quartile|frequen|interval|sequence|expression|simplif|tangent|radius|diameter|ratio|interest|committee|\bwork\b|power|newton|joule|slope|function|angle|perpendic|parallel|speed|velocity|random|\b(?!(?:LE|EGP|SAR|QAR|SR|QR|AED|KWD|KD|A|I)\b)[A-Z]{1,3}\b/;
+  function primary(M) {
+    if (!M || M.hard || !M.story || LATER.test(M.nt) || M.nums.some(n => n.v > 99999) || M.nums.length < 2) return false; const s = norm(M.steps.map(z => (z.t || '') + '\n' + (z.m || '')).join('\n') + '\n' + M.answer);
+    if (HIGH.test(sq(s)) || /(?:^|[^\u0621-\u064A])[سصعنهر]\s*[=+\-*<>]|\b[a-z]\b\s*[=+\-*<>^]|\(\s*-|[=*:]\s*-\s*\d|(?:^|\n)\s*-\s*\d/m.test(s) || LATER.test(s)) return false; return true;
+  }
   function level(M, cur, age) { // { l: 0..2, g: year 0..6 } or null = the solution page as it is
     const p = sheetYear(M.raw) || yearOf(cur, age);
     if (p && p.l < 3) { const l = Math.max(p.l, M.need); return { l, g: l === p.l ? p.g : l === 1 ? 2 : 4, auto: 1 }; }
@@ -385,7 +391,7 @@
   /* ---------- the screen ---------- */
   const eqNode = (t, ar, cls) => { const b = el('div', 'kd-eq ' + (cls || '')); b.dir = ar ? 'rtl' : 'ltr'; t.forEach(x => { if (typeof x === 'string') return b.append(el('span', '', x)); const s = el('b', x.q ? 'q' : ''); s.style.color = x.c || ''; if (x.fr) { s.classList.add('fr'); s.append(el('i', '', x.fr[0]), el('i', '', x.fr[1])); } else s.textContent = x.s; b.append(s); }); return b; };
   // 3/4 in a sentence is drawn as a fraction, one number over the other
-  const fracs = r => { const w = document.createTreeWalker(r, 4), l = []; while (w.nextNode()) l.push(w.currentNode); l.forEach(t => { const p = t.parentNode, m = t.nodeValue.split(/((?:[\d٠-٩]+)\/(?:[\d٠-٩]+))(?![\d٠-٩/])/); if (m.length < 3 || p.closest('svg,.kd-node') || /\/$/.test(m[0])) return; const f = document.createDocumentFragment(); m.forEach((x, i) => { if (!(i % 2)) return f.append(x); const [a, b] = x.split('/'), s = el('span', 'kd-fr'); s.append(el('i', '', a), el('i', '', b)); s.setAttribute('aria-label', x); f.append(s); }); p.replaceChild(f, t); }); };
+  const fracs = r => { const w = document.createTreeWalker(r, 4), l = []; while (w.nextNode()) l.push(w.currentNode); l.forEach(t => { if (/\)\s*\/\s*\(/.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(/\(([\d٠-٩]+)\)\s*\/\s*\(([\d٠-٩]+)\)/g, '$1/$2'); const p = t.parentNode, m = t.nodeValue.split(/((?:[\d٠-٩]+)\/(?:[\d٠-٩]+))(?![\d٠-٩/])/); if (m.length < 3 || p.closest('svg,.kd-node') || /\/$/.test(m[0])) return; const f = document.createDocumentFragment(); m.forEach((x, i) => { if (!(i % 2)) return f.append(x); const [a, b] = x.split('/'), s = el('span', 'kd-fr'); s.append(el('i', '', a), el('i', '', b)); s.setAttribute('aria-label', x); f.append(s); }); p.replaceChild(f, t); }); };
   // a calculation inside a sentence keeps its own direction and stays in one piece
   const sums = (r, ar) => r.querySelectorAll('.kd-s').forEach(e => { const m = e.textContent.split(/([\d٠-٩][\d٠-٩٫.,%٪ ]*[+−×÷=][\d٠-٩٫.,%٪ +−×÷=()]*[\d٠-٩])/); if (m.length < 3) return; e.textContent = ''; m.forEach((x, i) => { if (!(i % 2)) return e.append(x); const b = el('bdi', 'kd-in1', x); b.dir = ar ? 'rtl' : 'ltr'; e.append(b); }); });
   const NAMES = () => [L('الروضة', 'Nursery', 'Maternelle', 'Infantil', 'Pré-escolar'), L('الصفوف ١–٣', 'Years 1–3', 'Années 1–3', 'Cursos 1–3', 'Anos 1–3'), L('الصفوف ٤–٦', 'Years 4–6', 'Années 4–6', 'Cursos 4–6', 'Anos 4–6'), L('الحلّ المكتوب', 'Written solution', 'Solution écrite', 'Solución escrita', 'Resolução escrita')];
@@ -431,16 +437,18 @@
     start(); paint(); box._kid = { go, state: () => ({ at, way, sub, lv, n: B.pages.length }), pages: () => B.pages }; return box;
   }
 
-  window.MWKid = { read, level, build: (M, lv, cur, lg) => { lang = lg || 'ar'; return build(M, lv, cur); }, norm, calcs, parse, yearOf, panel };
+  window.MWKid = { read, level, primary, yearNow: () => yearOf(window.MWCur ? MWCur() : null, age()), build: (M, lv, cur, lg) => { lang = lg || 'ar'; return build(M, lv, cur); }, norm, calcs, parse, yearOf, panel };
   if (!S || !S._render) return;
 
   /* ---------- on the solution page ---------- */
   const age = () => { try { return +(window.App && App.profile && App.profile.age) || 0; } catch (e) { return 0; } }, base = S._render;
   // the solution's own cards, drawn by the solver itself, for a solution whose calculations we do not draw
-  function cards(e) { const out = S.out, h = S.hand, last = S.last, w = el('div'); S.out = w; S.hand = false; try { S._pv = 1; base.call(S, e); } catch (x) { w.textContent = ''; } finally { S._pv = 0; S.out = out; S.hand = h; S.last = last; } return [...w.children].filter(c => /sv-card|sv-answer/.test(c.className) && !/sv-photo-q|sv-check/.test(c.className)); }
+  function cards(e) { const out = S.out, h = S.hand, last = S.last, w = el('div'); S.out = w; S.hand = false; try { S._pv = 1; base.call(S, e); steps9(e, w); } catch (x) { w.textContent = ''; } finally { S._pv = 0; S.out = out; S.hand = h; S.last = last; } return [...w.children].filter(c => /sv-card|sv-answer/.test(c.className) && !/sv-photo-q|sv-check/.test(c.className)); }
+  // the drawings inside the steps (kidstep.js)
+  function steps9(e, box) { const k = lang; try { window.MWKidStep && MWKidStep.onPage(window.MWNt && MWNt.sol ? MWNt.sol(e, S.sl()) || e : e, box); } catch (x) { window.console && console.warn('step drawings', x); } lang = k; }
   S._render = function (e) {
     if (!this._pv && this.out === this.mainOut) this.out.classList.remove('kd-on'); // the writing style is for the written solution, not for the pictures
-    const r = base.apply(this, arguments); if (this._pv || !e || e.multi) return r;
+    const r = base.apply(this, arguments); if (this._pv || !e || e.multi) return r; steps9(e, this.out);
     try {
       const lg = this.sl(), v = window.MWNt && MWNt.sol ? MWNt.sol(e, lg) || e : e, out = this.out, cur = window.MWCur ? MWCur() : null; lang = lg;
       let M = read(v, lg); if (!M && v !== e) M = read(e, lg); const yr = yearOf(cur, age());
