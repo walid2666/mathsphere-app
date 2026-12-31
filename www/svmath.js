@@ -160,7 +160,7 @@
     return Q.map(q => q.ltr ? { r: false, l: parse(q.s), in: 1 } : { raw: q.s });
   }
   // a problem with choices: every choice on its own line
-  const rows = t => String(t == null ? '' : t).replace(/^المطلوب:\s*(?=المعطيات)/, '').replace(/\s*\n\s*/g, '\n').replace(/[ \t]*[،,؛;]?[ \t]+(?=\(?[2-9٢-٩]\)\s)/g, (m, i, z) => /^\s*∴?\s*\(?[1١]\)\s/.test(z) ? '\n' : m).replace(/[ \t]*[.،,؛;]?[ \t]+(?=(?:و)?(?:المطلوب|Part|Partie|Parte)\s?[2-9٢-٩]\s?[:：])/g, (m, i, z) => /(?:المطلوب|Part|Partie|Parte)\s?[1١]\s?[:：]/.test(z.slice(0, i)) ? '\n' : m).replace(/[ \t؛;]+(?=\(?(?:أ|ا|ب|ج|جـ|د|هـ|[a-eA-E])\)\s)/g, (m, i, z) => /(?:^|\s)\(?(?:أ|ا|a|A)\)\s/.test(z) && /(?:^|\s)\(?(?:ب|b|B)\)\s/.test(z) ? '\n' : m).split('\n').filter(x => x.trim());
+  const rows = t => String(t == null ? '' : t).replace(/^المطلوب:\s*(?=المعطيات)/, '').replace(/\s*\n\s*/g, '\n').replace(/[ \t]*[،,؛;]?[ \t]+(?=\(?[2-9٢-٩]\)\s)/g, (m, i, z) => /^\s*∴?\s*\(?[1١]\)\s/.test(z) ? '\n' : m).replace(/[ \t]*[.،,؛;]?[ \t]+(?=(?:و)?(?:المطلوب|Part|Partie|Parte)\s?[2-9٢-٩]\s?[:：])/g, (m, i, z) => /(?:المطلوب|Part|Partie|Parte)\s?[1١]\s?[:：]/.test(z.slice(0, i)) ? '\n' : m).replace(/(?<!الاختيار|Choice|Choix|Opción|Alternativa)[ \t؛;]+(?=\(?(?:أ|ا|ب|ج|جـ|د|هـ|[a-eA-E])\)\s)/g, (m, i, z) => /(?:^|\s)\(?(?:أ|ا|a|A)\)\s/.test(z) && /(?:^|\s)\(?(?:ب|b|B)\)\s/.test(z) ? '\n' : m).split('\n').filter(x => x.trim());
 
   // what the offline solver writes on one line of a keyboard: (a) ÷ (b) is a fraction, ∫ [0 , 1] has limits, and values far apart are separate results
   const sm = (t, m) => /^[−-]?[0-9]+$/.test(t) ? t.replace(/./g, h => m[/[0-9]/.test(h) ? h : 10]) : null;
@@ -232,7 +232,10 @@
     const C = [...by].map(([c, res], i) => ({ title: IFS.test(c) ? c : U[2] + c, k: 'if', steps: i ? [] : e.steps.slice(from), res, say: '', note: U[3] })), flat = I.map(i => i.rows.map(r => (r.n ? r.n + ': ' : '') + r.v).join('. ')).join('\n');
     return Object.assign({}, e, { items: I, all: 1, base: flat, cases: C, steps: e.steps.slice(0, from), warn: Object.assign({}, e.warn, { a: '' }), answer: [flat].concat(C.map(c => U[4] + ' (' + c.title + '): ' + c.res.map(r => (r.n ? r.n + ': ' : '') + r.v).join(' ؛ ') + '. ' + c.note)).join('\n') });
   }
-  function prep(e) { // saved solutions too
+  // the answer as every view shows it: all components in their order, the letter of a choice apart from the number of the question (final() in server/plan.js)
+  const ends = new WeakMap();
+  function prep(e0) { const e = prep0(e0); if (!e || !window.MWPlan || !e.photo || e.multi || e.proof || !Array.isArray(e.steps)) return e; let f = ends.get(e); if (!f) { try { f = MWPlan.final(e, inAr(e) ? 'ar' : S ? S.sl() : 'en'); } catch (x) { f = e; } ends.set(e, f); ends.set(f, f); if (f !== e) mended.add(f); } return f; }
+  function prep0(e) { // saved solutions too
     if (!e || !e.photo || e.multi) return e;
     { const a = apart(e); if (a !== e) e = a; }
     if (!mended.has(e)) { mended.add(e); if (e.problem && indOf(e)) e.problem = e.problem.replace(/^(\s*\(?)([0-9]{1,2})(?=\s?[).-])/gm, (m, a, d) => a + ad(d)); ['problem', 'given', 'required', 'construction'].forEach(k => { if (e[k]) e[k] = mend(e[k]); }); if (e.answer) e.answer = mend(e.answer, 1); every(e).forEach(x => { if (x.t) x.t = mend(x.t); if (x.m) x.m = each1(mend(x.m, 1)); }); extra(e, t => mend(t)); if (Array.isArray(e.steps)) { const ar = inAr(e); every(e).forEach(x => { if (x.t) x.t = once(head(x.t, ar)); if (x.m) x.m = once(x.m); }); (e.items || []).forEach(x => { if (x.n) x.n = head(x.n, ar); }); (e.cases || []).forEach(c => { if (c.title) c.title = head(c.title, ar); }); } }
@@ -346,7 +349,7 @@
     ind = b.mx.ind; c = ctx; let setHd = -1; const F0 = c.font, M0 = boxes(F0), small = k => boxes(F0.replace(/([\d.]+)px/, (m, v) => (v * k).toFixed(1) + 'px')), out = []; let M = M0; const gap = M0.fs * .28;
     const MX = max; (b.k === 't' ? String(b.mx.eng ? pre(b.t) : b.t).split('\n').filter(x => x.trim()) : b.raw ? String(b.t).split('\n') : b.k === 'ans' ? answers(b.mx.eng ? pre(b.t) : b.t, b.mx.ar).split('\n') : rows(b.mx.eng ? pre(b.t) : b.t)).reduce((l, t, i, A) => { if (b.k !== 'ans') return l.concat(t); const re = /^([^:=≈]{4,}:) +(.*[=≈].*)$/, far = x => re.test(x) && c.measureText(x.replace(/\)\/\(/g, '')).width > max * .92, q = A.some(far) && re.exec(t); return l.concat(q ? [q[1], q[2]] : [t]); }, []) /* one name too long for its value to stand beside it: every value of the box stands under its name */.forEach(t => {
       max = MX; ind = b.mx.ind && !(b.mx.r && latin(t)); const an = b.k === 'ans'; M = an && (RQ.test(t) || b.raw && /^[^=]{2,40}:$/.test(t)) ? small(1.0001) : an && /^\(.*\)$/.test(t) && note(t) ? small(1) : b.k === 'm' && t.length < 32 && ST.test(t) ? small(1.0001) : M0;
-      let lb = an && (LB.exec(t) || b.raw && /^[^0-9٠-٩=:()]{2,24}: (?=\S)/.exec(t)); if (lb) t = t.slice(lb[0].length);
+      let lb = an && (LB.exec(t) || b.raw && /^[^0-9٠-٩=:()_]{2,24}: (?=\S)/.exec(t)); if (lb) t = t.slice(lb[0].length);
       const P = parts(t, b.mx.r); P.forEach(p => { if (p.l) p.l = ints(p.l); }); let R = /[\u0621-\u064A]/.test(t) || P.some(q => q.r); const N1 = out.length;
       if (lb && !R && /[\u0621-\u064A]/.test(lb[0])) { // an Arabic name and a value in x, y: the name on the right, the value after it; a value too long for the rest of the line stands below
         const n = small(1).T(lb[0].trim(), M0.fs, true); if (P.length === 1 && P[0].l && M.seq(P[0].l, M.fs, false).w + n.w + gap <= max) { R = true; P[0].in = 1; } else { out.push(Object.assign(line([{ b: n }], n.w, true, gap), { rq: 1 })); lb = null; }
@@ -412,7 +415,7 @@
     try {
       ind = b.mx.ind;
       return (b.k === 't' ? String(src).split('\n').filter(x => x.trim()) : b.raw ? String(b.t).split('\n') : an ? answers(src, b.mx.ar).split('\n') : rows(src)).map(t => {
-        ind = b.mx.ind && !(b.mx.r && latin(t)); const hd = an && (RQ.test(t) || b.raw && /^[^=]{2,40}:$/.test(t)) || b.k === 'm' && t.length < 32 && ST.test(t), lb = an && (LB.exec(t) || b.raw && /^[^0-9٠-٩=:()]{2,40}: (?=\S)/.exec(t));
+        ind = b.mx.ind && !(b.mx.r && latin(t)); const hd = an && (RQ.test(t) || b.raw && /^[^=]{2,40}:$/.test(t)) || b.k === 'm' && t.length < 32 && ST.test(t), lb = an && (LB.exec(t) || b.raw && /^[^0-9٠-٩=:()_]{2,40}: (?=\S)/.exec(t));
         const v = lb ? t.slice(lb[0].length) : t, P = parts(v, b.mx.r); P.forEach(p => { if (p.l) p.l = ints(p.l); });
         return { t: v, name: lb ? lb[0].trim() : '', R: /[\u0621-\u064A]/.test(v) || P.some(q => q.r), hd, nt: an && /^\(.*\)$/.test(v) && note(v), P };
       });
@@ -459,10 +462,12 @@
   function marks(e) { clock(e); if (!e || e._num) return; e._num = 1; ['problem', 'q', 'answer', 'given', 'required', 'construction'].forEach(k => { if (typeof e[k] === 'string') e[k] = num(e[k]); }); every(e).forEach(x => { if (x.t) x.t = num(x.t); if (x.m) x.m = num(x.m); }); extra(e, num); west(e); }
   const of = e => { const o = of0(e); if (o) o.ar = !!(e._arx || e._ar) || inAr(e); return o; }, of0 = e => e && e._arx ? { ind: !!e._arx.d, r: true, eng: 1 } : e && e._ar && window.MWNt && !e.error && S && S.sl() === 'ar' ? { ind: !!e._ar.d, r: true, eng: 1 } : e && e.photo && (marks(e), 1) && Array.isArray(e.steps) && !(e.check === 'engine' || e.check === 'fixed') ? { ind: indOf(e), r: rtlOf(e) && /[\u0621-\u064A]/.test(every(e).map(x => x.m + x.t).join('')) } : e && Array.isArray(e.steps) && !e.error ? { ind: false, r: false, eng: 1 } : null;
   const ord = a => cur && cur.r && cur.ind ? ad(a) : String(a); // step numbers in the solution's own digits
-  const arno = e => e && (e._arx || e._ar) ? !!(e._arx || e._ar).d : !(e && e.photo && Array.isArray(e.steps)) ? /[٠-٩]/.test(e ? e.answer + every(e).map(x => x.m).join('') : '') : indOf(e) || !/[0-9]/.test(itemNo(nobr(e.problem || '')));
+  // the step numbers of one sheet are written with one kind of digits, those of the sheet: never ١٢٣ in one question and 123 in the next
+  const arno = e => { const M = window.Solver && Solver.last && Solver.last.multi; if (!(M && e && e.photo && M.length > 1 && M.some(x => x === e || x.problem === e.problem || x.label === e.label))) return arno1(e); if (kindOf.L !== M) { kindOf.L = M; const t = M.map(x => x.problem || '').join('\n'), a = (t.match(/[٠-٩]/g) || []).length, b = (itemNo(nobr(t)).match(/[0-9]/g) || []).length; kindOf.v = a + b ? a >= b && a > 0 : arno1(M[0]); } return kindOf.v; }, kindOf = {};
+  const arno1 = e => e && (e._arx || e._ar) ? !!(e._arx || e._ar).d : !(e && e.photo && Array.isArray(e.steps)) ? /[٠-٩]/.test(e ? e.answer + every(e).map(x => x.m).join('') : '') : indOf(e) || !/[0-9]/.test(itemNo(nobr(e.problem || '')));
   // a steep curve (a fifth power, an exponential) would squash everything near the marked points flat: then the graph shows what happens there
   window.MWYR = (c, p, v, x) => { let a = 0, b = 0; (p.length ? p : [0]).forEach(q => { for (let i = -10; i <= 10; i++) c.forEach(A => { const y = A.fx(q + i / 10); if (isFinite(y)) { a = Math.min(a, y); b = Math.max(b, y); } }); }); return b - a > 0 && x - v > 60 * (b - a) ? [a - (b - a) * .35, b + (b - a) * .35] : null; };
-  window.MWMx = { put(l, box, r, i) { const o = ind; ind = !!i; try { put(l, box, r); } finally { ind = o; } }, num, ord, arno, latin, dom, lines, covers, draw, fix, copy, page, lang, plain, of, parse, rtl, rows, answers, steps, mend, read };
+  window.MWMx = { put(l, box, r, i) { const o = ind; ind = !!i; try { put(l, box, r); } finally { ind = o; } }, num, ord, arno, latin, dom, lines, covers, draw, fix, copy, page, lang, plain, of, parse, rtl, rows, answers, steps, whole: prep, show(n, t, e) { const old = cur; cur = of(e); n.classList.add('sv-tt'); try { return dom(n, t); } finally { cur = old; } }, mend, read };
   const S = window.Solver;
   if (S) ['_render', 'renderHints'].forEach(k => { const f = S[k]; if (f) S[k] = function (e) { e = k === '_render' ? steps(e) : prep(e); arguments[0] = e; const old = cur; cur = of(e); hold = k === 'renderHints' ? cur : null; try { return f.apply(this, arguments); } finally { cur = old; } }; });
   // a question that mixes Arabic words with x, y maths is unreadable in a plain text box: once solved it is shown typeset; a tap goes back to writing
