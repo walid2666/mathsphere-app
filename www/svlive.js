@@ -8,6 +8,8 @@
   const TX = {
     back: ['جارٍ استكمال الحلّ…', 'Picking the solution up again…', 'Reprise de la solution…', 'Retomando la solución…', 'A retomar a resolução…'],
     cut: ['انقطع الاتصال قبل أن يصلك الحلّ. اضغط «إعادة المحاولة» لتستكمله، ولن تُحتسب عليك هذه المسألة مرتين.', 'The connection was cut before the solution reached you. Tap “Try again” to pick it up; this problem is not counted twice.', 'La connexion a été coupée avant l’arrivée de la solution. Touche « Réessayer » pour la reprendre ; ce problème n’est pas compté deux fois.', 'La conexión se cortó antes de que llegara la solución. Toca «Reintentar» para retomarla; este problema no se cuenta dos veces.', 'A ligação caiu antes de a resolução chegar. Toca em «Tentar de novo» para a retomar; este problema não conta duas vezes.'],
+    no: ['المسألة', 'Problem', 'Problème', 'Problema', 'Problema'],
+    due: ['الرسم المطلوب يظهر هنا بعد اكتمال الحلّ.', 'The drawing that is asked for appears here when the solution is complete.', 'Le dessin demandé apparaît ici quand la solution est terminée.', 'El dibujo pedido aparece aquí cuando la solución esté completa.', 'O desenho pedido aparece aqui quando a resolução estiver completa.'],
     again: ['إعادة المحاولة', 'Try again', 'Réessayer', 'Reintentar', 'Tentar de novo']
   };
   const id = () => { const b = crypto.getRandomValues(new Uint8Array(15)); return Array.from(b, x => ('0' + x.toString(16)).slice(-2)).join(''); };
@@ -75,6 +77,8 @@
         const w = document.createElement('div'), h = S.hand, keep = S.last; if (ids.length > 1) w.className = 'sv-live-one'; S.out = w; S.hand = false;
         try { S._pv = 1; S._render({ photo: true, problem: String((items[k] || {}).problem || ''), steps: P[k].map(s => s.title ? { t: '', m: s.title } : s), answer: '' }); } catch (e) {} finally { S._pv = 0; S.out = out; S.hand = h; S.last = keep; }
         w.querySelectorAll('.sv-photo-q, .sv-answer, .sv-note, .sv-check').forEach(e => e.remove()); box.append(w);
+        if (ids.length > 1) { const b = document.createElement('p'); b.className = 'sv-live-n'; b.textContent = L(TX.no) + ' ' + (+k + 1); w.prepend(b); }
+        const A = window.MWKidAsk; if (A && A.due({ problem: (items[k] || {}).problem })) { const d = document.createElement('p'); d.className = 'sv-live-due'; d.textContent = '🖼️ ' + L(TX.due); w.append(d); }
       });
       const nw = box.querySelectorAll('.sv-card'); for (let i = n; i < nw.length; i++) nw[i].classList.add('sv-new'); n = nw.length;
       this_.any = n > 0;
