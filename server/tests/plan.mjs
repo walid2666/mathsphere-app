@@ -1,0 +1,46 @@
+// THE PLAN AND THE DRAWINGS WITHOUT AI, on problems that nobody wrote down: names, numbers, digits, language, order and colours change with the seed.
+//   node server/tests/plan.mjs [seed] [rounds]      free, no network. The measuring below is its own, it does not use the measuring of plan.js.
+import { demands, build, cover, unmet, conditions, construct, model, settle, verdict, foreign, relations } from '../plan.js';
+let S = +(process.argv[2] || 3), N = +(process.argv[3] || 40); const R = () => (S = (S * 1103515245 + 12345) % 2147483648) / 2147483648, I = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = l => l[I(0, l.length - 1)], mix = l => l.map(x => [R(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+const AR = s => String(s).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]), dg = s => R() < .5 ? AR(s) : String(s), T = {}, bad = []; const ok = (k, c, why) => { const t = T[k] ||= [0, 0]; t[1]++; if (c) t[0]++; else bad.push(k + ': ' + why); };
+const near = (a, b, e = 1e-4) => Math.abs(a - b) <= e * (1 + Math.abs(b)), D = (p, q) => Math.hypot(p.x - q.x, p.y - q.y), ang = (a, b, c) => { const u = [a.x - b.x, a.y - b.y], v = [c.x - b.x, c.y - b.y]; return Math.acos((u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v)) * 180 / Math.PI; };
+const LAT = () => mix('ABCDEFGHKLMNPQRSTUVW'.split('')), ARL = () => mix('أ ب ج د هـ س ص ع ل م ن ك ر ف ق'.split(' ')), one = (q, sol) => { const W = demands(q, true), O = W.map(w => build(w, q, sol || { names: [], text: q }, pick(['ar', 'en', 'fr']))); return { W, O, all: O.every(Boolean) ? O.flat() : null }; };
+const at = (d, n) => d.pts.find(p => p.t.replace(/ـ/g, '') === n.replace(/ـ/g, '')), cm = ar => ar ? 'سم' : 'cm';
+for (let r = 0; r < N; r++) {
+  const ar = R() < .6, L = (ar ? ARL() : LAT()), s2 = (a, b) => ar ? a + ' ' + b : a + b, A = L[0], B = L[1], C = L[2], E = L[3], sep = ar ? ' ، ' : ', ';
+  { // a triangle by two sides and the angle between them; the third side by the law of cosines
+    const a = I(3, 9), b = I(3, 9), g = I(25, 140), q = (ar ? `ارسم المثلث ${A} ${B} ${C} الذي فيه ` : `Draw triangle ${A}${B}${C} with `) + mix([`${s2(A, B)} = ${dg(a)} ${cm(ar)}`, `${s2(B, C)} = ${dg(b)} ${cm(ar)}`, `∠${B} = ${dg(g)}°`]).join(sep), o = one(q), d = o.all && o.all[0]; if (Math.min(a, b) / Math.max(a, b) > .3) ok('triangle, two sides and an angle', d && near(D(at(d, A), at(d, B)), a) && near(D(at(d, B), at(d, C)), b) && near(ang(at(d, A), at(d, B), at(d, C)), g, 1e-3) && d.lines.filter(l => l.t).length === 2, q);
+  }
+  { // three sides, possible or not
+    const a = I(3, 9), b = I(3, 9), c = I(2, 14), can = a + b > c && a + c > b && b + c > a, q = (ar ? `ارسم المثلث ${A} ${B} ${C} حيث ` : `Draw triangle ${A}${B}${C} where `) + [`${s2(A, B)} = ${dg(a)} ${cm(ar)}`, `${s2(B, C)} = ${dg(b)} ${cm(ar)}`, `${s2(A, C)} = ${dg(c)} ${cm(ar)}`].join(sep), d = one(q).all, thin = can && Math.max(a, b, c) / (a + b + c) > .485;
+    if (!thin) ok(can ? 'triangle, three sides' : 'triangle that cannot exist: no drawing', can ? d && near(D(at(d[0], A), at(d[0], C)), c) && near(D(at(d[0], A), at(d[0], B)), a) : !d, q);
+  }
+  { // two figures that the solution names: the drawing shows those, with their angles
+    const x = I(4, 8), y = I(3, 6), g = I(40, 75), h = I(2, 4), k = I(2, 4), q = 'ارسم رباعيي أضلاع مختلفين بكل منهما زاوية حادة، ثم حدد الزاوية الحادة في كل شكل.', [a, b, c, e, f, g1, h1, i1] = LAT(), t = `متوازي أضلاع ${a}${b}${c}${e} وشبه منحرف ${f}${g1}${h1}${i1}\n${a}${b} = ${x} سم ، ${a}${e} = ${y} سم ، ∠${a} = ${g}° ؛ ${f}${g1} ∥ ${i1}${h1} ، ∠${f} = ∠${i1} = 90° ، ${f}${g1} = ${h + k} سم ، ${f}${i1} = ${k} سم ، ${i1}${h1} = ${h} سم`, d = one(q, { names: [], text: t }).all;
+    ok('figures of the solution', d && d.length === 2 && near(ang(at(d[0], e), at(d[0], a), at(d[0], b)), g, 1e-3) && near(ang(at(d[1], f), at(d[1], g1), at(d[1], h1)), 45, 1e-3) && d[0].ang.some(z => z.t === g + '°') && d[1].ang.some(z => near(z.p[2], at(d[1], g1).x) && near(z.p[3], at(d[1], g1).y)), t);
+  }
+  { // relations between lines, in any order, each its own drawing
+    const n = LAT(), rel = mix(['par', 'perp', 'cross']).slice(0, 2), w = { par: ['يوازي', 'is parallel to'], perp: ['عمودي على', 'is perpendicular to'], cross: ['يقطع', 'intersects'] }, q = rel.map((k, i) => { const [p, z] = [n[4 * i] + n[4 * i + 1], n[4 * i + 2] + n[4 * i + 3]]; return ar ? `ارسم المستقيمين: المستقيم ${p} ${w[k][0]} المستقيم ${z}.` : `Draw the lines: line ${p} ${w[k][1]} line ${z}.`; }).join('\n'), o = one(q), d = o.all;
+    ok('lines and their relation', d && d.length === 2 && d.every((f, i) => { const P = [0, 1, 2, 3].map(j => at(f, n[4 * i + j])); if (P.some(p => !p)) return false; const u = [P[1].x - P[0].x, P[1].y - P[0].y], v = [P[3].x - P[2].x, P[3].y - P[2].y], c = (u[0] * v[1] - u[1] * v[0]) / Math.hypot(...u) / Math.hypot(...v); return rel[i] === 'par' ? Math.abs(c) < 1e-6 : rel[i] === 'perp' ? Math.abs(Math.abs(c) - 1) < 1e-6 : Math.abs(c) > .05; }), q);
+    if (d) { const f = JSON.parse(JSON.stringify(d[0])); f.pts[0].t = 'Z'; ok('a line with a wrong name is refused', !!unmet(f, o.W[0]), q); ok('the drawing of another request is refused', rel[0] === 'cross' || !!unmet(d[1], o.W[0]), q); ok('one of two is not both', cover(o.W, [d[0]]).open.length === 1, q); }
+  }
+  { // bars, pie, line graph: names and numbers of the problem, in any order
+    const names = mix(ar ? ['قطط', 'كلاب', 'طيور', 'أسماك', 'خيول', 'أرانب'] : ['Cats', 'Dogs', 'Birds', 'Fish', 'Horses', 'Rabbits']).slice(0, I(3, 5)), v = names.map(() => 2 * I(1, 12)), f = pick(ar ? [['ارسم تمثيلًا بيانيًا بالأعمدة للبيانات: ', 'chart'], ['مثّل بالقطاعات الدائرية البيانات: ', 'pie'], ['ارسم تمثيلًا بالخطوط البيانية للبيانات: ', 'bars']] : [['Draw a bar graph for: ', 'chart'], ['Draw a pie chart for: ', 'pie'], ['Draw a line graph for: ', 'bars']]), q = f[0] + names.map((n, i) => n + ': ' + dg(v[i])).join(ar ? '، ' : ', '), o = one(q), d = o.all && o.all[0];
+    ok('charts', d && d.kind === f[1] && names.every((n, i) => d.values[d.labels.indexOf(n)] === v[i]), q); if (d) { const z = JSON.parse(JSON.stringify(d)); z.values[0] += 2; ok('a chart with a wrong value is refused', o.W[0].fam === 'linegraph' || !!unmet(z, o.W[0]), q); const y = JSON.parse(JSON.stringify(d)); y.values.pop(); y.labels.pop(); ok('a chart with a missing value is refused', o.W[0].fam === 'linegraph' || !!unmet(y, o.W[0]), q); }
+  }
+  { // the image of a figure under a move
+    const P = [[I(1, 5), I(1, 5)], [I(6, 9), I(1, 5)], [I(1, 5), I(6, 9)]], m = pick([['reflection in the x-axis', (x, y) => [x, -y]], ['reflection in the y-axis', (x, y) => [-x, y]], ['rotation of 90° counterclockwise about the origin', (x, y) => [-y, x]], ['rotation of 180° about the origin', (x, y) => [-x, -y]], ['translation of 3 units right and 2 units down', (x, y) => [x + 3, y - 2]]]), n = LAT(), q = `Triangle has vertices ${P.map((p, i) => `${n[i]}(${p[0]}, ${p[1]})`).join(', ')}. Draw its image after a ${m[0]}.`, o = one(q), d = o.all && o.all[0];
+    ok('transformations', d && P.every((p, i) => { const g = m[1](...p), z = d.pts.find(k => k.t === n[i] + '′'); return z && z.x === g[0] && z.y === g[1]; }), q);
+  }
+  { // asked for in one sentence: drawing and value; several parts
+    const a = I(3, 9), q = `أ) ارسم مربعًا طول ضلعه ${dg(a)} سم\nب) احسب مساحته\nج) ارسم زاوية قياسها ${dg(I(20, 160))}°`, W = demands(q, true); ok('requests of a problem with parts', W.length === 2 && W[0].fam === 'polygon' && W[1].fam === 'angle', q + JSON.stringify(W.map(w => w.fam)));
+    const m = model({ problem: q, mustDraw: true, asks: [{ id: '1', part: 'ب', n: 'المساحة', v: a * a + ' سم²', s: 'ok' }], steps: [{ m: 'x' }] }); settle(m, { [m.draws[0].id]: 'done', [m.draws[1].id]: 'drawfail' }); const v = verdict([m]); ok('a failed drawing marks itself only', v.k === 'part' && v.of.drawfail === 1 && m.asks.find(z => z.n).s === 'done', JSON.stringify(m.asks)); settle(m, { [m.draws[1].id]: 'done' }); ok('complete only when all is there', verdict([m]).k === 'done', q);
+    ok('a lost problem is never complete', verdict([m, model({ problem: 'x', lost: 1, steps: [] })]).k === 'part', '');
+  }
+  { const a = I(12, 40), b = I(41, 80), c = I(81, 89), d = I(101, 170); ok('answers that were exchanged are seen', foreign(`${a} + ${b}`, `${c} + ${d} = ${c + d}`, [`${c} + ${d}`]) && !foreign(`${a} + ${b}`, `${a} + ${b} = ${a + b}`, [`${c} + ${d}`]), ''); }
+}
+// words that name a drawing and order none
+for (const q of ['(درس رسم المستقيمات المتوازية)\nاحسب ٣ + ٤', 'Lesson 3: draw parallel lines\nFind 3 + 4', 'مساحة الرسم (التمثيل البياني):']) ok('a heading is no request', !demands(q, true).length, q);
+// what the machine does not understand it leaves to the solver, it never guesses
+for (const q of ['ارسم المثلث أ ب ج حيث أ ب = 5 سم ومحيطه 14 سم', 'ارسم مستطيلًا مساحته 24 سم²', 'Draw a triangle with perimeter 12 cm.', 'ارسم دائرة تمس المستقيم أ ب']) { const o = one(q); ok('not understood: left to the solver', !o.all, q); }
+for (const k of Object.keys(T)) console.log((T[k][0] === T[k][1] ? 'ok    ' : 'STOP  ') + `${k}: ${T[k][0]} of ${T[k][1]}`); bad.slice(0, 12).forEach(b => console.log('      ' + b.replace(/\n/g, ' ⏎ '))); process.exit(bad.length ? 1 : 0);
