@@ -2,6 +2,7 @@
 import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
 import { judge, model } from './engine.js';
 const ELL = JSON.parse(readFileSync(join(import.meta.dirname, 'ellipse.json'), 'utf8')), ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', slow = 1, sheet = null, read = null, repair = () => ({}), fill = () => [], marks = () => [];
+const DRAW = { step: 1, kind: 'parts', values: [24, 16, 32], labels: ['a', 'b', 'c'], rows: [], axis: [], op: '', rule: '', example: false, say: 'three parts' };
 const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { try { return r.end(readFileSync(join(HERE, q.url))); } catch { r.writeHead(404); return r.end(); } } let b = ''; q.setEncoding('utf8').on('data', c => b += c).on('end', () => {
   const m = JSON.parse(b); seen.push({ ...m, key: q.headers['x-api-key'] });
   const send = (s, o) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
@@ -11,6 +12,8 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   if (mode === 'junk' && m.model.includes('haiku')) out = 'not json';
   else if (p.marks) out = { marks: marks(JSON.parse(last)) };
   else if (p.results) out = { results: fill(JSON.parse(last)) };
+  else if (p.checks) out = { checks: [{ n: 1, why: 'x', right: mode !== 'liar' }] };
+  else if (p.draws) out = { draws: mode === 'baddraw' || mode === 'haikubad' && m.model.includes('haiku') ? [{ ...DRAW, values: [24, 17, 32] }] : [DRAW] };
   else if (p.text) out = { k: /خطأ/.test(JSON.parse(last).question) ? 'fixed' : 'answer', text: 'لأن\n= ٢', steps: [{ t: 'a', m: 'b' }], answer: '7' };
   else if (p.items && p.items.items.properties.student) out = { items: [{ label: '1', problem: '2+2', student: '5', correct: false, right: '4', note: 'n', lines: [], first_wrong: 0, why: '', topic: 'lin' }] };
   else if (p.items) out = { items: JSON.parse(last) };
@@ -350,6 +353,18 @@ await t('what never reached the student is not counted, at most three times a da
   for (let n = 1; n <= 3; n++) assert.ok((await job({ ...solve('2+2'), job: id(n), got: n > 1 ? [id(n - 1)] : [] }, 'device-8888', 0, {})).end); // all three received: all counted
   assert.equal((await job({ ...solve('2+2'), job: id(4), got: [id(3)] }, 'device-8888', 0, {})).err, 'daily_limit');
   mode = '429'; for (let n = 5; n <= 9; n++) assert.equal((await job({ ...solve('2+2'), job: id(n) }, 'device-6666', 0, {})).err, 'busy'); mode = 'ok'; assert.ok((await job({ ...solve('2+2', '3+3', '4+4'), job: id(4) }, 'device-6666', 0, {})).end); // our failures never count
+});
+await t('draw: half a problem each, given back when the phone could not show it, a drawing with a strange number never leaves', async () => {
+  const P = { problem: 'حديقة مساحتها ٧٢ م²، ثلثها ورود وتسعاها ياسمين والباقي ممرات', steps: [{ t: 'a', m: '٧٢ ÷ ٣ = ٢٤' }, { t: 'b', m: '٧٢ × (٢)/(٩) = ١٦' }, { t: 'c', m: '٧٢ − ٢٤ − ١٦ = ٣٢' }], answer: '٣٢' }, id = i => 'draw-1000000000' + String(i).padStart(3, '0');
+  const go = (n, D, got, x) => job({ task: 'draw', lang: 'ar', job: id(n), got: got.map(id), data: { item: P, age: 'mid' }, ...x }, D, 0, {}), D = 'device-draw1';
+  const r = (await go(1, D, [])).end; assert.equal(r.draws.length, 1); assert.deepEqual(r.draws[0].values, [24, 16, 32]); assert.match(seen.at(-1).model, /haiku/); assert.equal(seen.length, 2);
+  for (let n = 2; n <= 6; n++) assert.ok((await go(n, D, Array.from({ length: n - 1 }, (_, i) => i + 1))).end, 'drawing ' + n); assert.equal((await go(7, D, [1, 2, 3, 4, 5, 6])).err, 'daily_limit');
+  const E = 'device-draw2', all = ['draw-1000000000901', 'draw-1000000000902', 'solv-2000000000001', 'solv-2000000000002', 'solv-2000000000003']; const s = (n, k) => job({ ...solve(...Array(k).fill('2+' + n)), job: 'solv-200000000000' + n, got: all }, E, 0, {});
+  assert.ok((await s(1, 2)).end); assert.ok((await job({ task: 'draw', lang: 'ar', job: id(901), got: all, data: { item: P } }, E, 0, {})).end); assert.equal((await s(2, 1)).err, 'daily_limit'); assert.ok((await job({ task: 'draw', lang: 'ar', job: id(902), got: all, data: { item: P } }, E, 0, {})).end); // 2 + half + half = 3
+  const F = 'device-draw3'; assert.ok((await go(1, F, [], { off: 2.5 })).end); assert.ok((await go(2, F, [], { off: 2.5 })).end); assert.equal((await go(3, F, [2], { off: 2.5 })).err, 'daily_limit'); // the first never arrived: given back
+  const G = 'device-draw4'; mode = 'baddraw'; assert.equal((await go(1, G, [], { off: 2.5 })).err, 'failed'); mode = 'liar'; assert.equal((await go(3, G, [], { off: 2.5 })).err, 'failed'); mode = 'haikubad'; assert.ok((await go(2, G, [], { off: 2.5 })).end); assert.match(seen.at(-2).model, /sonnet/); mode = 'ok';
+  const src = readFileSync(join(HERE, 'worker.js'), 'utf8'), app = readFileSync(join(HERE, '../www/kidask.js'), 'utf8'), cut = s => { const i = s.indexOf('function drawOK'); return s.slice(i, s.indexOf('\n  return false;\n}', s.indexOf("case 'flow'", i))).trim(); };
+  assert.equal(cut(src), cut(app.replace(/^  /gm, '')), 'the check of a drawing is the same in the app and on the server');
 });
 await t('talk: two questions for each problem, solves and talks apart, offline solves count', async () => {
   const D = 'device-5555', item = n => ({ problem: n + ' + ' + n, steps: [{ t: '', m: '4' }], answer: '4' }); let k = 0;

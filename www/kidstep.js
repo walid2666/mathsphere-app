@@ -191,7 +191,7 @@
 
   /* ---------- on the solution page: every drawing stands in the card of its own step ---------- */
   const S = window.Solver, el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }, store = new Map();
-  const key = e => K.norm(String(e.problem || e.q || '')).replace(/\D+/g, ' ').trim().slice(0, 300) + '#' + (e.steps || []).length;
+  const key = e => { const t = K.norm([e.problem || e.q || '', (e.steps || []).map(s => (s.t || '') + (s.m || '')).join(''), e.answer || ''].join('|')).replace(/\s+/g, ''); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) % 4294967296; return t.slice(0, 60) + '#' + t.length + '#' + h.toString(36); };
   const fig = p => { const f = el('figure', 'ks'), c = el('figcaption', '', p.say); f.dir = c.dir = lang === 'ar' ? 'rtl' : 'ltr'; f.append(c); if (p.svg) { const d = el('div', 'ks-p'); d.innerHTML = p.svg; f.append(d); } else { const d = el('div', 'kd ks-kd'); d.innerHTML = '<div class="kd-pic">' + p.html + '</div>'; f.append(d); } return f; };
   // the readers of kidpics.js and the pages of svkid.js: one drawing for a problem whose steps gave none
   function whole(e, o, steps) {
@@ -221,21 +221,7 @@
   const levelOf = e => { const y = K.yearNow(), M = K.read(e, S.sl()); const ok = y && y.l < 3 || M && K.primary(M); return ok ? { l: y && y.l < 3 ? y.l : 2, g: y && y.l < 3 ? y.g : 5 } : null; };
   const opt = (e, lv, any) => ({ lang: S.sl(), l: lv.l, g: lv.g, cur: window.MWCur ? MWCur() : null, any });
   let last = null;
-  function onPage(e, box) { if (e.multi || e.cases && e.cases.length || e.warn) return; const lv = levelOf(e), P = lv ? plan(e, opt(e, lv)) : {}; lang = S.sl(); store.set(key(e), { P, n: (e.steps || []).length }); if (store.size > 60) store.delete(store.keys().next().value); put(e, box, P); last = { e, P }; }
-
-  /* ---------- «التوضيح بصورة»: the pupil asks for a drawing (Walid 2026-12-31) ---------- */
-  function ask(e, out, host) {
-    const old = host.querySelector('.ks-ask'); if (old) { old.remove(); return; } const kept = store.get(key(e)); let P = kept && kept.P || {}; const w = el('div', 'ks-ask'); w.dir = S.sl() === 'ar' ? 'rtl' : 'ltr'; w.setAttribute('aria-live', 'polite');
-    if (!Object.keys(P).length) { const lv = levelOf(e); try { P = lv ? plan(e, opt(e, lv, 1)) : {}; } catch (x) { P = {}; } }
-    lang = S.sl(); const st = (e.steps || []).filter(s => s && (s.t || s.m)), I = Object.keys(P).map(Number).sort((a, b) => a - b);
-    if (!I.length) { w.append(el('p', 'ks-no', L('لا توجد رسمة صحيحة تناسب هذه المسألة الآن، ولا نعرض رسمة غير مؤكدة.', 'There is no correct drawing for this problem yet, and we do not show one we cannot check.', 'Pas encore de dessin exact pour ce problème.', 'Todavía no hay un dibujo correcto para este problema.', 'Ainda não há um desenho correto para este problema.') + (out.querySelector('.sv-talk-w') ? ' ' + L('يمكنك أن تسأل عن الخطوة التي لم تفهمها في «ناقش المسألة».', 'You can ask about the step in “Discuss this problem”.', 'Tu peux poser une question dans la discussion.', 'Puedes preguntar en la conversación.', 'Podes perguntar na conversa.') : ''))); host.append(w); return; }
-    let at = 0; const draw = () => { w.textContent = ''; lang = S.sl(); const i = I[at], s = st[i] || {}, h = el('b', 'ks-n', L('الرسمة ', 'Drawing ', 'Dessin ', 'Dibujo ', 'Desenho ') + (at + 1) + ' / ' + I.length); w.append(h); if (s.t) { const t = el('p', 'ks-t', String(s.t).replace(/\((\d+|[٠-٩]+)\)\/\((\d+|[٠-٩]+)\)/g, '$1/$2')); t.dir = 'auto'; w.append(t); } w.append(fig(P[i])); if (I.length > 1) { const n = el('div', 'ks-nav'), b = (t, d, off) => { const x = el('button', 'sv-chip', t); x.type = 'button'; x.disabled = off; x.onclick = z => { z.stopPropagation(); at += d; draw(); }; return x; }; n.append(b(L('السابق', 'Back', 'Retour', 'Atrás', 'Anterior'), -1, !at), b(L('التالي', 'Next', 'Suivant', 'Siguiente', 'Seguinte'), 1, at === I.length - 1)); w.append(n); } }; draw(); host.append(w);
-  }
-  // Walid 2026-12-31: the button stands there only when no drawing came by itself. The later years keep their page as it was
-  function drawn(e, box) { const k = store.get(key(e)), kd = box.querySelector('.kd:not(.ks-kd)'); if (k && Object.keys(k.P).length || box.querySelector('.ks,.sv-graph') || e.graph || kd && kd._kid && kd._kid.pages().some(p => p.ways.some(w => w.some(s => /<svg|<table|kdp-/.test(s.pic || ''))))) return true; return !levelOf(e); }
-  if (S && S.actionBar) { const bar0 = S.actionBar; S.actionBar = function () { const r = bar0.apply(this, arguments); try { const e = this.last, out = this.out; lang = this.sl(); if (!e || out.querySelector('.ks-btn')) return r;
-    const add = (e1, where, before) => { if (!e1 || e1.error || e1.proof || !(e1.steps || []).some(s => s.m || s.t) || drawn(e1, where)) return; const h = el('div', 'ks-btn'), b = el('button', '', '🖼️ ' + L('التوضيح بصورة (إن أمكن)', 'Explain with a picture (if possible)', 'Expliquer avec un dessin (si possible)', 'Explicar con un dibujo (si es posible)', 'Explicar com um desenho (se possível)')); b.type = 'button'; h.dir = lang === 'ar' ? 'rtl' : 'ltr'; if (window.MWNew) { const n = MWNew.badge('stepdraw'); if (n) b.append(' ', n); } b.onclick = z => { z.stopPropagation(); if (window.MWNew) MWNew.seen('stepdraw'); lang = this.sl(); ask(e1, out, h); }; h.append(b); where.insertBefore(h, before || null); };
-    if (e.multi) [...out.querySelectorAll('.sv-sub-body')].forEach((n, i) => add(e.multi[i], n)); else { const rt = out.querySelector('.sv-rate'); add(e, rt ? rt.parentNode : out, rt); } } catch (x) { window.console && console.warn('drawing button', x); } return r; }; }
+  function onPage(e, box) { if (e.multi || e.cases && e.cases.length || e.warn) return; const lv = levelOf(e), kept = window.MWKidAsk && MWKidAsk.kept(e), P = lv ? plan(e, opt(e, lv)) : {}; if (kept && !Object.keys(P).length) P = kept; lang = S.sl(); store.set(key(e), { P, n: (e.steps || []).length }); if (store.size > 60) store.delete(store.keys().next().value); put(e, box, P); last = { e, P }; }
 
   /* ---------- the same drawings in the PDF, the pictures, Word and PowerPoint ---------- */
   const TK = /^\ue900([\ue910-\uf8f0])$/, IM = [], at = m => m && IM[m[1].charCodeAt(0) - 0xe910]; let mute = 0; // the mark holds no letter or digit: a letter would turn the direction of the whole solution
@@ -252,5 +238,5 @@
     X1.pic = t => { const m = TK.exec(String(t || '')), i = at(m); return i ? { d: i.c.toDataURL('image/png'), w: i.w, h: i.h, ext: 'png', say: i.say } : null; };
     ['openExport', 'share'].forEach(f => { const g = S[f]; if (g) S[f] = async function () { try { await ready(); } catch (x) { } return g.apply(this, arguments); }; });
   }
-  window.MWKidStep = { of, D, sound, shareOf, plan, put, onPage, ready };
+  window.MWKidStep = { of, D, sound, shareOf, plan, put, onPage, ready, levelOf, key, store, fig, opt, L: (...a) => L(...a), esc, kit: { T, R, LN, brace, pic, row, wide, N, EQ, f2, INK, RED, YEL, GRN, BLU, ORG, PUR, GRY, PAL, W, X0, FULL, HB, set: (l, ar) => { lang = l; AR = ar; } } };
 })();
