@@ -24,6 +24,15 @@
     b += LN(x0, y0 + 6, x0, Y(0), { w: 2 }) + LN(x0, Y(0), W - 4, Y(0), { w: 2 }); let y = Y(0) + 8 + foot * 13; if (nm[1]) { b += must((x0 + W) / 2, y + 8, digits(nm[1]), { z: 12, m: W - 60, c: '#1d4f91' }); y += 20; } const [r, e] = key(y + 4); if (lay === 'line') chk = { p: n * k }; return done(lay === 'line' ? 'chartline' : 'chart', W, e + 4, b + r, d.say, { n: chk });
   };
 
+  // a calculation as jumps on the number line: one arc for every step, with its amount
+  const line0 = A.M.line; A.M.line = d => {
+    if (d.rule !== 'jump') return line0(d); const [a, b0, s] = d.axis, V = d.values, X = v => 22 + (W - 44) * (v - a) / (b0 - a), y = 92, H = V.slice(1).map((v, i) => Math.min(46, 16 + Math.abs(X(v) - X(V[i])) * .3)); let b = LN(12, y, W - 12, y, { w: 2 });
+    for (let v = a, i = 0; v <= b0 + 1e-9; v = a + ++i * s) { b += LN(X(v), y - 5, X(v), y + 5, { w: 1.5 }); if (!V.some(z => Math.abs(z - v) < 1e-9)) b += T(X(v), y + 16, (v < 0 ? '−' : '') + N(Math.abs(v)), { z: 11, b: 0 }); }
+    V.slice(1).forEach((v, i) => { const u = V[i], p = X(u), q = X(v), h = H[i], g = v > u ? 1 : -1, c = g > 0 ? '#1d5fb8' : '#b4530a'; b += `<path d="M${f2(p)} ${y - 7}Q${f2((p + q) / 2)} ${f2(y - 7 - 2 * h)} ${f2(q)} ${y - 8}" fill="none" stroke="${c}" stroke-width="2.4" data-g="j"/><path d="M${f2(q - g * 8)} ${y - 13}L${f2(q)} ${y - 7}L${f2(q - g * 1)} ${y - 17}" fill="none" stroke="${c}" stroke-width="2.2"/>` + must((p + q) / 2, y - 16 - h, (g > 0 ? '+' : '−') + N(Math.abs(v - u)), { z: 13, c }); });
+    V.forEach((v, i) => { b += `<circle cx="${f2(X(v))}" cy="${y}" r="5.5" fill="${PAL[i % 6]}" stroke="${INK}" stroke-width="1.4" data-g="p"/>` + must(X(v), y + 17, (v < 0 ? '−' : '') + N(Math.abs(v)), { z: 13 }); });
+    return done('line', W, y + 30, b, d.say, { n: { p: V.length }, lines: { j: V.length - 1 } });
+  };
+
   A.M.venn = d => {
     const S = d.rows.map(r => ({ n: r[0], e: r.slice(1) })), three = S.length === 3, r = three ? 72 : 78, h = three ? 250 : 196, C = three ? [[W / 2 - 42, 96], [W / 2 + 42, 96], [W / 2, 166]] : [[W / 2 - 46, 106], [W / 2 + 46, 106]]; if (rtl()) [C[0], C[1]] = [C[1], C[0]];
     let b = C.map((c, i) => `<circle cx="${f2(c[0])}" cy="${c[1]}" r="${r}" fill="${PAL[i]}" fill-opacity=".28" stroke="${INK}" stroke-width="2" data-g="s"/>`).join(''), n = 0; S.forEach((s, i) => { const c = C[i], y = three && i === 2 ? c[1] + r + 11 : c[1] - r - 11, x = three && i === 2 ? c[0] : c[0] + Math.sign(c[0] - W / 2) * 30; b += must(x, y, digits(s.n), { z: 14 }); });
