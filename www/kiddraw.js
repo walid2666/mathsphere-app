@@ -101,8 +101,8 @@
       const zone = (key, list, w, draw, head) => {
         const n = sum(list); if (!n && !(o.heads && o.show && o.show.includes(key))) return; const x0 = x, cols = Math.max(1, w(Math.max(n, 1))); let i = 0;
         (list || []).forEach(([m, c, q]) => { for (let j = 0; j < m; j++, i++) { const off = j >= m - (q || 0); body += draw(x0, i, c, off, id++); } });
-        if (o.heads) body += `<rect x="${x0 - 5}" y="0" width="${Math.max(cols, 44) + 10}" height="${top + H + 6}" rx="8" fill="${o.on === key ? '#fff3cf' : 'none'}" stroke="${o.on === key ? '#e2b33b' : C.soft}" stroke-width="1.4"/>`.replace('<rect', '<rect class="zn"') + tx(x0 + Math.max(cols, 44) / 2, 17, head, 14);
-        x += Math.max(cols, o.heads ? 44 : 0) + gapZ;
+        if (o.heads) body += `<rect x="${x0 - 5}" y="0" width="${Math.max(cols, 58) + 10}" height="${top + H + 6}" rx="8" fill="${o.on === key ? '#fff3cf' : 'none'}" stroke="${o.on === key ? '#e2b33b' : C.soft}" stroke-width="1.4"/>`.replace('<rect', '<rect class="zn"') + tx(x0 + Math.max(cols, 58) / 2, 17, head, 14);
+        x += Math.max(cols, o.heads ? 58 : 0) + gapZ;
       };
       zone('h', z.h, n => { const p = Math.ceil(n / 2); return n > 3 ? p * (5 * u + 5) : n * (H + 5); }, (x0, i, c, off, k) => {
         const n = sum(z.h), sm = n > 3, U = sm ? u / 2 - .3 : u, S = 10 * U, X = x0 + (sm ? (i >> 1) * (5 * u + 5) : i * (H + 5)), Y = top + (sm ? (i % 2) * (5 * u + 3) : 0); let g = `<rect x="${X.toFixed(1)}" y="${Y.toFixed(1)}" width="${S.toFixed(1)}" height="${S.toFixed(1)}" rx="3" fill="${c}"/>`;

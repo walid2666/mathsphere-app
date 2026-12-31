@@ -111,7 +111,7 @@
   // the choices «أ) … ب) …» are no numbers of the problem
   const noOpt = t => { const m = /(?:^|\s)\(?(?:a|A|أ|ا)\s?[).\-](?=\s)[\s\S]*?\s\(?(?:b|B|ب)\s?[).\-]\s/.exec(t); return m && m.index > 3 ? t.slice(0, m.index) : t; };
   // years above the primary school: such words mean that the page stays as it is, whatever the numbers are
-  const ADV = /تباين|معياري|وسيط|وسط|متوسط|المدى|ربيع|تكرار|فتر[ةه]|متتالي|حدود|تكبير|تصغير|تطابق|تشابه|قطاع|مخروط|[أا]سطوان|معين|قطر|زاوي|زوايا|مماس|شغل|نيوتن|جول|طريق[ةه]|دال[ةه]|ميل|نسب[ةه]|تناسب|مقياس|حجم|منحرف|عبار[ةه]|تبسيط|بسّ?ط|\bvarianc|deviation|median|\bmean\b|average|\brange\b|quartile|frequen|interval|scale|sequence|expression|simplif|tangent|radius|diameter|ratio|interest|committee|\bwork\b|power|newton|joule|slope|volume|function|angle|perpendic|parallel|\b(?!(?:LE|EGP|SAR|QAR|SR|QR|AED|KWD|KD|A|I)\b)[A-Z]{1,3}\b/;
+  const ADV = /بيانات|جدول|(?:^|\s)(?:ظا|جا|جتا|لو)(?=\s|\(|$)|[∩∪]|كتل[ةه]|قو[ةه]|عجل[ةه]|%|تباين|معياري|وسيط|وسط|متوسط|المدى|ربيع|تكرار|فتر[ةه]|متتالي|حدود|تكبير|تصغير|تطابق|تشابه|قطاع|مخروط|[أا]سطوان|معين|قطر|زاوي|زوايا|مماس|شغل|نيوتن|جول|طريق[ةه]|دال[ةه]|ميل|نسب[ةه]|تناسب|مقياس|حجم|منحرف|عبار[ةه]|تبسيط|بسّ?ط|\bvarianc|deviation|median|\bmean\b|average|\brange\b|quartile|frequen|interval|scale|sequence|expression|simplif|tangent|radius|diameter|ratio|interest|committee|\bwork\b|power|newton|joule|slope|volume|function|angle|perpendic|parallel|\b(?!(?:LE|EGP|SAR|QAR|SR|QR|AED|KWD|KD|A|I)\b)[A-Z]{1,3}\b/;
   function read(e, lg) {
     lang = lg || 'ar'; if (!e || e.multi || e.error || e.kind === 'error' || e.graph || e.proof || e.warn || e.cases && e.cases.length) return null;
     const raw = String(e.photo ? e.problem : e.q || e.problem || ''), steps = (e.steps || []).filter(s => s && (s.t || s.m)); if (!raw.trim() || !steps.length) return null; decC = decimals(raw + ' ' + String(e.answer || '') + ' ' + steps.map(s => s.m).join(' '));
@@ -138,7 +138,7 @@
     for (let i = 0; i < put.length; i++) for (let j = i + 1; j < put.length; j++) if (tri(put[i]) && tri(put[i]) === tri(put[j])) { put.splice(own2(put[j]) > own2(put[i]) ? i : j, 1); j = i; }
     // every part leads to one last result, and every number comes from the problem (or from its words: a dozen, a half, metres into centimetres)
     const conv = v => [[2, /ضعف|مثلي|نصف|زوج|\bhalf|twice|double|pairs?\b|moitié|mitad|metade|doble|dobro/i], [3, /ثلث|\bthird|triple|tiers|tercio|terço/i], [4, /ربع|مربع|quarter|square|quart|cuarto|quarto/i], [7, /[أا]سبوع|week|semaine|semana/i], [12, /دست[ةه]|dozen|douzaine|docena|dúzia/i], [24, /يوم|\bdays?\b|jour|día|dia/i], [60, /دقيق|ساع|minute|hour|heure|hora/i], [10, /عشر|\btens\b|مم|\bmm\b/i], [100, /مئ[ةه]|مئات|متر|م(?=\s)|سم|hundred|\bc?m\b|%/i], [1000, /[آا]لاف|[أا]لف|كيلو|كجم|كم|لتر|جم|thousand|\bk[gm]\b|\bm?l\b/i]].some(x => EQ(x[0], v) && x[1].test(nt));
-    if (put.some((o, i) => i < put.length - 1 && !put.slice(i + 1).some(q => q.a.some(a => EQ(a.v, o.r)))) || put.some((o, i) => o.a.some(a => !given(a.v) && !put.slice(0, i).some(q => EQ(q.r, a.v)) && !conv(a.v)))) put.length = 0;
+    if (put.some((o, i) => i < put.length - 1 && put.slice(0, i).some(q => EQ(q.r, o.r))) || put.some((o, i) => i < put.length - 1 && !put.slice(i + 1).some(q => q.a.some(a => EQ(a.v, o.r)))) || put.some((o, i) => o.a.some(a => !given(a.v) && !put.slice(0, i).some(q => EQ(q.r, a.v)) && !conv(a.v)))) put.length = 0;
     if (put.length > 1 && given(put[put.length - 1].r) && put[put.length - 1].op === '+' && put.some(o => o.op === '-')) put.length = 0; // it ends where it began: a check, no solution
     if (ans.filter(n => !given(n.v) && !put.some(o => EQ(o.r, n.v) || EQ(o.rem || -1, n.v))).length > 1) put.length = 0; // more results than this chain gives
     if (put.length > 6 || put.some(o => o.r < -1e-9 || o.a.some(a => a.v < 0))) put.length = 0;
@@ -172,11 +172,12 @@
   function yearOf(cur, age) { const y = String(cur && cur.y || ''), c = cur && cur.c; let m; if (/^kg/.test(y)) return { l: 0, g: 0 }; if ((m = /^p(\d)$/.exec(y)) || c === 'ae' && (m = /^g([1-6])[ag]?$/.exec(y)) || (m = /^g(6)$/.exec(y)) && c === 'kw') { const g = +m[1]; return { l: g <= 3 ? 1 : 2, g }; } if (y) return { l: 3, g: 9 }; if (age > 0) return age < 6 ? { l: 0, g: 0 } : age < 9 ? { l: 1, g: Math.max(1, Math.min(3, age - 5)) } : age < 12 ? { l: 2, g: age - 5 } : { l: 3, g: 9 }; return null; }
   // the year written on the sheet itself wins over everything
   function sheetYear(t) { const m = /الصف\s+(?:ال)?(أول|اول|ثاني|ثالث|رابع|خامس|سادس)\s+(?:ال)?[اإ]بتدائي/.exec(norm(t)), g = m && { 'أول': 1, 'اول': 1, 'ثاني': 2, 'ثالث': 3, 'رابع': 4, 'خامس': 5, 'سادس': 6 }[m[1]]; return g ? { l: g <= 3 ? 1 : 2, g } : null; }
+  const childlike = M => M.nt.length < 260 && !ADV.test(M.nt) && M.ops.length <= 3;
   function level(M, cur, age) { // { l: 0..2, g: year 0..6 } or null = the solution page as it is
     const p = sheetYear(M.raw) || yearOf(cur, age);
     if (p && p.l < 3) { const l = Math.max(p.l, M.need); return { l, g: l === p.l ? p.g : l === 1 ? 2 : 4, auto: 1 }; }
     // an older profile, or none: only a clear problem of the first years, told as a story or photographed
-    const clear = (M.ops.length || M.count || M.shape || M.cmp) && M.need <= 1 && M.nt.length < 260 && !ADV.test(M.nt) && M.ops.length <= 3 && M.story; return clear ? { l: 1, g: M.ops.some(o => /[*:]/.test(o.op)) ? 3 : 2, auto: 1 } : null;
+    const clear = (M.ops.length || M.count || M.shape || M.cmp) && M.need <= 1 && childlike(M) && M.story; return clear ? { l: 1, g: M.ops.some(o => /[*:]/.test(o.op)) ? 3 : 2, auto: 1 } : null;
   }
 
   /* ---------- the words of a page ---------- */
@@ -369,6 +370,8 @@
   const eqNode = (t, ar, cls) => { const b = el('div', 'kd-eq ' + (cls || '')); b.dir = ar ? 'rtl' : 'ltr'; t.forEach(x => { if (typeof x === 'string') return b.append(el('span', '', x)); const s = el('b', x.q ? 'q' : ''); s.style.color = x.c || ''; if (x.fr) { s.classList.add('fr'); s.append(el('i', '', x.fr[0]), el('i', '', x.fr[1])); } else s.textContent = x.s; b.append(s); }); return b; };
   // 3/4 in a sentence is drawn as a fraction, one number over the other
   const fracs = r => { const w = document.createTreeWalker(r, 4), l = []; while (w.nextNode()) l.push(w.currentNode); l.forEach(t => { const p = t.parentNode, m = t.nodeValue.split(/((?:[\d٠-٩]+)\/(?:[\d٠-٩]+))(?![\d٠-٩/])/); if (m.length < 3 || p.closest('svg,.kd-node') || /\/$/.test(m[0])) return; const f = document.createDocumentFragment(); m.forEach((x, i) => { if (!(i % 2)) return f.append(x); const [a, b] = x.split('/'), s = el('span', 'kd-fr'); s.append(el('i', '', a), el('i', '', b)); s.setAttribute('aria-label', x); f.append(s); }); p.replaceChild(f, t); }); };
+  // a calculation inside a sentence keeps its own direction and stays in one piece
+  const sums = (r, ar) => r.querySelectorAll('.kd-s').forEach(e => { const m = e.textContent.split(/([\d٠-٩][\d٠-٩٫.,%٪ ]*[+−×÷=][\d٠-٩٫.,%٪ +−×÷=()]*[\d٠-٩])/); if (m.length < 3) return; e.textContent = ''; m.forEach((x, i) => { if (!(i % 2)) return e.append(x); const b = el('bdi', 'kd-in1', x); b.dir = ar ? 'rtl' : 'ltr'; e.append(b); }); });
   const NAMES = () => [L('الروضة', 'Nursery', 'Maternelle', 'Infantil', 'Pré-escolar'), L('الصفوف ١–٣', 'Years 1–3', 'Années 1–3', 'Cursos 1–3', 'Anos 1–3'), L('الصفوف ٤–٦', 'Years 4–6', 'Années 4–6', 'Cursos 4–6', 'Anos 4–6'), L('الحلّ المكتوب', 'Written solution', 'Solution écrite', 'Solución escrita', 'Resolução escrita')];
   const speak = t => { try { const V = window.Voice; if (V) { V.stop(); (V.raw || V.speak).call(V, t.replace(/−/g, L(' ناقص ', ' minus ', ' moins ', ' menos ', ' menos ')).replace(/\+/g, L(' زائد ', ' plus ', ' plus ', ' más ', ' mais ')).replace(/=/g, L(' يساوي ', ' equals ', ' égale ', ' es igual a ', ' é igual a ')).replace(/×/g, L(' في ', ' times ', ' fois ', ' por ', ' vezes ')).replace(/÷/g, L(' على ', ' divided by ', ' divisé par ', ' entre ', ' a dividir por ')), lang); } } catch (e) {} };
 
@@ -398,7 +401,7 @@
       if (s.ch) { const c = el('div', 'kd-ch'), h = el('p', 'kd-hint'); h.setAttribute('aria-live', 'polite'); s.ch.list.forEach(v => { const b = btn('', B.D.N(v), () => { if (v === s.ch.r) { solved[key] = 1; paint(); } else { b.classList.add('no'); b.disabled = true; h.textContent = L('ليس هذا العدد. انظر إلى الرسم وعُدّ مرة أخرى.', 'Not this one. Look at the picture and count again.', 'Pas celui-ci. Regarde le dessin et recompte.', 'Ese no es. Mira el dibujo y cuenta otra vez.', 'Não é esse. Olha para o desenho e conta outra vez.'); } }); if (solved[key]) { b.disabled = true; b.classList.add(v === s.ch.r ? 'yes' : 'gone'); } c.append(b); }); bd.append(c, h); }
       if (s.k === 'end') { if (s.big) { const b = el('div', 'kd-big', s.big); b.dir = lang === 'ar' ? 'rtl' : 'auto'; bd.append(b); } if (s.pic) { const g = el('div', 'kd-pic'); g.innerHTML = s.pic; bd.append(g); } if (String(s.tell).replace(/[\s.]/g, '') !== String(s.big).replace(/[\s.]/g, '')) line('kd-tell', s.tell); if (s.whole) { const w = el('div', 'kd-line', s.whole); w.dir = ar ? 'rtl' : 'ltr'; bd.append(w); } if (s.check) { const c = el('div', 'kd-chk'); c.append(el('span', '', '✔ ' + s.check), eqNode(s.checkEq, ar, 'sm')); bd.append(c); } }
       else if (s.tell && (!s.ch || solved[key])) line('kd-tell', s.tell);
-      fracs(bd); box.append(bd);
+      sums(bd, ar); fracs(bd); box.append(bd);
       const nav = el('div', 'kd-nav'), end = at === B.pages.length - 1 && sub === seq().length - 1; const back = btn('kd-b', L('السابق', 'Back', 'Retour', 'Atrás', 'Anterior'), () => go(-1)); back.disabled = !at && !sub; const next = btn('kd-n', s.ch && !solved[key] ? L('أرني الناتج', 'Show me', 'Montre-moi', 'Muéstrame', 'Mostra-me') : end ? '↺ ' + L('من البداية', 'Start again', 'Recommencer', 'Desde el principio', 'Do início') : L('التالي', 'Next', 'Suivant', 'Siguiente', 'Seguinte'), () => { if (s.ch && !solved[key]) { solved[key] = 1; paint(); } else if (end) { at = way = sub = 0; solved = {}; paint(1); } else go(1); });
       nav.append(back, next); box.append(nav);
       if (s.k !== 'end') box.append(btn('kd-help', '🤔 ' + L('لم أفهم', 'I don’t understand', 'Je n’ai pas compris', 'No lo entiendo', 'Não percebi'), () => { if (way < p.ways.length - 1) { way++; sub = 0; paint(1); } else ask(); }));
@@ -423,7 +426,7 @@
     const r = base.apply(this, arguments); if (this._pv || !e || e.multi) return r;
     try {
       const lg = this.sl(), v = window.MWNt && MWNt.sol ? MWNt.sol(e, lg) || e : e, out = this.out, cur = window.MWCur ? MWCur() : null; lang = lg;
-      let M = read(v, lg); if (!M && v !== e) M = read(e, lg); if (!M) return r; const lv = level(M, cur, age()); if (!lv && !(M.ops.length || M.count || M.shape || M.cmp)) return r;
+      let M = read(v, lg); if (!M && v !== e) M = read(e, lg); if (!M) return r; const lv = level(M, cur, age()); if (!M.photo && !M.ops.length) return r; if (!lv && !(childlike(M) && (M.ops.length || M.count || M.shape || M.cmp))) return r;
       const rest = [...out.children].filter(c => !c.classList.contains('sv-photo-q')), pq = out.querySelector('.sv-photo-q');
       const back = el('button', 'kd-open', '🧩 ' + L('شرح بالصور للأطفال', 'Explain with pictures for children', 'Explication en images pour enfants', 'Explicación con dibujos para niños', 'Explicação com imagens para crianças')); back.type = 'button'; let box = null;
       const full = on => { rest.forEach(c => c.classList.toggle('kd-hid', !on)); if (box) box.classList.toggle('kd-hid', on); back.classList.toggle('kd-hid', !on); if (on && this.hand) this.fit(out); };
