@@ -142,6 +142,13 @@ await t('contradictory page: the state travels with each result, sound results s
   assert.match(JSON.stringify(seen.find(q => /ORDER OF POINTS/.test(q.system || '')).system), /whose sum is longer than the diameter/);
   assert.ok(7 > 2 * 4 / Math.sqrt(3) && Math.abs(16 * Math.sqrt(3) - 4 * Math.PI / 3 - 23.5) < 0.05);
 });
+await t('cone in a sphere: sign of the derivative on both sides, the extra value is not taken for a result', async () => {
+  const S = { q: 'أوجد أبعاد أكبر مخروط دائري قائم يمكن وضعه داخل كرة نصف قطرها 12 cm.', asks: [A('1', '', 'الارتفاع'), A('2', '', 'نصف قطر القاعدة')], answer: 'x', results: [R('1', 'h = 16 cm'), R('2', 'r = 8√2 cm')],
+    steps: [['الحجم', 'V(x) = (π)/(3) (144 − x²)(12 + x)'], ['مجال المتغير', '0 ≤ x < 12'], ['القيم الحرجة', 'x = 4 أو x = −12'], ['x = −12 مرفوض لأنه خارج الفترة', 'x = 4'], ['إشارة المشتقة', 'V′(x) > 0 عندما 0 < x < 4\nV′(x) < 0 عندما 4 < x < 12'], ['الأبعاد', 'h = 16 cm\nr = 8√2 cm'], ['للفائدة (غير مطلوب): الحجم الأعظم', 'V = (2048π)/(3) cm³']].map(([t, m]) => ({ t, m })) };
+  const n = seen.length, p = await go(S); assert.equal(seen.length, n + 1); assert.deepEqual(vals(p), ['h = 16 cm', 'r = 8√2 cm']); assert.ok(!/2048/.test(p.answer)); assert.equal(p.steps.length, 7);
+  const sys = JSON.stringify(seen[n].system); assert.match(sys, /REJECTED VALUES/); assert.match(sys, /قيمة عظمى مطلقة/);
+  const V = x => Math.PI / 3 * (144 - x * x) * (12 + x), d = x => Math.PI / 3 * (12 + x) * (12 - 3 * x); assert.ok(Math.abs(V(4) - 2048 * Math.PI / 3) < 1e-6 && d(3) > 0 && d(5) < 0 && Math.abs((V(3.0001) - V(2.9999)) / 0.0002 - d(3)) < 1e-3);
+});
 await t('sector problem: six named results, the relation is marked as proved and carries its condition', async () => {
   const n = seen.length; let p = await go(SECTOR); assert.equal(seen.length, n + 1); assert.deepEqual(p.items.map(i => i.rows.map(r => r.n)), [['تم إثبات العلاقة', 'بشرط'], ['القيمة الدقيقة لـ cosθ', 'القيمة الدقيقة لـ sinθ', 'قياس الزاوية θ'], ['قيمة المقدار K'], ['معدل تغير مساحة القطعة']]); assert.equal(vals(p)[1], 'cosθ ≥ (3)/(5)'); assert.ok(p.items.every(i => i.rows.every(r => !('c' in r)))); assert.match(p.answer, /^1\) تم إثبات العلاقة: Area[^\n]+ \(cosθ ≥ \(3\)\/\(5\)\)\n2\)/);
   p = await go({ ...SECTOR, results: SECTOR.results.slice(1) }); assert.deepEqual(p.items[1].rows[0], { n: 'العلاقة المطلوب إثباتها', v: 'لم يُحلّ' }); // not proved, not marked as proved
