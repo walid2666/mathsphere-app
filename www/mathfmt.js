@@ -28,6 +28,7 @@
   const RN = new RegExp('^(?:[0-9]{1,3}(?:[\u202f\u2009][0-9]{3})+(?:\\.[0-9]+)?|[٠-٩]{1,3}(?:[\u202f\u2009\u00a0][٠-٩]{3}(?![٠-٩]))+(?:[.٫][٠-٩]+)?|[0-9]{1,3}(?:\u00a0[0-9]{3}(?![0-9]))+(?:\\.[0-9]+)?|[0-9]{1,3}(?:,[0-9]{3}(?![0-9]))+(?:\\.[0-9]+)?|[0-9]+(?:\\.[0-9]+)?|[٠-٩]+(?:[.٫,٬][٠-٩]+)*)');
   const RLA = new RegExp('^[A-Za-z\u0370-\u03ffℂℓℕℝℤŷȳÂ]'), RAR = new RegExp('^[' + A + '][' + A + H + ']*');
   const OPEN = '([{⟨⌊⌈⟦', CLOSE = ')]}⟩⌋⌉⟧';
+  const LINK = /^(?:و|أو|عندما|حيث|إذا|بشرط|لكل|and|or|when|where|if|for)$/; // a word between two relations: a line may break before it
   const REL = /^[=≈≠<>≤≥≅≡∼→←↔⇒⇐⇔⟹⟸⟶⟵⟷⟺∈∉⊂⊄⊆∴∵:∥⊥∣]$/, BIN = /^[+−×÷±∓·∪∩∘∧∨⋅\-]$/, OPS = /^[=≈≠<>≤≥≅≡∼→←↔⇒⇐⇔⟹⟸⟶⟵⟷⟺∈∉⊂⊄⊆∴∵:∥⊥∣+−×÷±∓·∪∩∘∧∨⋅\-,،;؛]$/;
   const T = t => ({ k: 't', t }), S = g => g ? { k: 's', g: 1 } : { k: 's' };
 
@@ -321,17 +322,18 @@
     const pw = g => g.every(n => n.k === 't') && g.some(n => o && o.nm && SW.test(n.t) || (/^[\u0621-\u0652]{3,}$/.test(n.t) || /^[A-Za-zÀ-ÿ]?[a-zà-ÿ]{2,}$/.test(n.t)) && !n.fn && !UNIT.test(n.t) && !/^(?:جتا|ظتا|قتا|لو|نهـ?ا|sin|cos|tan|sec|csc|cot|log|ln|lim|max|min)$/.test(n.t));
     if (width(nodes) >= 26 && G.filter(pw).length > 2 || o && o.nm && G.some(pw)) {
       box.classList.add('li', 'pr'); let M = [], first = true, word = false; const sp = nb => { if (!first) box.appendChild(document.createTextNode(nb ? '\u00a0' : ' ')); first = false; };
-      const put = () => { if (!M.length) return; const l = []; M.forEach((g, i) => { if (i) l.push({ k: 's' }); l.push(...g); }); M = []; const w = width(l), b = el('mx-in' + (w <= 24 ? ' mx-1' : '') + (o && o.nm && names(l) ? ' nm' : '')); b.dir = r ? 'rtl' : 'ltr'; sp(word && w <= 4); box.appendChild(b); if (w <= 24) b.appendChild(P(l)); else lay(l, b, r, ind, o && { sol: o.sol }); word = false; };
-      G.forEach(g => { if (pw(g)) { put(); sp(); box.appendChild(P(g)); word = true; return; } M.push(g); if (/^[,،;؛]$/.test((g[g.length - 1] || {}).t || '')) put(); }); put(); if (o) hold(box); return;
+      const put = () => { if (!M.length) return; const l = []; M.forEach((g, i) => { if (i) l.push({ k: 's' }); l.push(...g); }); M = []; const w = width(l), b = el('mx-in' + (w <= 24 ? ' mx-1' : '') + (o && o.nm && names(l) ? ' nm' : '')); b.dir = r ? 'rtl' : 'ltr'; sp(word && (w <= 4 || o && word === 2 && w < 18)); box.appendChild(b); if (w <= 24) b.appendChild(P(l)); else lay(l, b, r, ind, o && { sol: o.sol }); word = false; };
+      G.forEach(g => { if (pw(g)) { put(); sp(); box.appendChild(P(g)); word = g.length === 1 && LINK.test(g[0].t) ? 2 : true; return; } M.push(g); if (/^[,،;؛]$/.test((g[g.length - 1] || {}).t || '')) put(); }); put(); if (o) hold(box); return;
     }
     // a list (a = 3 ، b = 4 ، c = 5): a line breaks between its items, not inside one
-    const it = [[]]; nodes.forEach((n, i) => { if (n.k === 't' && /^[⟹⟸⟶⟵⇒⇐⇔⟺∴∵]$/.test(n.t) && it[it.length - 1].some(q => q.k === 't' && REL.test(q.t))) it.push([]); if (o && n.k === 't' && n.t === 'و' && nodes[i + 1] && nodes[i + 1].k === 's' && it[it.length - 1].some(q => q.k === 't' && REL.test(q.t)) && nodes.slice(i).some(q => q.k === 't' && REL.test(q.t))) it.push([]); /* a = 1 و b = 1: two relations */ it[it.length - 1].push(n); if (n.k === 't' && /^[,،;؛]$/.test(n.t) && nodes[i + 1] && nodes[i + 1].k === 's') it.push([]); });
+    const it = [[]]; nodes.forEach((n, i) => { if (n.k === 't' && /^[⟹⟸⟶⟵⇒⇐⇔⟺∴∵]$/.test(n.t) && it[it.length - 1].some(q => q.k === 't' && REL.test(q.t))) it.push([]); if (o && n.k === 't' && LINK.test(n.t) && nodes[i + 1] && nodes[i + 1].k === 's' && it[it.length - 1].some(q => q.k === 't' && REL.test(q.t)) && nodes.slice(i).some(q => q.k === 't' && REL.test(q.t))) it.push([]); /* a = 1 و b = 1: two relations */ it[it.length - 1].push(n); if (n.k === 't' && /^[,،;؛]$/.test(n.t) && nodes[i + 1] && nodes[i + 1].k === 's') it.push([]); });
     if (it.length > 1 && (it.length > 2 && width(nodes) > 12 || it.some(g => g.some(n => n.k === 't' && REL.test(n.t))))) { box.classList.add('li'); it.forEach((g, i) => { while (g.length && g[0].k === 's') g = g.slice(1); if (!g.length) return; if (i) box.appendChild(document.createTextNode(' ')); const b = el('mx-in mx-it'); b.dir = r ? 'rtl' : 'ltr'; box.appendChild(b); lay(g, b, r, ind, o); }); if (o) hold(box); return; }
-    const big = cut(nodes, /^[=≈≠<>≤≥≅≡∼→←⇒⇐⇔⟹⟸⟷⟺∴∵]$/);
+    const iv = o && o.sol && nodes.filter(n => n.k === 't' && /^[<>≤≥]$/.test(n.t)).length > 1 && !nodes.some(n => n.k === 't' && /^[=≈]$/.test(n.t)) && width(nodes) < 34; // a < x < b is one thing: never cut inside
+    const big = iv ? [nodes] : cut(nodes, /^[=≈≠<>≤≥≅≡∼→←⇒⇐⇔⟹⟸⟷⟺∴∵]$/);
     big.forEach((g, i) => {
       g = trim(g); if (i) box.appendChild(document.createTextNode(' '));
       const w = el('mx-w'); box.appendChild(w);
-      if (width(g) < LONG) return w.appendChild(P(g));
+      if (iv || width(g) < LONG) return w.appendChild(P(g));
       w.classList.add('br'); // too long for a phone: also before + − × and after a comma
       const TM = o && o.sol; const S = []; cut(g, TM ? /^[+−±∪∩]$/ : /^[+−±×÷·∪∩]$/).forEach(q => { let c = []; q.forEach(n => { c.push(n); if (n.k === 't' && /^[,،;؛]$/.test(n.t)) { S.push(c); c = []; } }); if (c.length) S.push(c); });
       if (TM && S.length > 4 && S.slice(0, -1).every(q => q.some(n => n.k === 't' && /^[,،;؛]$/.test(n.t)))) w.classList.add('ls'); // a list of numbers: its last one is never alone on a line
