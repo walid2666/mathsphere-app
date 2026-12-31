@@ -2469,3 +2469,20 @@ body[data-theme=light] .sv-face{background:#fff;border-color:#dfe5ee}body[data-t
 /* missing data: what an assumption gives stands apart from the answer the data prove (Walid 2026-12-31) */
 .sv-answer.sv-final .sv-f9.hyp{background:#eef4fc;border:2px dashed #3f6fb0;color:#14263f}.sv-f9.hyp .sv-c9k{background:#24528f;color:#fff}.sv-f9.hyp .sv-c9t{color:#14263f}
 .sv-c9.hyp{border-inline-start:3px dashed #6ea0e0}.sv-c9h.hyp{background:rgba(110,160,224,.2)}.sv-c9h.hyp .sv-c9k{background:#24528f;color:#fff}body[data-theme=light] .sv-c9h.hyp{background:#e6effb}body[data-theme=light] .sv-f9 .sv-c9h.hyp{background:none}
+/* web 528: everything under a solution in blocks that open under a tap (svfold.js) */
+.fd-h{flex-shrink:0;display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:60px;margin:10px 0 0;padding:10px 14px;border-radius:18px;border:1.5px solid color-mix(in srgb,var(--mw-acc,#d9b46a) 45%,transparent);background:var(--mw-card,rgba(255,255,255,.06));color:#f3efe6;font:400 16px/1.5 system-ui;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fd-i{flex:none;width:28px;text-align:center;font-size:22px;line-height:1}.fd-t{flex:1;min-width:0;display:flex;flex-direction:column}.fd-l{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}.fd-l b{font-weight:700;font-size:17px}.fd-l .mw-new{align-self:center}.fd-s{font-size:13.5px;line-height:1.6;opacity:.85}.fd-s:empty{display:none}
+.fd-a{flex:none;width:10px;height:10px;margin:0 4px;border:solid var(--mw-acc,#d9b46a);border-width:0 2.5px 2.5px 0;transform:translateY(-3px) rotate(45deg);transition:transform .18s}.fd-h.on .fd-a{transform:translateY(3px) rotate(225deg)}
+.fd-h.on{border-color:var(--mw-acc,#d9b46a);border-end-start-radius:0;border-end-end-radius:0}
+.fd-h:focus-visible{outline:2.5px solid var(--mw-acc,#d9b46a);outline-offset:2px}
+.sv-out.fd-on.fd-on>.paper.paper{min-height:0}
+.sv-out.fd-on>.sv-actions.bottom>.sv-act:only-child{grid-column:1/-1}
+.sv-out .fd-b{flex-shrink:0;margin:0;border:1.5px solid var(--mw-acc,#d9b46a);border-top:0;border-radius:0 0 18px 18px;padding:12px}
+.sv-out>.fd-b{margin-top:-8px}
+.sv-out .fd-b.fd-off{display:none}
+.fd-b>.tt-hd,.fd-b>.sv-rate-h,.fd-b>button[disabled],.fd-b>.ks-half{display:none}
+.fd-b.ks-btn,.fd-b.fd-x{background:var(--mw-card,rgba(255,255,255,.06))}.fd-b.ks-btn>.ks-ask{margin-top:0}.fd-b.ks-btn>button:not([hidden])+.ks-ask{margin-top:10px}.fd-b.ks-btn>button[disabled]+.ks-ask,.fd-b.ks-btn>button[disabled]~.ks-ask{margin-top:0}
+.fd-b.fd-x{gap:8px}.fd-b.fd-x .sv-act{padding:11px 7px;font-size:15px}.fd-b.fd-x .sv-act.main{flex:1 0 100%}
+.fd-pop{animation:fdpop .2s ease-out}@keyframes fdpop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fd-pop{animation:none}.fd-a{transition:none}}
+body[data-theme=light] .fd-h{background:#fff;color:#1b2433}body[data-theme=light] .fd-b.ks-btn,body[data-theme=light] .fd-b.fd-x{background:#fff}body[data-theme=light] .sv-out .fd-b{border-color:var(--mw-acc,#d9b46a)}
