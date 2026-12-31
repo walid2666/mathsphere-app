@@ -14,7 +14,7 @@
 .tt-try textarea:focus{outline:2px solid var(--mw-acc,#d9b46a);outline-offset:1px}.tt-row{display:flex;gap:8px}.tt-row .main{flex:1}.tt-pad{margin-bottom:8px}.tt-pad[hidden]{display:none}.tt-pad .tt-nl{grid-column:1/-1;font-size:15px}
 .tt-res:not(:empty){margin-top:10px}.tt-res p{margin:6px 0}
 .tt-lines{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:5px}.tt-lines li{display:flex;gap:9px;align-items:baseline;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.16);min-width:0}.tt-lines span{min-width:0;overflow-wrap:anywhere;flex:1}
-.tt-lines i{font-style:normal;font-weight:700;width:18px;flex:none;text-align:center}.tt-lines .ok i,.tt-exr.ok i{color:#6fe0a4}.tt-lines .bad{outline:1.5px solid #ff8a7a}.tt-lines .bad i,.tt-exr.bad i{color:#ff9a8b}.tt-lines .after{opacity:.6}
+.tt-lines i{font-style:normal;font-weight:700;width:18px;flex:none;text-align:center}.tt-lines .ok i,.tt-exr.ok i{color:#6fe0a4}.tt-lines .bad{outline:1.5px solid #ff8a7a}.tt-lines .bad i,.tt-exr.bad i{color:#ff9a8b}.tt-lines .after{opacity:.75}
 .tt-ok{color:#7fe3ae;font-weight:600}.tt-bad{color:#ffab9e}.tt-hint{padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--mw-acc,#d9b46a) 16%,transparent)}.tt-rep{color:#ffc46b}
 .tt-ex{margin:8px 0;border:1px solid var(--mw-line,rgba(255,255,255,.16));border-radius:12px;padding:0 12px}.tt-ex summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}.tt-ex[open]{padding-bottom:10px}.tt-exr{display:flex;gap:10px;align-items:flex-start;padding:4px 0}.tt-exr i{font-style:normal;font-weight:700;padding-top:4px}.tt-exr .tt-d{flex:1}
 .tt-lad{margin-top:10px}.tt-twin .tt-lad{margin:0}.tt-h,.tt-h0:not(:empty){margin:0 0 8px;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--mw-acc,#d9b46a) 13%,transparent)}.tt-h p{margin:2px 0}.tt-lad .tt-b{width:100%}
@@ -33,3 +33,8 @@ body[data-theme=light] .tt-ok,body[data-theme=light] :is(.tt-lines .ok,.tt-exr.o
 .dw svg .r{fill:color-mix(in srgb,#5aa9ff 38%,transparent);stroke:none}.dw svg .d{fill:var(--mw-acc,#d9b46a);stroke:none}.dw svg .o{fill:var(--dw-bg,#12161f);stroke:var(--mw-acc,#d9b46a);stroke-width:2.4}.dw svg .ball{stroke:rgba(0,0,0,.35);stroke-width:1}.dw svg .ball.on{stroke:currentColor;stroke-width:3.5}
 .dw ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 8px}.dw li{padding:3px 11px;border-radius:10px;background:rgba(0,0,0,.18);font-size:15px}.dw li.a{outline:1.5px solid var(--mw-acc,#d9b46a);font-weight:600}.dw .dw-n{margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--mw-mut,#b9b4a8)}.dw.ask svg .c{display:none}
 body[data-theme=light] .dw{--dw-bg:#fff;background:#fff;border-color:#dfe5ee;color:#1b2433}body[data-theme=light] .dw li{background:#f3f6fa}body[data-theme=light] .dw .dw-n{color:#4b5668}
+
+.tt-first{flex-shrink:0;padding:8px 12px 12px;text-align:center}.tt-first .tt-b{min-height:48px;max-width:100%}
+.tt-first bdi{white-space:nowrap}
+/* the level card stays dark in the light theme, so its text must stay light */
+body[data-theme=light] .me-hero,body[data-theme=light] .me-hero :is(h2,b){color:#f3efe6!important}body[data-theme=light] .me-hero :is(small,.me-xp){color:#c3cbd6!important}body[data-theme=light] .me-hero :is(.me-title,.me-stars){color:#f0c76a!important}

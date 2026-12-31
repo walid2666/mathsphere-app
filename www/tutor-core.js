@@ -361,7 +361,7 @@
       if (p.k === 'expr') { if (Num(p.es[0]) && p.es.length > 1) { const c = chain(p.es, i, R, p.loose); if (c) return c; R.lines[i].s = 'ok'; } else open = i + 1; continue; }
       if (p.k === 'ineq') { open = i + 1; continue; }
       let set, B; if (p.k === 'set') { if (p.v && p.v !== v) { open = i + 1; continue; } if (p.chainOf && p.chainOf.length > 1) { const c = chain(p.chainOf, i, R, p.loose); if (c) return c; } set = { r: uniq(p.vals), sure: 1 }; B = { l: p.asts && p.asts.length === 1 ? ['v', v] : null, r: p.asts && p.asts[0], set, done: 1 }; }
-      else if (p.k === 'many') { const S = p.list.map(q => q.k === 'set' ? { r: q.vals, sure: 1 } : q.k === 'eq' && q.V.length === 1 && q.v === v ? solve(q.l, q.r, v) : null); if (S.some(s => !s || s.all || !s.sure)) { open = i + 1; continue; } set = { r: uniq(S.flatMap(s => s.r)), sure: 1 }; B = { l: null, set }; }
+      else if (p.k === 'many') { const S = p.list.map(q => q.k === 'set' && q.v && q.v !== v ? null /* a = 1 , b = 3 : other letters */ : q.k === 'set' ? { r: q.vals, sure: 1 } : q.k === 'eq' && q.V.length === 1 && q.v === v ? solve(q.l, q.r, v) : null); if (S.some(s => !s || s.all || !s.sure)) { open = i + 1; continue; } set = { r: uniq(S.flatMap(s => s.r)), sure: 1 }; B = { l: null, set }; }
       else { if (p.V.length !== 1 || p.v !== v) { open = i + 1; continue; } // 2x = 14 − 6 = 8
         const tail = p.es.slice(1); if (tail.length > 1) { const c = chain(tail, i, R, p.loose); if (c) return c; } set = solve(p.l, p.es[p.es.length - 1], v); if (!set.sure && !set.all) { open = i + 1; continue; } B = { l: p.l, r: tail[0], set, done: simple(p.l) }; }
       const cmp = set.all ? null : fit(set.r, p), isIn = x => cmp(full).includes(x);

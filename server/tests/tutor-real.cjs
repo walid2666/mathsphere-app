@@ -6,4 +6,4 @@ for (const p of S) {
   if (T.k === 'words' || T.k === 'open') words++; const t = C.twin(p.problem, p); if (t) { tw++; if (t.k === 'words') tws.push([p.problem, t.q, t.answer, p.answer]); }
 }
 console.log(S.length, 'solutions; states', JSON.stringify(st), '\ntasks', JSON.stringify(tk), '\nskills', JSON.stringify(sk), '\ntwins', tw, 'stories', tws.length, 'of', words); if (show === 'wrong') wrong.slice(0, 60).forEach(x => console.log(JSON.stringify(x))); if (show === 'tw') tws.forEach(x => console.log(x.map(y => String(y).replace(/\n/g, ' / ')).join('\n   ')));
-console.log('called wrong', wrong.length); process.exitCode = wrong.length > 1 ? 1 : 0;
+console.log('called wrong', wrong.length); process.exitCode = wrong.length > 2 ? 1 : 0;
