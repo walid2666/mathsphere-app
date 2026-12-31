@@ -456,7 +456,7 @@
   function steps9(e, box) { const k = lang; try { window.MWKidStep && MWKidStep.onPage(window.MWNt && MWNt.sol ? MWNt.sol(e, S.sl()) || e : e, box); } catch (x) { window.console && console.warn('step drawings', x); } lang = k; }
   S._render = function (e) {
     if (!this._pv && this.out === this.mainOut) this.out.classList.remove('kd-on'); // the writing style is for the written solution, not for the pictures
-    const r = base.apply(this, arguments); if (this._pv || !e || e.multi) return r; steps9(e, this.out);
+    const r = base.apply(this, arguments); if (this._pv || !e || e.multi) return r; steps9(e, this.out); if (window.MWKidAsk && MWKidAsk.only(e)) return r; // the ordered drawing in its step is the explanation
     try {
       const lg = this.sl(), v = window.MWNt && MWNt.sol ? MWNt.sol(e, lg) || e : e, out = this.out, cur = window.MWCur ? MWCur() : null; lang = lg;
       let M = read(v, lg); if (!M && v !== e) M = read(e, lg); const yr = yearOf(cur, age());

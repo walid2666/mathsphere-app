@@ -2328,6 +2328,7 @@ body[data-theme=light] .sv-warn9{background:#fff0e6;border-color:#e65100}body[da
 body[data-theme=light] .sv-c9h{background:#fff6cf}body[data-theme=light] .sv-c9h.k-none{background:#fdecea}body[data-theme=light] .sv-f9 .sv-c9h{background:none}
 /* steps shown while the solution is being written; the button after a cut connection */
 .sv-live{display:contents}
+.sv-live-n{margin:14px 4px 6px;font-weight:700}.sv-live-due{margin:8px 4px;padding:10px 12px;border:1px dashed currentColor;border-radius:12px;opacity:.85}
 .sv-live .sv-new{animation:svlive .35s ease both}
 .sv-cut{display:grid;gap:12px;justify-items:center;text-align:center}.sv-cut p{margin:0}
 @keyframes svlive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
