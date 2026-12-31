@@ -117,6 +117,12 @@ await t('the problem comes back as it was read, whatever the solver writes; its 
   assert.deepEqual(['ب) ٩٢٤', '(د) −٩٢٤م^١٢', 'الاختيار د: ٣', 'الإجابة الصحيحة هي (أ) ٥', 'الاختيار ب', '٩٢٤', 'الإجابة ٩٢٤'].map(a => c(a)), ['ب) ٩٢٤', 'د) −٩٢٤م^١٢', 'د) ٣', 'أ) ٥', 'الاختيار ب', '٩٢٤', 'الإجابة ٩٢٤']);
   assert.deepEqual(['Choice (b): 2', 'Option C: 3', 'The answer is 7', 'Answer: a = 4'].map(a => c(a, E)), ['b) 2', 'c) 3', 'The answer is 7', 'Answer: a = 4']); assert.equal(c('(أ) ٥', 'أوجد\nأ) س\nب) ص'), '(أ) ٥');
 });
+await t('first school years: the rule is in the prompt of both languages, and such a solution passes unchanged', async () => {
+  const S = { q: 'اشترى عمر علبة ألوان ثمنها ٤٥ جنيهًا، وقصة ثمنها ٣٨ جنيهًا، وكان معه ١٠٠ جنيه. فكم جنيهًا تبقى مع عمر؟', asks: [{ ref: '1', part: '', n: 'المبلغ المتبقي' }], results: [{ ref: '1', n: '', v: 'المبلغ المتبقي = ١٧ جنيهًا', x: '', y: '', c: '' }], answer: 'المبلغ المتبقي = ١٧ جنيهًا',
+    steps: [['الآحاد: نكتب ٣ ونحمل ١ إلى العشرات', '٥ + ٨ = ١٣'], ['العشرات مع ١ المحمولة', '٤ + ٣ + ١ = ٨'], ['نجمع ثمن الألوان وثمن القصة', 'ثمن المشتريات = ٤٥ + ٣٨ = ٨٣ جنيهًا'], ['نطرح ثمن المشتريات مما كان معه', 'المبلغ المتبقي = ١٠٠ − ٨٣ = ١٧ جنيهًا']].map(([t, m]) => ({ t, m })) };
+  const n = seen.length, p = await go(S); assert.equal(seen.length, n + 1); assert.deepEqual(p.steps, S.steps); assert.equal(p.answer, S.answer); const ar = seen[n].system; assert.match(JSON.stringify(ar), /FIRST SCHOOL YEARS[^]*نستلف[^]*نعيد التسمية/);
+  await call({ ...solve('45 + 38'), lang: 'en' }, T); const en = JSON.stringify(seen.at(-1).system); assert.match(en, /FIRST SCHOOL YEARS[^]*carry 1/); assert.ok(!/نستلف/.test(en));
+});
 await t('sector problem: six named results, the relation is marked as proved and carries its condition', async () => {
   const n = seen.length; let p = await go(SECTOR); assert.equal(seen.length, n + 1); assert.deepEqual(p.items.map(i => i.rows.map(r => r.n)), [['تم إثبات العلاقة', 'بشرط'], ['القيمة الدقيقة لـ cosθ', 'القيمة الدقيقة لـ sinθ', 'قياس الزاوية θ'], ['قيمة المقدار K'], ['معدل تغير مساحة القطعة']]); assert.equal(vals(p)[1], 'cosθ ≥ (3)/(5)'); assert.ok(p.items.every(i => i.rows.every(r => !('c' in r)))); assert.match(p.answer, /^1\) تم إثبات العلاقة: Area[^\n]+ \(cosθ ≥ \(3\)\/\(5\)\)\n2\)/);
   p = await go({ ...SECTOR, results: SECTOR.results.slice(1) }); assert.deepEqual(p.items[1].rows[0], { n: 'العلاقة المطلوب إثباتها', v: 'لم يُحلّ' }); // not proved, not marked as proved
