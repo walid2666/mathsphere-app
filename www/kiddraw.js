@@ -62,8 +62,8 @@
   }
 
   function make(ctx) {
-    const AR = !!ctx.ar, W = ctx.w || {};
-    const N = n => { let s = typeof n === 'number' ? String(+n.toFixed(4)) : String(n); s = s.replace(/-/g, '−'); return AR ? s.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]).replace(/\./g, '٫') : s; };
+    const AR = !!ctx.ar, W = ctx.w || {}, ctx_dec = ctx.dec ? ',' : '٫';
+    const N = n => { let s = typeof n === 'number' ? String(+n.toFixed(4)) : String(n); s = s.replace(/-/g, '−'); return AR ? s.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]).replace(/\./g, ctx_dec) : s; };
     const svg = (w, h, body, cls, label) => `<svg class="kd-svg ${cls || ''}" viewBox="0 0 ${+w.toFixed(1)} ${+h.toFixed(1)}" style="--w:${Math.round(w)}px" direction="ltr" role="img"${label ? ` aria-label="${esc(label)}"` : ' aria-hidden="true"'}>${body}</svg>`;
     const tx = (x, y, s, size, o) => { o = o || {}; return `<text x="${+x.toFixed(1)}" y="${+y.toFixed(1)}" font-size="${size}" font-weight="${o.b || 700}" text-anchor="${o.a || 'middle'}" fill="${o.f || C.ink}"${o.c ? ` class="${o.c}"` : ''}>${esc(s)}</text>`; };
     const cross = (x, y, w, h) => `<path class="xx" d="M${x + 1} ${y + 1}L${x + w - 1} ${y + h - 1}M${x + w - 1} ${y + 1}L${x + 1} ${y + h - 1}" stroke="${C.x}" stroke-width="2.6" stroke-linecap="round"/>`;
@@ -129,7 +129,7 @@
       for (let i = 0; i < n; i++) if (i === k - 1 && !o.done) s += `<rect x="${X(i) - cw / 2 + 1}" y="${up - 26}" width="${cw - 2}" height="${H - up + 24}" rx="8" fill="#fff3cf"/>`;
       L.forEach((v, r) => { for (let i = 0; i < n; i++) if (show(v, i)) s += tx(X(i), up + r * rh + 30, N(a[r][i] || 0), 30, { f: op === '-' && r === 1 ? C.x : [C.a, C.b, C.c, C.d, C.e][r % 5] }); });
       s += tx(14, up + (L.length - 1) * rh + 28, op === '+' ? '+' : '−', 30) + `<path d="M4 ${up + L.length * rh + 4}H${w - 2}" stroke="${C.ink}" stroke-width="2.6" stroke-linecap="round"/>`;
-      if (dp) for (let r = 0; r <= L.length; r++) if (r < L.length || k > dp) s += tx(X(dp) + cw / 2 + 6, up + r * rh + 30 + (r === L.length ? 14 : 0), AR ? '٫' : '.', 28);
+      if (dp) for (let r = 0; r <= L.length; r++) if (r < L.length || k > dp) s += tx(X(dp) + cw / 2 + 6, up + r * rh + 30 + (r === L.length ? 14 : 0), AR ? ctx_dec : '.', 28);
       if (op === '+') { let c = 0; for (let i = 0; i < n; i++) { const t = a.reduce((q, d) => q + (d[i] || 0), c); c = Math.floor(t / 10); if (c && i < k && i + 1 < n) s += `<circle cx="${X(i + 1)}" cy="${up - 13}" r="11" fill="#e8f6ed" stroke="${C.r}"/>` + tx(X(i + 1), up - 7, N(c), 16, { f: C.r, c: 'carry' }); } }
       else { const t = []; for (let i = 0; i < n; i++) t[i] = a[0][i] || 0; const ch = {}; for (let i = 0; i < k; i++) if (t[i] < (a[1][i] || 0)) { let j = i + 1; while (j < n && t[j] === 0) j++; t[j]--; ch[j] = 1; for (let q = j - 1; q > i; q--) { t[q] = 9; ch[q] = 1; } t[i] += 10; ch[i] = 1; }
         for (const i in ch) s += `<path class="bor" d="M${X(+i) - 11} ${up + 31}L${X(+i) + 11} ${up + 6}" stroke="${C.x}" stroke-width="2.4"/>` + tx(X(+i), up - 6, N(t[i]), 17, { f: C.r, c: 'carry' }); }

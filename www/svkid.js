@@ -13,7 +13,9 @@
 
   /* ---------- reading numbers and calculations ---------- */
   const FR = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
-  const norm = s => String(s == null ? '' : s).replace(/[\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+  let decC = false; // «٣,٤٢»: the comma of this problem is the decimal sign (Kuwait's books)
+  const decimals = t => { t = String(t).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ''); let y = 0; t.replace(/[٠-٩]+(?:,[٠-٩]+)+/g, m => { const p = m.split(','); if (p.length === 2 && (p[1].length !== 3 || /^٠+$/.test(p[0]))) y = 1; return m; }); return !!y; };
+  const norm = s => String(s == null ? '' : s).replace(decC ? /([٠-٩]),(?=[٠-٩])/g : /$^/, '$1.').replace(/[\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
     .replace(/(\d)[٬,](?=\d{3}(?!\d))/g, '$1').replace(/(\d)[٫](?=\d)/g, '$1.').replace(/(\d),(?=\d)/g, /[\u0621-\u064A]/.test(s) || lang === 'en' ? '$1, ' : '$1.').replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅛⅜⅝⅞]/g, c => FR[c]).replace(/\((\d+)\)\s*[\/⁄]\s*\((\d+)\)/g, '$1/$2').replace(/⁄/g, '/').replace(/[−–—]/g, '-').replace(/[×✕✖∙·*]/g, '*').replace(/[÷∶]/g, ':').replace(/٪/g, '%').replace(/[\u064B-\u0652\u0640]/g, '');
   const sq = s => s.replace(/(سم|كم|م|cm|km|mm|m)\s?[²³]/g, '$1'); // square units are no powers
   const EQ = (a, b) => Math.abs(a - b) < 1e-7 * (1 + Math.abs(a)), gcd = (a, b) => b ? gcd(b, a % b) : a;
@@ -23,8 +25,8 @@
     const t = []; let r = x.trim(); while (r) { let m = /^(\d+\/\d+|\d+(?:\.\d+)?%?|[()+\-*:\/])\s*/.exec(r); if (!m) return null; t.push(m[1]); r = r.slice(m[0].length); }
     let i = 0; const at = () => t[i];
     const prim = () => { if (at() === '(') { i++; const q = sum(); if (!q || at() !== ')') return null; i++; return q; } const k = at() && tok(at()); if (!k) return null; i++; if (k.d && k.n % k.d === 0 && k.d > 1) return { op: ':', a: [{ v: k.n }, { v: k.d }], v: k.v }; return k; };
-    const prod = () => { let l = prim(); while (l && /^[*:\/]$/.test(at() || '')) { const o = t[i++] === '*' ? '*' : ':', q = prim(); if (!q || o === ':' && !q.v) return null; l = { op: o, a: [l, q], v: o === '*' ? l.v * q.v : l.v / q.v }; } return l; };
-    const sum = () => { let l = prod(); while (l && /^[+-]$/.test(at() || '')) { const o = t[i++], q = prod(); if (!q) return null; l = o === '+' && l.op === '+' && !l.shut ? { op: '+', a: l.a.concat(q), v: l.v + q.v } : { op: o, a: [l, q], v: o === '+' ? l.v + q.v : l.v - q.v }; } if (l && l.op) l.shut = 1; return l; };
+    const prod = () => { let l = prim(); while (l && /^[*:\/]$/.test(at() || '')) { const o = t[i++] === '*' ? '*' : ':', q = prim(); if (!q || o === ':' && !q.v) return null; l = { op: o, a: [l, q], v: +(o === '*' ? l.v * q.v : l.v / q.v).toFixed(9) }; } return l; };
+    const sum = () => { let l = prod(); while (l && /^[+-]$/.test(at() || '')) { const o = t[i++], q = prod(); if (!q) return null; l = o === '+' && l.op === '+' && !l.shut ? { op: '+', a: l.a.concat(q), v: l.v + q.v } : { op: o, a: [l, q], v: o === '+' ? l.v + q.v : l.v - q.v }; l.v = +l.v.toFixed(9); } if (l && l.op) l.shut = 1; return l; };
     const q = sum(); return q && i === t.length ? q : null;
   }
   const UNIT = 'cm|mm|km|kg|ml|m|g|l|h|min|cl';
@@ -106,25 +108,39 @@
 
   /* ---------- the model of one solved problem ---------- */
   const HIGH = /[√∫∑πθλ∞∠²³^°|]|\b(?:sin|cos|tan|log|ln|lim)\b|(?:^|[^\u0621-\u064A])[سصعن]\s*[+=\-*²^\d(]|[\d)+=\-*]\s*[سصعن](?![\u0621-\u064A])|\b[xyzn]\b\s*[+=\-*^\d(]|[\d)+=\-*]\s*[xyz]\b|معادل[ةه]|مشتق|جذر|احتمال|متتابع|لوغاريتم|مصفوف|equation|probabilit|root/;
+  // the choices «أ) … ب) …» are no numbers of the problem
+  const noOpt = t => { const m = /(?:^|\s)\(?(?:a|A|أ|ا)\s?[).\-](?=\s)[\s\S]*?\s\(?(?:b|B|ب)\s?[).\-]\s/.exec(t); return m && m.index > 3 ? t.slice(0, m.index) : t; };
+  // years above the primary school: such words mean that the page stays as it is, whatever the numbers are
+  const ADV = /تباين|معياري|وسيط|وسط|متوسط|المدى|ربيع|تكرار|فتر[ةه]|متتالي|حدود|تكبير|تصغير|تطابق|تشابه|قطاع|مخروط|[أا]سطوان|معين|قطر|زاوي|زوايا|مماس|شغل|نيوتن|جول|طريق[ةه]|دال[ةه]|ميل|نسب[ةه]|تناسب|مقياس|حجم|منحرف|عبار[ةه]|تبسيط|بسّ?ط|\bvarianc|deviation|median|\bmean\b|average|\brange\b|quartile|frequen|interval|scale|sequence|expression|simplif|tangent|radius|diameter|ratio|interest|committee|\bwork\b|power|newton|joule|slope|volume|function|angle|perpendic|parallel|\b(?!(?:LE|EGP|SAR|QAR|SR|QR|AED|KWD|KD|A|I)\b)[A-Z]{1,3}\b/;
   function read(e, lg) {
     lang = lg || 'ar'; if (!e || e.multi || e.error || e.kind === 'error' || e.graph || e.proof || e.warn || e.cases && e.cases.length) return null;
-    const raw = String(e.photo ? e.problem : e.q || e.problem || ''), steps = (e.steps || []).filter(s => s && (s.t || s.m)); if (!raw.trim() || !steps.length) return null;
+    const raw = String(e.photo ? e.problem : e.q || e.problem || ''), steps = (e.steps || []).filter(s => s && (s.t || s.m)); if (!raw.trim() || !steps.length) return null; decC = decimals(raw + ' ' + String(e.answer || '') + ' ' + steps.map(s => s.m).join(' '));
     const t0 = sq(norm(raw)), seen = raw + steps.map(s => s.m).join(' ') + String(e.answer || ''); if (HIGH.test(t0)) return null;
-    const N = numbers(raw), list = N.list, nt = norm(N.t), story = (N.t.match(/[\u0621-\u064AA-Za-zÀ-ÿ]{2,}/g) || []).length >= 3;
-    const M = { raw, ar: /[٠-٩]/.test(seen), story, photo: !!e.photo, nums: list, who: person(norm(N.t)), steps, answer: String(e.answer || ''), ops: [], cur: (list.find(n => n.cur) || {}).cur || null, t: N.t, nt };
+    const N = numbers(noOpt(raw)), list = N.list, nt = norm(N.t), story = (N.t.match(/[\u0621-\u064AA-Za-zÀ-ÿ]{2,}/g) || []).length >= 3;
+    const M = { raw, dec: decC, ar: /[٠-٩]/.test(seen), story, photo: !!e.photo, nums: list, who: person(norm(N.t)), steps, answer: String(e.answer || ''), ops: [], cur: (list.find(n => n.cur) || {}).cur || null, t: N.t, nt };
     M.ask = (N.t.replace(/\s+/g, ' ').match(/[^.؛\n؟?!]*[؟?]/g) || []).map(s => s.trim()).filter(s => s.length > 4).pop() || '';
     const ans = numbers(M.answer).list, fr = /(\d+)\/(\d+)/.exec(norm(M.answer));
     // a calculation typed by itself
     const own = !story && parse(bare(t0.replace(/[=؟?\s]+$/, '')) || '');
     let C = calcs(steps); if (own && own.op) { C = []; flat(own, C, '', 0); } let goals = own && own.op ? [own.v] : ans.map(n => n.v); if (own && own.op) { if (ans.length && !ans.some(n => EQ(n.v, own.v)) && !(own.op === ':' && !Number.isInteger(own.v))) return null; if (own.op === ':' && !Number.isInteger(own.v)) { const q = calcs(steps).find(c => c.rem); if (q) { C = [q]; goals = [q.r]; } } }
     const given = v => list.some(n => EQ(n.v, v) || n.pct && EQ(n.pct, v)), put = [], done = v => put.some(o => EQ(o.r, v));
-    const make = (v, path) => { // the way from the numbers of the problem to v
-      const ok = C.filter(c => EQ(c.r, v) && !path.includes(c)), score = c => c.a.reduce((s, a) => s + (given(a.v) ? 3 : C.some(q => q !== c && EQ(q.r, a.v) && !path.includes(q)) ? 2 : -2), 0) / c.a.length; ok.sort((a, b) => score(b) - score(a) || a.line - b.line);
-      for (const c of ok) { if (score(c) < 0) continue; const p2 = path.concat(c), keep = put.length; let good = true; for (const a of c.a) if (!given(a.v) && !done(a.v) && C.some(q => EQ(q.r, a.v) && !p2.includes(q))) { if (!make(a.v, p2)) { good = false; break; } } if (!good) { put.length = keep; continue; } if (!put.includes(c)) put.push(c); return true; }
+    const times = (l, v) => l.filter(n => EQ(n.v, v)).length, make = (v, path, only) => { // the way from the numbers of the problem to v
+      const ok = only ? [only] : C.filter(c => EQ(c.r, v) && !path.includes(c)), score = c => c.a.reduce((s, a) => s + (given(a.v) ? 3 : C.some(q => q !== c && EQ(q.r, a.v) && !path.includes(q)) ? 2 : -2), 0) / c.a.length; ok.sort((a, b) => score(b) - score(a) || a.line - b.line);
+      for (const c of ok) { if (score(c) < 0) continue; const p2 = path.concat(c), keep = put.length; let good = true; for (const a of c.a) if ((!given(a.v) || times(c.a, a.v) > times(list, a.v)) && !done(a.v) && C.some(q => EQ(q.r, a.v) && !p2.includes(q))) { if (!make(a.v, p2)) { good = false; break; } } if (!good) { put.length = keep; continue; } if (!put.includes(c)) put.push(c); return true; }
       return false;
     };
-    goals.forEach(g => { if (!done(g)) make(g, []); });
+    goals.forEach(g => { if (done(g)) return; const n0 = put.length, was = put.slice(); let best = null, bn = -1; // among the calculations with this result: the way that uses most numbers of the problem
+      C.filter(c => EQ(c.r, g)).forEach(c => { put.length = n0; if (!make(g, [], c)) return; const used = list.filter(n => put.some(o => o.a.some(a => EQ(a.v, n.v)))).length; if (used > bn) { bn = used; best = put.slice(); } });
+      put.length = 0; put.push(...(best || was)); });
     if (put.length && !goals.some(g => EQ(put[put.length - 1].r, g))) put.length = 0;
+    // the same three numbers twice (24 ÷ 8 = 3 and its check 8 × 3 = 24): the one made of the problem's own numbers stays
+    const tri = o => o.a.length === 2 && !o.rem ? o.a.map(a => a.v).concat(o.r).sort((x, y) => x - y).join() + (/[+-]/.test(o.op) ? 's' : 'p') : 0, own2 = o => { const l = list.map(n => n.v); return o.a.reduce((q, a) => { const i = l.findIndex(v => EQ(v, a.v)); if (i < 0) return q; l.splice(i, 1); return q + 1; }, 0); };
+    for (let i = 0; i < put.length; i++) for (let j = i + 1; j < put.length; j++) if (tri(put[i]) && tri(put[i]) === tri(put[j])) { put.splice(own2(put[j]) > own2(put[i]) ? i : j, 1); j = i; }
+    // every part leads to one last result, and every number comes from the problem (or from its words: a dozen, a half, metres into centimetres)
+    const conv = v => [[2, /ضعف|مثلي|نصف|زوج|\bhalf|twice|double|pairs?\b|moitié|mitad|metade|doble|dobro/i], [3, /ثلث|\bthird|triple|tiers|tercio|terço/i], [4, /ربع|مربع|quarter|square|quart|cuarto|quarto/i], [7, /[أا]سبوع|week|semaine|semana/i], [12, /دست[ةه]|dozen|douzaine|docena|dúzia/i], [24, /يوم|\bdays?\b|jour|día|dia/i], [60, /دقيق|ساع|minute|hour|heure|hora/i], [10, /عشر|\btens\b|مم|\bmm\b/i], [100, /مئ[ةه]|مئات|متر|م(?=\s)|سم|hundred|\bc?m\b|%/i], [1000, /[آا]لاف|[أا]لف|كيلو|كجم|كم|لتر|جم|thousand|\bk[gm]\b|\bm?l\b/i]].some(x => EQ(x[0], v) && x[1].test(nt));
+    if (put.some((o, i) => i < put.length - 1 && !put.slice(i + 1).some(q => q.a.some(a => EQ(a.v, o.r)))) || put.some((o, i) => o.a.some(a => !given(a.v) && !put.slice(0, i).some(q => EQ(q.r, a.v)) && !conv(a.v)))) put.length = 0;
+    if (put.length > 1 && given(put[put.length - 1].r) && put[put.length - 1].op === '+' && put.some(o => o.op === '-')) put.length = 0; // it ends where it began: a check, no solution
+    if (ans.filter(n => !given(n.v) && !put.some(o => EQ(o.r, n.v) || EQ(o.rem || -1, n.v))).length > 1) put.length = 0; // more results than this chain gives
     if (put.length > 6 || put.some(o => o.r < -1e-9 || o.a.some(a => a.v < 0))) put.length = 0;
     M.ops = put.map((o, i) => Object.assign({}, o, { a: o.a.map(a => { const ref = put.slice(0, i).findIndex(q => EQ(q.r, a.v)); const g = list.find(n => EQ(n.v, a.v) && !!n.d === !!a.d) || list.find(n => EQ(n.v, a.v)); return Object.assign({}, a, ref >= 0 && !g ? { ref } : g ? { g } : ref >= 0 ? { ref } : {}); }) }));
     // two equal numbers of the problem belong to two different things
@@ -135,7 +151,7 @@
     const tm = []; nt.replace(/(\d{1,2}):(\d{2})(?!\d)/g, (m, h, q) => { if (+h <= 24 && +q < 60) tm.push([+h, +q]); return m; }); if (!tm.length) nt.replace(/الساعة\s+(\d{1,2})(?:\s+(والنصف|ونصف|والربع|وربع|إلا\s*(?:ال)?ربع))?/g, (m, h, q) => { h = +h; if (h >= 1 && h <= 12) tm.push(/إلا/.test(q || '') ? [h === 1 ? 12 : h - 1, 45] : [h, /نصف/.test(q || '') ? 30 : /ربع/.test(q || '') ? 15 : 0]); return m; });
     const at = []; norm(M.answer).replace(/(\d{1,2}):(\d{2})(?!\d)/g, (m, h, q) => { if (+h <= 24 && +q < 60) at.push([+h, +q]); return m; });
     if (tm.length || at.length) { M.clock = tm.slice(0, 2); M.clockEnd = at.slice(0, 1); M.ops = []; }
-    if (sh && /[أا]ضلاع|ضلع[ًا]*\s*(?:له|لل)|ر[ؤأ]وس|ر[ؤأ]س|[أا]ركان|زوايا|زاوية|\bsides?\b|\bcorners?\b|\bvertic|\bangles?\b|\bcôtés?\b|\bsommets?\b|\blados?\b|\bvértices?\b/i.test(nt) && !ints.length) M.shape = sh[0];
+    if (sh && /[أا]ضلاع|ضلع[ًا]*\s*(?:له|لل)|ر[ؤأ]وس|ر[ؤأ]س|[أا]ركان|زوايا|زاوية|\bsides?\b|\bcorners?\b|\bvertic|\bangles?\b|\bcôtés?\b|\bsommets?\b|\blados?\b|\bvértices?\b/i.test(nt) && !ints.length && story && nt.length < 90 && /كم|عدد|عد |how many|count|combien|cuánt|quant/i.test(nt) && (ans[0] ? EQ(ans[0].v, { triangle: 3, circle: 0, pentagon: 5, hexagon: 6, octagon: 8 }[sh[0]] == null ? 4 : { triangle: 3, circle: 0, pentagon: 5, hexagon: 6, octagon: 8 }[sh[0]]) : false)) M.shape = sh[0];
     if (sh && /rectangle|square/.test(sh[0]) && whole && /محيط|مساح|perim|périm|perím|\barea|\baire|\bárea/i.test(nt)) { const [a, b] = sh[0] === 'square' ? [ints[0], ints[0]] : [ints[0], ints[1]]; if (a && b && ints.length === (sh[0] === 'square' ? 1 : 2) && Math.max(a.v, b.v) <= 100 && Math.min(a.v, b.v) * 6 >= Math.max(a.v, b.v)) M.rect = { l: Math.max(a.v, b.v), w: Math.min(a.v, b.v), u: a.uw || '', area: /مساح|\barea|\baire|\bárea/i.test(nt) }; }
     if (/جدول|تمثيل|[أا]عمدة|بيانات|المفض|استطلاع|table|chart|graph|survey|favou?rite|tableau|tabla|tabela|gráfico/i.test(nt)) { const rows = []; nt.replace(/([\u0621-\u064AA-Za-zÀ-ÿ]{2,}(?: [\u0621-\u064AA-Za-zÀ-ÿ]{2,})?)\s*[:|=]?\s*(\d{1,3})(?=\s*(?:[،,؛;|\n.]|و|and|$))/g, (m, w, n) => { rows.push({ t: w.replace(/^(?:و(?=ال)|and )/, ''), n: +n, it: K.thing(w) }); return m; }); if (rows.length >= 3 && rows.length <= 7 && rows.length === ints.length && new Set(rows.map(r => r.t)).size === rows.length) M.data = rows; }
     if (!M.ops.length && !M.clock && !M.shape) {
@@ -160,12 +176,12 @@
     const p = sheetYear(M.raw) || yearOf(cur, age);
     if (p && p.l < 3) { const l = Math.max(p.l, M.need); return { l, g: l === p.l ? p.g : l === 1 ? 2 : 4, auto: 1 }; }
     // an older profile, or none: only a clear problem of the first years, told as a story or photographed
-    const clear = (M.ops.length || M.count || M.shape || M.cmp) && M.need <= 1 && (M.photo || M.story); return clear ? { l: 1, g: M.ops.some(o => /[*:]/.test(o.op)) ? 3 : 2, auto: 1 } : null;
+    const clear = (M.ops.length || M.count || M.shape || M.cmp) && M.need <= 1 && M.nt.length < 260 && !ADV.test(M.nt) && M.ops.length <= 3 && M.story; return clear ? { l: 1, g: M.ops.some(o => /[*:]/.test(o.op)) ? 3 : 2, auto: 1 } : null;
   }
 
   /* ---------- the words of a page ---------- */
   function build(M, lv, cur) {
-    const ar = M.ar, Lv = lv.l, G = lv.g, cc = cur && cur.c || (M.cur && M.cur.id) || 'eg', D = K.make({ ar, rtl: lang === 'ar', w: { h: L('المئات', 'Hundreds', 'Centaines', 'Centenas', 'Centenas'), t: L('العشرات', 'Tens', 'Dizaines', 'Decenas', 'Dezenas'), o: L('الآحاد', 'Ones', 'Unités', 'Unidades', 'Unidades') } }), n = D.N, C = K.C, P = K.PAL;
+    const ar = M.ar, Lv = lv.l, G = lv.g, cc = cur && cur.c || (M.cur && M.cur.id) || 'eg', D = K.make({ ar, dec: M.dec, rtl: lang === 'ar', w: { h: L('المئات', 'Hundreds', 'Centaines', 'Centenas', 'Centenas'), t: L('العشرات', 'Tens', 'Dizaines', 'Decenas', 'Dezenas'), o: L('الآحاد', 'Ones', 'Unités', 'Unidades', 'Unidades') } }), n = D.N, C = K.C, P = K.PAL;
     const cid = M.cur && (M.cur.id === 'sa' && (cc === 'qa' || /QAR|QR|قطر/.test(M.raw)) ? 'qa' : M.cur.id);
     const money = (v, o) => { if (!M.cur) return n(v); if (lang !== 'ar') return n(v) + ' ' + M.cur.w[LG.indexOf(lang) - 1]; const h = v % 100, f = M.cur.f; return n(v) + ' ' + (!Number.isInteger(v) ? f[0] : h >= 3 && h <= 10 ? f[1] : h >= 11 ? f[2] : f[0]); };
     const cash = v => M.cur && D.money(v, cid, L(M.cur.f[0], M.cur.w[0], M.cur.w[1], M.cur.w[2], M.cur.w[3])) || '';
