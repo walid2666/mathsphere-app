@@ -391,7 +391,7 @@ export function apart(x, asks, got, K, inCase, all, l) {
     x.cases = [...by].map(([c, res], i) => ({ title: str(!c ? GAP[l][1] : IF.test(c) ? c : GAP[l][2] + c, 158), k: 'if', steps: i ? [] : work, res, say: '', note: '' }));
   }
   for (const c of Array.isArray(x.cases) ? x.cases : []) { if (c.k !== 'none') c.k = 'if'; if (!str(c.note).trim() && c.k === 'if') c.note = GAP[l][3]; }
-  if (moved.length || cases(x.cases).length) x.warn.a = ''; // the case says it now
+  if (moved.length || cases(x.cases).length || x.type !== 'proof') x.warn.a = ''; // the case says it now, and without a case nothing was assumed
 }
 // what is missing, and what does not stand in the steps, is copied from the steps by the small model; nothing is worked out again
 export async function complete(x, problem, l, copy) {
