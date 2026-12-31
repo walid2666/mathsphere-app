@@ -3,7 +3,7 @@
 // It never stores or logs a photo. The answer to a photo or a solve waits one hour for the phone that asked for it, then it is erased. A rating the student taps is kept with the text of its problem and of the solution it is about. See README.md.
 // Plain fetch instead of the Anthropic SDK: one small file that fits the free plan's 10 ms of CPU per request.
 
-import { audit, judge, model, points, unused, owes, branch, plain as worth } from './engine.js';
+import { audit, judge, model, points, unused, owes, branch, plain as worth, orders } from './engine.js';
 const VERSION = 'engine-1';
 const HAIKU = 'claude-haiku-5-5', SONNET = 'claude-sonnet-5-6';
 const PRICE = { [HAIKU]: [0.10, 0.50], [SONNET]: [2, 10] }; // USD per million tokens (input, output), checked 2026-12-29
@@ -429,7 +429,7 @@ const MARKED = /^(calc|none|impossible|lack|if)$/;
 export function look(x, problem, budget) { // faults for the solver, in English; "sure" = everything that can be computed was computed and agrees
   const all = [...(x.steps || []), ...(x.cases || []).flatMap(c => c.steps || [])], a = audit(all), split = (x.cases || []).length > 0, m = split ? null : model(x.check), j = m && m.want.length ? judge(m, 7, budget) : null, out = [], res = Array.isArray(x.results) ? x.results : [];
   for (const b of a.bad.slice(0, 4)) out.push(`In the step "${b.line}" the two sides differ: ${b.a} = ${b.want}, but ${b.b} = ${b.got}.`);
-  const loose = m && (m.skip || m.auto); // a line that could not be read, or a letter without its kind: something may be missing, so only a value that contradicts the rest counts
+  const loose = m && (m.skip || m.auto || orders(problem).includes('extreme')); // a line that could not be read, a letter without its kind, or a greatest value that no relation states: something may be missing, so only a value that contradicts the rest counts
   if (j) for (const [i, w] of j.want.entries()) {
     const mine = res.filter(r => str(r.ref, 20).trim() === w.ref), own = m.want[i] || {}, lone = m.want.filter(q => q.ref === w.ref).length === 1, marked = mine.some(r => MARKED.test(r.s)) || x.warn && /^(conflict|missing)$/.test(x.warn.k);
     // the value in the box and the value given to the calculator must be one value
@@ -513,10 +513,10 @@ async function run(q, env, ctx, bank, who, spent, live) {
     await Promise.all(out.map(async (o, i) => {
       const p = list.find(q => q.id === o.id) || {}, big = up.has(p), before = spent.usd; o.steps = Array.isArray(o.steps) ? o.steps : [];
       const v = await vet(o, p.problem, l, async (say, data) => { const r = await call({ model: SONNET, effort: 'medium', system, schema: SCHEMA.solve, content: [...(p.fig && img ? [img] : []), text(JSON.stringify([{ id: p.id, problem: p.problem }])), text(say + '\n' + JSON.stringify(data))] }, () => true).catch(() => null); return r && Array.isArray(r.problems) && r.problems.find(q => q.id === p.id); }, () => env.VET !== '0' && before / out.length < CAP[big ? 'hard' : 'easy'], live ? Math.min(3e6, 24e6 / out.length) : 2e5); // outside a job the platform allows little computing time
-      notes[i] = { b: branch(p.problem), first: v.first, fixed: v.fixed, left: v.left, sure: v.sure, st: v.st, more: v.more };
+      notes[list.indexOf(p)] = { b: branch(p.problem), first: v.first, fixed: v.fixed, left: v.left, sure: v.sure, st: v.st, more: v.more };
       out[i] = await complete(v.x, p.problem, l, (data, k = 'final') => call({ model: HAIKU, effort: k === 'mark' ? 'medium' : 'low', system: P[k](l), content: [text(JSON.stringify(data))], schema: SCHEMA[k] }, () => true).catch(() => null));
     }));
-    spent.look = Date.now() - looked; spent.list = notes;
+    spent.look = Date.now() - looked; spent.list = notes.filter(Boolean);
     // the problem is always the text that was sent, never the solver's own version of it (Walid, 2026-12-31: ٣ن on paper, ١٢ in the app)
     // a chunk that failed is left out: the app shows the solved ones
     return { problems: list.flatMap(p => { const x = out.find(o => o.id === p.id); if (!x) return []; const { id, ...rest } = x; for (const w of [...rest.steps, ...(rest.cases || []).flatMap(c => c.steps)]) for (const k of ['t', 'm']) if (w[k]) w[k] = (k === 't' ? oneLine : joined)(w[k].replace(/ *[✓✔]/g, '')); rest.answer = choice(rest.answer, p.problem); return [{ label: p.label, ...shape(rest, q.v >= 3, l), problem: p.problem }]; }) };
