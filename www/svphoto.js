@@ -70,7 +70,7 @@
   const during = async function (go, img) { if (img instanceof Blob) show({ blob: img }); else hide(); busy++; try { return await go(); } finally { busy--; } };
   wrap('solveItems', function (go, [, t]) { return during(go, t && t.img); });
   wrap('aiSolve', function (go, [t]) { return during(go, t && t.img); });
-  wrap('remember', function (go, [r, t]) { const x = go(); if (t && t.img instanceof Blob && r && r._at) { if (cur) cur.at = r._at; put(r._at, t.img); } return x; });
+  wrap('remember', function (go, [r, t]) { const x = go(); if (t && t.img instanceof Blob && r && r._at) { if (cur && (!cur.blob || cur.blob === t.img)) cur.at = r._at; put(r._at, t.img); } return x; });
   wrap('render', function (go, [e]) {
     if (!this._pv && (!this.mainOut || this.out === this.mainOut)) { name(); if (!e || !e.photo) hide(); else if (e._at ? !cur || cur.at !== e._at : !busy) e._at ? old(e._at) : hide(); }
     return go();
