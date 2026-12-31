@@ -130,7 +130,7 @@
         const BB = run.length === 1 && run[0].k === 'g', sg = s[i] === '−' ? (i++, [{ k: 't', t: '−', p: 1 }]) : []; let d = [];
         if (fd) { d = one(); while (s[i] === ' ') i++; d.push({ k: 's' }); if (s[i] === '−') { i++; d.push({ k: 't', t: '−' }); } }
         while (i < s.length && !/[\s/]/.test(s[i])) { if (!fd && d.length && (BB && d.length === 1 && d[0].k === 'g' && /[(A-Za-z\u0621-\u064Aπθ√]/.test(s[i]) || s[i] === '(' && d.every(q => q.n || q.k === 't' && /^[0-9٠-٩.٫]+$/.test(q.t)))) break; /* (1)/(2)(10) and 1/2(10) are one half times ten */ const at = i, n = one(); if (bad(n) || n[0].t === '|' && d.length && !d.some(q => q.t === '|')) { i = at; break; } d = d.concat(n); }
-        if (!d.length || UN.test(txt(run)) && UD.test(txt(d).replace(/[²³]/g, ''))) { i = save + 1; run.push({ k: 't', t: '/', p: 1 }); flush(); continue; }
+        if (!d.length || UN.test(txt(run)) && !(/^(?:م|m)$/.test(txt(run)) && /^س/.test(txt(d)) && !/[0-9٠-٩]\s*$/.test(s.slice(0, save).replace(/\s*(?:م|m)$/, ''))) && UD.test(txt(d).replace(/[²³]/g, ''))) { i = save + 1; run.push({ k: 't', t: '/', p: 1 }); flush(); continue; }
         run = [{ k: 'f', n: strip(run), d: strip(sg.concat(d)) }]; continue;
       }
       const at = i, n = one(); if (i === at) { i++; continue; }
@@ -173,7 +173,7 @@
   const head = (t, ar) => String(t).replace(HD, (m, w, no) => ar || w === 'المطلوب' ? nth(no, ar) : m);
   // one sign or one word for a reason, never «∵ لأن»
   const once = t => String(t).replace(/∵\s*(?=(?:لأن|بما أن|حيث|because|since|puisque|parce que|car|porque|ya que|pois|já que)(?![\u0621-\u064Aa-z]))/gi, '').replace(/(^|\s)(لأن|بما أن|because|since|puisque|car|porque|ya que|pois)\s*:?\s*∵\s*/gi, '$1$2 ').replace(/∴\s*(?=(?:إذن|therefore|hence|donc|por tanto|portanto)(?![\u0621-\u064Aa-z]))/gi, '');
-  const RQ = /^(?:المطلوب|Part|Partie|Apartado|Parte) (?:\S{1,3}|ال[\u0621-\u064A]+(?: عشر)?):$/, ST = /^(?!.*[=0-9٠-٩])(?:و?بال[^:]*|ومنها|إذن|أي أن|بأخذ [^:]*|بقسمة [^:]*|بضرب [^:]*|بجمع [^:]*|بطرح [^:]*|بتربيع [^:]*|Substitut[^:]*|So|Hence|Therefore|Simplif[^:]*):$/, LB = /^(?:قياس الزاوية|طول القطعة|نصف القطر|Angle|Length|Radius): /, note = x => (x.match(/[\u0621-\u064A]{3,}|[A-Za-z]{3,}/g) || []).length > 3;
+  const RQ = /^(?:المطلوب|Part|Partie|Apartado|Parte) (?:\S{1,3}|ال[\u0621-\u064A]+(?: عشر)?):$/, ST = /^(?!.*=)(?:و?بال[^:]*|ومنها|إذن|أي أن|بأخذ [^:]*|بقسمة [^:]*|بضرب [^:]*|بجمع [^:]*|بطرح [^:]*|بتربيع [^:]*|Substitut[^:]*|So|Hence|Therefore|Simplif[^:]*):$/, LB = /^(?:قياس الزاوية|طول القطعة|نصف القطر|Angle|Length|Radius): /, note = x => (x.match(/[\u0621-\u064A]{3,}|[A-Za-z]{3,}/g) || []).length > 3;
   const outer = (t, f) => { let z = 0, o = ['']; for (let i = 0; i < t.length; i++) { const h = t[i]; if (/[([{]/.test(h)) z++; if (/[)\]}]/.test(h)) z = Math.max(0, z - 1); if (!z && f(t, i)) { o.push(''); continue; } o[o.length - 1] += h; } return o.map(x => x.trim()).filter(Boolean); };
   function answers(t, inA) {
     const ar = !!inA || /[\u0621-\u064A]/.test(t), N = [];
@@ -328,18 +328,18 @@
   // the block b (its text and its notation b.mx) → drawn rows no wider than max; null = the old way of drawing is enough
   function lines(ctx, b, max) {
     if (!b.mx || !b.t) return null;
-    ind = b.mx.ind; c = ctx; let setHd = -1; const M0 = boxes(c.font), small = k => boxes(c.font.replace(/([\d.]+)px/, (m, v) => (v * k).toFixed(1) + 'px')), out = []; let M = M0; const gap = M0.fs * .28;
-    (b.k === 't' ? String(b.mx.eng ? pre(b.t) : b.t).split('\n').filter(x => x.trim()) : b.raw ? String(b.t).split('\n') : b.k === 'ans' ? answers(b.mx.eng ? pre(b.t) : b.t, b.mx.ar).split('\n') : rows(b.mx.eng ? pre(b.t) : b.t)).forEach(t => {
-      ind = b.mx.ind && !(b.mx.r && latin(t)); const an = b.k === 'ans'; M = an && (RQ.test(t) || b.raw && /^[^=]{2,40}:$/.test(t)) ? small(.74) : an && /^\(.*\)$/.test(t) && note(t) ? small(.7) : b.k === 'm' && t.length < 32 && ST.test(t) ? small(.84) : M0;
+    ind = b.mx.ind; c = ctx; let setHd = -1; const F0 = c.font, M0 = boxes(F0), small = k => boxes(F0.replace(/([\d.]+)px/, (m, v) => (v * k).toFixed(1) + 'px')), out = []; let M = M0; const gap = M0.fs * .28;
+    const MX = max; (b.k === 't' ? String(b.mx.eng ? pre(b.t) : b.t).split('\n').filter(x => x.trim()) : b.raw ? String(b.t).split('\n') : b.k === 'ans' ? answers(b.mx.eng ? pre(b.t) : b.t, b.mx.ar).split('\n') : rows(b.mx.eng ? pre(b.t) : b.t)).reduce((l, t, i, A) => { if (b.k !== 'ans') return l.concat(t); const re = /^([^:=≈]{4,}:) +(.*[=≈].*)$/, far = x => re.test(x) && c.measureText(x.replace(/\)\/\(/g, '')).width > max * .92, q = A.some(far) && re.exec(t); return l.concat(q ? [q[1], q[2]] : [t]); }, []) /* one name too long for its value to stand beside it: every value of the box stands under its name */.forEach(t => {
+      max = MX; ind = b.mx.ind && !(b.mx.r && latin(t)); const an = b.k === 'ans'; M = an && (RQ.test(t) || b.raw && /^[^=]{2,40}:$/.test(t)) ? small(1.0001) : an && /^\(.*\)$/.test(t) && note(t) ? small(1) : b.k === 'm' && t.length < 32 && ST.test(t) ? small(1.0001) : M0;
       let lb = an && (LB.exec(t) || b.raw && /^[^0-9٠-٩=:()]{2,24}: (?=\S)/.exec(t)); if (lb) t = t.slice(lb[0].length);
       const P = parts(t, b.mx.r); P.forEach(p => { if (p.l) p.l = ints(p.l); }); let R = /[\u0621-\u064A]/.test(t) || P.some(q => q.r); const N1 = out.length;
       if (lb && !R && /[\u0621-\u064A]/.test(lb[0])) { // an Arabic name and a value in x, y: the name on the right, the value after it; a value too long for the rest of the line stands below
-        const n = small(.76).T(lb[0].trim(), M0.fs * .76, true); if (P.length === 1 && P[0].l && M.seq(P[0].l, M.fs, false).w + n.w + gap <= max) { R = true; P[0].in = 1; } else { out.push(Object.assign(line([{ b: n }], n.w, true, gap), { rq: 1 })); lb = null; }
+        const n = small(1).T(lb[0].trim(), M0.fs, true); if (P.length === 1 && P[0].l && M.seq(P[0].l, M.fs, false).w + n.w + gap <= max) { R = true; P[0].in = 1; } else { out.push(Object.assign(line([{ b: n }], n.w, true, gap), { rq: 1 })); lb = null; }
       }
       const W = []; // units: { box, glue: no space before }
-      if (lb) W.push({ b: small(.76).T(lb[0].trim(), M0.fs * .76, /[\u0621-\u064A]/.test(lb[0])), sp: false, lb: 1 });
+      if (lb) W.push({ b: small(1).T(lb[0].trim(), M0.fs, /[\u0621-\u064A]/.test(lb[0])), sp: false, lb: 1 });
       P.forEach(p => {
-        if (p.raw != null) { let sp = !!lb && W.length === 1; p.raw.split(/(\s+)/).forEach(x => { if (!x) return; if (/^\s+$/.test(x)) sp = true; else { W.push({ b: M.T(x, M.fs, true), sp }); sp = false; } }); W.sp = sp; return; }
+        if (p.raw != null) { let sp = !!lb && W.length === 1; p.raw.split(/(\s+)/).forEach(x => { if (!x) return; if (/^\s+$/.test(x)) sp = true; else if (/^[،,.؛;:]$/.test(x) && W.length && sp) { const u = W[W.length - 1], m = M.T(x, M.fs, true); W[W.length - 1] = { b: line([u, { b: m, sp: true }], u.b.w + gap * .6 + m.w, true, gap * .6), sp: u.sp, lb: u.lb, ci: 1 }; sp = false; } else { W.push({ b: M.T(x, M.fs, true), sp, ci: /^\S{1,5}[،,]$/.test(x) }); sp = false; } }); W.sp = sp; return; }
         const g = words(p.l); if (!g.length) return;
         if (p.in) { // a short run of maths stays whole, from left to right
           const whole = M.seq(p.l.filter((n, i, a) => n.k !== 's' || i && i < a.length - 1), M.fs, false);
@@ -350,6 +350,13 @@
       if (P.some(q => q.raw != null && /[\u0621-\u064A]{3,}|[A-Za-z]{4,}/.test(q.raw)) || P.some(q => q.l && q.l.some(n => n.k === 't' && /^[\u0621-\u064A]{4,}$/.test(n.t)))) for (let i = 1; i < W.length; i++) { // «س = ٢» inside a sentence is one piece
         const a = W[i - 1], q = W[i], one = q.n1, z = one ? W[i + 1] : q; if (!q.rl || !z || !z.sp || !q.sp || a.L || z.L || a.b.w > max * .2 || z.b.w > max * .25) continue; const l = one ? [a, q, z] : [a, q], w = l.reduce((t, u, k) => t + (k ? gap : 0) + u.b.w, 0); W.splice(i - 1, l.length, { b: line(l, w, R, gap), sp: a.sp, cm: z.cm }); i--;
       }
+      for (let i = 1; i < W.length; i++) { const u = W[i], a = W[i - 1]; if (u.n1 && u.cm && u.sp && u.b.w < M.fs * .45 && !a.L) { W.splice(i - 1, 2, { b: line([a, u], a.b.w + gap + u.b.w, R, gap), sp: a.sp, cm: 1 }); i--; } } // a comma never starts a line
+      { // the same places to break as on the screen (hold in mathfmt.js)
+        const join = (a, z) => { if (z <= a) return; const l = W.slice(a, z + 1), w = l.reduce((t, u, k) => t + (k && u.sp ? gap : 0) + u.b.w, 0); if (w > max * .8 || l.some(u => u.L || u.q || u.lb)) return; W.splice(a, z - a + 1, { b: line(l, w, R, gap), sp: l[0].sp, cm: l[l.length - 1].cm }); };
+        const it = u => u && (u.cm || u.ci) && u.b.w < 4 * M.fs, e = W.length - 1;
+        if (e > 3 && !it(W[e - 1]) && W[e].b.w + W[e - 1].b.w < 9 * M.fs && !/[=≈]/.test(t)) join(e - 1, e);
+        for (let i = W.length - 2; i >= 0; i--) { if (!it(W[i]) || !W[i + 1] || W[i + 1].b.w > 4 * M.fs || !W[i + 1].sp) continue; let a = i; while (a > 0 && it(W[a - 1])) a--; const z = i + 1, n = z - a + 1; if (n <= 4 && !W.slice(a, z + 1).some(u => u.rl)) join(a, z); else if (n > 2 && z === e) join(z - 1, z); i = a; }
+      }
       const N0 = out.length; if (b.k === 'm' && M !== M0) setHd = N0;
       const Q = [[]]; W.forEach(u => { if (u.q && Q[Q.length - 1].length) Q.push([]); Q[Q.length - 1].push(u); });
       if (Q.length > 1 && !W.some((u, i) => u.L || u.cm || i && u.th) && (b.k === 'm' || an) && P.filter(q => q.raw == null).length === 1 && !P.some(q => q.raw != null && /[\u0621-\u064A]{3,}/.test(q.raw))) { // law, substitution, result: one under the other, their = signs in one column
@@ -359,13 +366,16 @@
           Q.slice(1).forEach((q, i) => { let r = [], w = 0, o = off, first = true; const end = () => { if (!r.length) return; if (fresh) { out.push(line(Q[0].concat(r), a + gap + w, R, gap)); fresh = false; } else out.push(line(r, w, R, gap, o)); r = []; w = 0; o = hang; first = false; };
             q.forEach((u, j) => { const v = (r.length && u.sp ? gap : 0) + u.b.w; if (r.length && u.sp && o + w + v > max) { let k = 0; r.forEach((y, n) => { if (n && y.pm) k = n; }); const T = !u.pm && k ? r.slice(k) : []; if (T.length) { r = r.slice(0, k); w = wd(r); } end(); r = T; w = wd(T) + (T.length ? gap : 0) + u.b.w; } else w += v; r.push(u); }); end(); });
           return; } }
+      if (W.length > 4 && W.slice(0, -1).every(u => u.cm)) { // a list on several lines: lines of about the same length
+        const fit = m => { let n = 1, x = 0; W.forEach((u, i) => { const v = (x && u.sp ? gap : 0) + u.b.w; if (x && x + v > m) { n++; x = u.b.w; } else x += v; }); return n; }; const n = fit(max); if (n > 1) { let m = max; while (m > max * .4 && fit(m - M.fs * .4) === n) m -= M.fs * .4; max = m; }
+      }
       const O0 = out.length; let row = [], w = 0; const end = () => { if (row.length) out.push(line(row, w, R, gap)); row = []; w = 0; };
       W.forEach(u => { const add = (row.length && u.sp ? gap : 0) + u.b.w; if (row.length && u.sp && w + add > max) { let k = 0; row.forEach((q, i) => { if (q.cm) k = i + 1; }); const wd = l => l.reduce((t, q, i) => t + (i && q.sp ? gap : 0) + q.b.w, 0), T = u.q && k && k < row.length ? row.slice(k) : []; if (T.length && wd(T) < max * .3) { row = row.slice(0, k); w = wd(row); end(); row = T; w = wd(T) + gap + u.b.w; } else { end(); w = u.b.w; } } /* «د هـ» goes down with its «= ٢ سم» */ else w += add; row.push(u); }); end();
       if (an && t.length < 60 && /:$/.test(t) && !/=/.test(t)) out.slice(N1).forEach(L => { L.rq = 1; }); // the name of a part stays with its results
       // no single short thing (60°) and no bare result (= 13 N) alone on the last line: what stands before it comes along
-      if (out.length > O0 + 1) { const Z = out[out.length - 1], Y = out[out.length - 2]; const lone = Z.U[0].q && Z.U.length < 4 && Z.w < max * .3 && Y.U.length > 1 && Y.U[Y.U.length - 1].q && Y.U[Y.U.length - 1].b.w + gap + Z.w < max; if (lone || Z.U.length === 1 && Z.w < max * .12 && Y.U.length > 3) { const u = Y.U[Y.U.length - 1], y = Y.U.slice(0, -1), wd = l => l.reduce((t, q, i) => t + (i && q.sp ? gap : 0) + q.b.w, 0); Z.U[0].sp = true; const z = [u, ...Z.U]; out.splice(-2, 2, line(y, wd(y), R, gap), line(z, wd(z), R, gap)); } }
+      if (out.length > O0 + 1) { const Z = out[out.length - 1], Y = out[out.length - 2]; const lone = Z.U[0].q && Z.U.length < 4 && Z.w < max * .3 && Y.U.length > 1 && Y.U[Y.U.length - 1].q && Y.U[Y.U.length - 1].b.w + gap + Z.w < max; if (lone || Z.U.length === 1 && Z.w < MX * .12 && Y.U.length > 3) { const u = Y.U[Y.U.length - 1], y = Y.U.slice(0, -1), wd = l => l.reduce((t, q, i) => t + (i && q.sp ? gap : 0) + q.b.w, 0); Z.U[0].sp = true; const z = [u, ...Z.U]; out.splice(-2, 2, line(y, wd(y), R, gap), line(z, wd(z), R, gap)); } }
     });
-    out.forEach(L => { if (L.w > max) L.k = max / L.w; });
+    max = MX; out.forEach(L => { if (L.w > max) L.k = max / L.w; });
     if (setHd >= 0 && out[setHd] && setHd === out.length - 1) out[setHd].hd = 1; // a small heading stays with its line
     return out.length ? out : null;
   }
