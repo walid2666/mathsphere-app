@@ -30,7 +30,7 @@
 .hp-in{display:block;width:100%;box-sizing:border-box;height:48px;margin:12px 0;padding:0 14px;border-radius:14px;border:1px solid var(--mw-line,rgba(255,255,255,.14));background:var(--mw-card,rgba(255,255,255,.04));color:inherit;font-family:inherit;font-weight:500;font-size:16px}
 .hp-ov summary{display:flex;align-items:center;gap:10px;min-height:52px;cursor:pointer;list-style:none}
 .hp-ov summary::-webkit-details-marker{display:none}
-.hp-ov summary::after{content:"⌄";margin-inline-start:auto;font-size:18px;color:var(--mw-mut,#a9a08c)}
+.hp-ov summary::after{margin-inline-start:auto}
 .hp-ov details[open]>summary::after{transform:rotate(180deg)}
 .hp-ov summary b{font-size:15.5px;line-height:1.5}
 .hp-ic{flex:none;width:30px;font-size:21px;text-align:center}
