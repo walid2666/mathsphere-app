@@ -318,7 +318,7 @@
     }
     // a list (a = 3 ، b = 4 ، c = 5): a line breaks between its items, not inside one
     const it = [[]]; nodes.forEach((n, i) => { if (n.k === 't' && /^[⟹⟸⟶⟵⇒⇐⇔⟺∴∵]$/.test(n.t) && it[it.length - 1].some(q => q.k === 't' && REL.test(q.t))) it.push([]); it[it.length - 1].push(n); if (n.k === 't' && /^[,،;؛]$/.test(n.t) && nodes[i + 1] && nodes[i + 1].k === 's') it.push([]); });
-    if (it.length > 1 && it.some(g => g.some(n => n.k === 't' && REL.test(n.t)))) { box.classList.add('li'); it.forEach((g, i) => { while (g.length && g[0].k === 's') g = g.slice(1); if (!g.length) return; if (i) box.appendChild(document.createTextNode(' ')); const b = el('mx-in mx-it'); b.dir = r ? 'rtl' : 'ltr'; box.appendChild(b); lay(g, b, r, ind, o); }); return; }
+    if (it.length > 1 && (it.length > 2 && width(nodes) > 12 || it.some(g => g.some(n => n.k === 't' && REL.test(n.t))))) { box.classList.add('li'); it.forEach((g, i) => { while (g.length && g[0].k === 's') g = g.slice(1); if (!g.length) return; if (i) box.appendChild(document.createTextNode(' ')); const b = el('mx-in mx-it'); b.dir = r ? 'rtl' : 'ltr'; box.appendChild(b); lay(g, b, r, ind, o); }); return; }
     const big = cut(nodes, /^[=≈≠<>≤≥≅≡∼→←⇒⇐⇔⟹⟸⟷⟺∴∵]$/);
     big.forEach((g, i) => {
       g = trim(g); if (i) box.appendChild(document.createTextNode(' '));
