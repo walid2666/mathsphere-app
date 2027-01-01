@@ -5,6 +5,8 @@
 
 import { dig, drawOnly, composeFault, placed, regionsOf, foreign, demands, chosen, cover, unmet, hard, refill, due, shown, register, lettered, place, only } from './plan.js';
 import { treeWrong } from './chance.js';
+import { integrals, measured } from './sums.js';
+import { stated } from './curve.js';
 import { audit, judge, model, points, unused, owes, branch, plain as worth, orders } from './engine.js';
 const VERSION = 'engine-1';
 const HAIKU = 'claude-haiku-5-5', SONNET = 'claude-sonnet-5-6', OPUS = 'claude-opus-5-6';
@@ -652,6 +654,8 @@ export function look(x0, problem0, budget, l) { // faults for the solver, in Eng
     else if ((w.k === 'formal' || w.k === 'none') && !marked) out.push(`Result ${w.ref} cannot exist with these data (${(w.why || j.why || {}).k || 'contradiction'}: ${[].concat((w.why || j.why || {}).src || '').join(', ')}). Say so in "warn" and give the result the right state.`);
     else if (w.k === 'lack' && !marked) out.push(`Your relations do not fix result ${w.ref}${w.two ? ` (it could be ${w.two.slice(0, 2).join(' or ')})` : ''}. Either a datum of the problem is missing from "check", or the problem gives too little and the state is "lack".`);
   }
+  for (const b of integrals(all).bad.slice(0, 3)) out.push(`In the step "${b.line}" the integral ${b.a} has the value ${b.want}, but ${b.b} = ${b.got}.`);
+  const R = split ? null : measured(problem); if (R) { const said = stated([...all.map(s => s.m), x.answer, ...res.map(r => r.v)].join('\n')), has = v => said.some(s => Math.abs(s - v) < .006 * (1 + v)); for (const [k, v] of [['area', R.wantsArea && R.area], ['volume', R.wantsVol && R.vol]]) if (v && said.length && !has(v)) out.push(`Worked out from the equations of the problem alone, the ${k} is ${+v.toPrecision(7)}; no value of your solution is equal to it. Look at the limits, at which graph is the upper one, and at the two radii.`); }
   for (const w of owes(problem, x)) out.push(w);
   return { found: out.slice(0, 8), a, j, m, sure: !out.length && !!j && j.state === 'valid' && !unused(problem, m.text).length };
 }

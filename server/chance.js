@@ -122,7 +122,7 @@ export function lawOf(problem, text) { const W = law(text) || law(problem), C = 
 /* ---------- the data of a histogram and of a box plot ---------- */
 /* «from 0 to less than 10: 6, from 10 to less than 20: 12»: classes of one width without a gap. { edges, f } or null */
 export function classes(problem) {
-  const t = plain1(problem), L = [...t.matchAll(/(?:من\s+)?(\d+(?:\.\d+)?)\s*(?:الي|ل|-|to|≤\s*[a-zسص]\s*<)\s*(?:(?:اقل من|less than|under|below)\s*)?(\d+(?:\.\d+)?)\s*(?:[:：=]|تكرارها|,? frequency)\s*(\d+)(?![\d.])/gi)].map(m => [+m[1], +m[2], +m[3]]);
+  const t = plain1(problem), L = [...t.matchAll(/(?:من\s+)?(\d+(?:\.\d+)?)\s*(?:الي|ل|-|to|≤\s*[a-zسص]\s*<)\s*(?:(?:اقل من|less than|under|below)\s*)?(\d+(?:\.\d+)?)\s*(?:[:：=]|تكرارها|,? frequency)\s*(\d+)(?!\d|\.\d)/gi)].map(m => [+m[1], +m[2], +m[3]]);
   const w = L.length && L[0][1] - L[0][0]; return L.length > 1 && L.length < 13 && w > 0 && L.every(([a, b], i) => Math.abs(b - a - w) < 1e-9 && (!i || a === L[i - 1][1])) ? { edges: [L[0][0], ...L.map(x => x[1])], f: L.map(x => x[2]) } : null;
 }
 /* least, quartiles and greatest of a list of data. The solution decides how the quartiles are taken; where it names none they are the medians of the two halves */
