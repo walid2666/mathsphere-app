@@ -212,13 +212,14 @@
       el('small', '', skillName(id) + ' · ' + (l[1] === 0 ? T('أخطأت فيها في آخر محاولة', 'wrong last time', 'faux la dernière fois', 'fallada la última vez', 'errada da última vez') : isAr() ? 'آخر محاولة ' + (ago === 0 ? 'اليوم' : ago === 1 ? 'أمس' : 'قبل ' + (ago === 2 ? 'يومين' : ago + (ago < 11 ? ' أيام' : ' يومًا'))) : T('', `last tried ${ago} days ago`, `dernier essai il y a ${ago} jours`, `último intento hace ${ago} días`, `última tentativa há ${ago} dias`))));
     b.append(el('i', '', '🔁'), t); if (window.MWNew) b.append(MWNew.badge('tutor')); hero.matches('.mw-kid-hero') ? hero.after(b) : hero.before(b);
   }
-  const wrap = () => { if (!App || App._tt || !App.showHome) return; App._tt = 1; const h0 = App.showHome; App.showHome = function () { const r = h0.apply(this, arguments); try { home(); } catch (e) {} return r; }; const A = window.Adv; if (!A) return;
+  App.on('home', home);
+  { const A = window.Adv;
     // the app's own exercises feed the same record: the first answer to each question counts
-    const g0 = A.grade1; if (g0) A.grade1 = function (v, q) { const r = g0.apply(this, arguments); try { if (r != null && q && q.topic && !q._sk) { q._sk = 1; Sk.note(q.topic, r ? 1 : 0, { q: /[\u0621-\u064A]{3}|^[a-z]{4,}/i.test(q.q) ? null : q.q }); } } catch (e) {} return r; };
+    A.on('answer', (q, r) => { if (q.topic && !q._sk) { q._sk = 1; Sk.note(q.topic, r ? 1 : 0, { q: /[\u0621-\u064A]{3}|^[a-z]{4,}/i.test(q.q) ? null : q.q }); } });
     A.on('me', function () { const o = Sk.read(), n = Object.keys(o.s).length, b = btn('tt-b main wide', '🎓 ' + T('مهاراتي ومراجعة اليوم', 'My skills and today’s review', 'Mes compétences et la révision', 'Mis destrezas y el repaso', 'As minhas competências e a revisão'), () => page()); if (window.MWNew) b.append(MWNew.badge('tutor')); const h = this.body.querySelector('.kpis'); h ? h.before(b) : this.body.append(b); });
     /* homework: the kind of mistake, its rule and a hint; the right answer is behind a button, so that the pupil tries first */
     A.on('homework', function (e) { let st = {}; try { st = JSON.parse(localStorage.getItem('mwk.stats.' + (this.pid || 'guest'))) || {}; } catch (_) {} const n = e && e.idx != null ? (st.hw || [])[e.idx] : null; if (n) homework(this.body, n); });
-  };
+  }
   function homework(body, n) {
     const cards = [...body.querySelectorAll('.hw-item')], o = Sk.read(), id = C.norm(JSON.stringify(n.items.map(x => [x.problem, x.student]))).split('').reduce((h, c) => (h * 33 ^ c.charCodeAt(0)) >>> 0, 5381).toString(36), fresh = !(o.hw = o.hw || []).includes(id); if (fresh) { o.hw = o.hw.concat(id).slice(-40); Sk.write(o); }
     n.items.forEach((s, i) => {
@@ -230,10 +231,11 @@
     });
   }
   // the very first visit to the solver: one tap gives a first result; it does not use up a problem of the day, and never shows again once something was solved
-  const S0 = window.Solver; if (S0 && S0.open) { const o0 = S0.open; S0.open = function (e) {
-    const r = o0.apply(this, arguments); try { const box = this.input && this.input.parentNode; if (!box) return r; box.querySelectorAll('.tt-first').forEach(x => x.remove()); if (e || (this.hist() || []).length) return r;
+  S.on('ready', function (e) {
+    const box = this.input && this.input.parentNode; if (!box) return; box.querySelectorAll('.tt-first').forEach(x => x.remove()); if (e || (this.hist() || []).length) return;
       let g = 0; try { g = +(JSON.parse(localStorage.getItem('mwk.adv.' + (App.profile || {}).id) || '{}').grade || 0); } catch (x) {} const q = g && g < 4 ? '7 + 5' : g && g < 7 ? '3/4 + 1/6' : '2x + 3 = 11', shown = isAr() ? { '7 + 5': '٧ + ٥', '3/4 + 1/6': '٣/٤ + ١/٦' }[q] || '٢س + ٣ = ١١' : q, c = el('div', 'tt-first'), b = btn('tt-b', '', () => { c.remove(); if (window.MWDay && MWDay.free) MWDay.free(shown); App.openSolver(shown); count('جرّب مثالًا'); });
-      b.append(document.createTextNode('✨ ' + T('جرّب مثالًا: ', 'Try an example: ', 'Essaie un exemple : ', 'Prueba un ejemplo: ', 'Experimenta um exemplo: ')), el('bdi', '', shown)); b.type = 'button'; c.append(b); this.input.after(c); const off = () => { if (this.input.value) c.remove(); }; this.input.addEventListener('input', off, { once: true }); } catch (x) {} return r; }; }
-  wrap(); window.addEventListener('load', wrap); setTimeout(() => { try { home(); } catch (e) {} }, 0);
+      b.append(document.createTextNode('✨ ' + T('جرّب مثالًا: ', 'Try an example: ', 'Essaie un exemple : ', 'Prueba un ejemplo: ', 'Experimenta um exemplo: ')), el('bdi', '', shown)); b.type = 'button'; c.append(b); this.input.after(c); const off = () => { if (this.input.value) c.remove(); }; this.input.addEventListener('input', off, { once: true });
+  });
+  setTimeout(() => { try { home(); } catch (e) {} }, 0);
   window.MWTutor = { exercise, attempt, similar, learn, page, review, home, level, homework, ctxOf };
 })();

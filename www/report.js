@@ -57,8 +57,8 @@
   }
   let T1 = 0, T2 = 0; const soon = () => { clearTimeout(T1); clearTimeout(T2); T1 = setTimeout(marks, 90); T2 = setTimeout(marks, 1000); };
   document.addEventListener('click', soon, true);
-  const show0 = App.show; App.show = function (...a) { const r = show0.apply(this, a); soon(); return r; };
-  const back0 = App.back; App.back = function () { if (ov && ov.isConnected) { close(); return true; } return back0.call(this); };
+  App.on('show', soon);
+  App.onBack(() => { if (ov && ov.isConnected) { close(); return true; } });
   const css = el('style'); css.textContent = '.rp-f{min-width:44px;min-height:44px;margin:-8px 0;border:0;background:none;color:inherit;opacity:.6;font-size:16px;vertical-align:middle}.rp-line{text-align:center}.rp-line button{min-height:44px;padding:0 16px;border:0;background:none;color:inherit;font-family:inherit;font-size:14px;opacity:.8}.rp-p{margin:6px 0 10px;font-size:16px}.rp-why{display:grid;gap:8px}.rp-w{min-height:48px;padding:10px 14px;border-radius:14px;border:1.5px solid rgba(140,150,165,.45);background:none;color:inherit;font:600 15px/1.5 inherit;font-family:inherit;text-align:start}.rp-w.on{border-color:#d9b46a;background:rgba(217,180,106,.18)}.rp-msg{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(140,150,165,.16);font:13px/1.7 inherit;font-family:inherit;white-space:pre-wrap;overflow-wrap:anywhere;max-height:26vh;overflow:auto}.rp-go{width:100%;min-height:52px;margin-top:12px;border:0;border-radius:16px;background:#d9b46a;color:#1a1408;font-family:inherit;font-weight:700;font-size:16px}.rp-go:disabled{opacity:.45}.rp-n{margin:10px 0 0;font-size:13px;line-height:1.7;opacity:.85}'; document.head.appendChild(css);
   window.MWReport = { open };
   soon();

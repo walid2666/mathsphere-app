@@ -98,8 +98,7 @@
   });
 
   // ---------- 2. the kids' lesson pages
-  const eg0 = App.kidLessonsEg; if (eg0) App.kidLessonsEg = function (ov, body, close, year, id) {
-    const r = eg0.apply(this, arguments); if (!id) return r;
+  App.on('kidLesson', (body, year, id) => {
     const [ti, ui, li] = String(id).split('-').map(Number), at = { ti, ui, li };
     Adv.loadEg(/^kg/.test(year) ? year : 'p' + year).then(D => {
       const box = body.querySelector('.kl-lesson'); if (!box || !D || !D.terms) return;
@@ -109,6 +108,6 @@
         row.classList.add('ln-was'); setTimeout(() => row.classList.remove('ln-was'), 2600); }; setTimeout(look, 320); };
       const p = { D, at, X: namer(Adv.lang4() === 'en' ? 'en' : 'ar'), close: shut, open: x => App.kidLessons(year, x.ti + '-' + x.ui + '-' + x.li) };
       const bar = el('div', 'ln-bar ln-kid'); bar.append(listBtn(() => sheet(p)), closeBtn(shut)); body.before(bar); body.appendChild(foot(p));
-    }); return r;
-  };
+    });
+  });
 })();

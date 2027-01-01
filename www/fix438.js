@@ -1,4 +1,4 @@
-/* Web 438 (2026-12-29): photo buttons only with a server, the safety screen before AR, names for the screen reader, backup file. Loaded after home.js. Must parse on Chromium 80. */
+/* Web 438 (2026-12-29): photo buttons only with a server, backup file. Loaded after home.js. Must parse on Chromium 80. */
 (function () {
   'use strict';
   const App = window.App, Adv = window.Adv; if (!App || !Adv) return;
@@ -18,35 +18,9 @@
     }; Object.assign(f, f0);
   }
 
-  // ---------- 2. AR: a safety screen every time, before the camera (Google Play Families policy)
-  if (window.MWKAR && MWKAR.open) {
-    const open0 = MWKAR.open; let ask = null;
-    MWKAR.open = function (...a) {
-      if (this.view) return open0.apply(this, a);
-      return new Promise((ok, no) => {
-        if (ask) ask.remove();
-        const o = ask = el('div', 'ar-safe'), c = el('div', 'ar-safe-c'); o.dir = App.lang === 'ar' ? 'rtl' : 'ltr'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
-        const h = el('b', '', '⚠ ' + T('قبل أن تبدأ', 'Before you start', 'Avant de commencer', 'Antes de empezar', 'Antes de começar')); h.id = 'ar-safe-t'; o.setAttribute('aria-labelledby', h.id);
-        const ul = el('ul'); [
-          T('استعمل هذا العرض مع أحد والديك أو مع شخص كبير.', 'Use this view with a parent or another adult.', 'Utilise cette vue avec un parent ou un adulte.', 'Usa esta vista con tu padre, tu madre u otro adulto.', 'Usa esta vista com o pai, a mãe ou outro adulto.'),
-          T('انتبه لما حولك: قد تصطدم بالأثاث أو تتعثر وأنت تنظر إلى الشاشة.', 'Watch what is around you: you may bump into things or trip while looking at the screen.', 'Fais attention autour de toi : tu peux te cogner ou trébucher en regardant l’écran.', 'Atento a lo que te rodea: puedes chocar o tropezar mientras miras la pantalla.', 'Atenção ao que te rodeia: podes bater ou tropeçar enquanto olhas para o ecrã.'),
-          T('قف أو اجلس في مكان آمن، بعيدًا عن السلالم والطريق.', 'Stand or sit in a safe place, away from stairs and roads.', 'Reste dans un endroit sûr, loin des escaliers et de la route.', 'Quédate en un lugar seguro, lejos de escaleras y calles.', 'Fica num lugar seguro, longe de escadas e da rua.')
-        ].forEach(s => ul.appendChild(el('li', '', s)));
-        const row = el('div', 'ar-safe-b'), end = () => { o.remove(); ask = null; };
-        row.append(btn('pbtn', T('فهمت، ابدأ', 'I understand, start', 'J’ai compris, commencer', 'Entendido, empezar', 'Percebi, começar'), () => { end(); try { Promise.resolve(open0.apply(this, a)).then(ok, no); } catch (e) { no(e); } }), btn('sbtn', T('إلغاء', 'Cancel', 'Annuler', 'Cancelar', 'Cancelar'), end));
-        c.append(h, ul, row); o.appendChild(c); document.body.appendChild(o); o.onclick = e => { if (e.target === o) end(); }; try { row.firstChild.focus({ preventScroll: true }); } catch (e) {}
-      });
-    };
-    const back0 = App.back; App.back = function () { if (ask) { ask.remove(); ask = null; return true; } return back0.apply(this, arguments); };
-  }
+  App.on('show', mark);
 
-  // ---------- 3. names for the screen reader in the app language; the short message leaves the answer buttons free
-  const LBL = { Back: ['رجوع', 'Back', 'Retour', 'Atrás', 'Voltar'], History: ['السجل', 'History', 'Historique', 'Historial', 'Histórico'] };
-  const name = () => { const s = window.Solver; if (!s) return; [[s.backBtn, 'Back'], [s.histBtn, 'History']].forEach(([b, k]) => { if (b) b.setAttribute('aria-label', T(...LBL[k])); }); };
-  const show0 = App.show; App.show = function (...a) { const r = show0.apply(this, a); name(); mark(); return r; }; name();
-  const toast0 = App.toast; App.toast = function (...a) { const t = document.getElementById('toast'); if (t) t.classList.toggle('up', this.screen === 'adv'); return toast0.apply(this, a); };
-
-  // ---------- 4. backup file for a new phone (parents): Settings
+  // ---------- 2. backup file for a new phone (parents): Settings
   const SKIP = /^mwk\.(wipe|new|low|spexit|dev|usage$|tl\.pxmm|repsent\.)/;
   const OK_KEY = k => /^mwk\.[\w.:-]{1,80}$/.test(k) && !SKIP.test(k);
   const Backup = window.MWBackup = {
@@ -65,9 +39,9 @@
     },
     can() { const A = window.AndroidApp; try { return !A || !A.versionCode || A.versionCode() >= 103; } catch (e) { return true; } } // older app versions can only pick pictures
   };
-  const set0 = App.showSettings; App.showSettings = function (...a) {
-    const r = set0.apply(this, a), body = document.querySelector('#screen-settings .mw-body'); if (!body || body.querySelector('.bk-row')) return r;
-    const first = body.querySelector('.mw-btn.danger'), g = first && first.parentNode; if (!g) return r;
+  App.on('settings', () => {
+    const body = document.querySelector('#screen-settings .mw-body'); if (!body || body.querySelector('.bk-row')) return;
+    const first = body.querySelector('.mw-btn.danger'), g = first && first.parentNode; if (!g) return;
     const box = el('div', 'bk-row'), h = el('small', 'mw-set-l', T('نقل البيانات إلى هاتف آخر', 'Move the data to another phone', 'Transférer les données vers un autre téléphone', 'Pasar los datos a otro teléfono', 'Passar os dados para outro telemóvel')); h.append(' '); if (window.MWNew) h.append(MWNew.badge('backup'));
     const out = btn('mw-btn', '⬆ ' + T('احفظ نسخة احتياطية في ملف', 'Save a backup file', 'Enregistrer une sauvegarde', 'Guardar una copia de seguridad', 'Guardar uma cópia de segurança'), () => App.openGate(() => { if (window.MWNew) MWNew.seen('backup'); Backup.save(); }));
     const inp = el('input'); inp.type = 'file'; inp.accept = 'application/json,.json'; inp.hidden = true;
@@ -77,6 +51,6 @@
     const bad = () => { msg.textContent = T('هذا الملف ليس نسخة احتياطية من MathSphere، أو أنه تالف. لم يتغيّر شيء.', 'This file is not a MathSphere backup, or it is damaged. Nothing was changed.', 'Ce fichier n’est pas une sauvegarde MathSphere, ou il est abîmé. Rien n’a changé.', 'Este archivo no es una copia de MathSphere o está dañado. No se ha cambiado nada.', 'Este ficheiro não é uma cópia do MathSphere ou está danificado. Nada mudou.'); };
     const confirm = b => { const old = box.querySelector('.bk-ask'); if (old) old.remove(); const w = el('div', 'bk-ask'); w.append(el('p', '', T('نسخة ', 'Backup of ', 'Sauvegarde du ', 'Copia del ', 'Cópia de ') + b.at + ': ' + b.names.join('، ')), el('p', '', T('ستحل محل كل البيانات الموجودة الآن على هذا الهاتف.', 'It will replace all the data now on this phone.', 'Elle remplacera toutes les données de ce téléphone.', 'Sustituirá todos los datos de este teléfono.', 'Vai substituir todos os dados deste telemóvel.')),
       btn('mw-btn gold', T('استبدل البيانات الآن', 'Replace the data now', 'Remplacer maintenant', 'Sustituir ahora', 'Substituir agora'), () => { if (Backup.put(b)) location.reload(); else msg.textContent = T('لم تكفِ مساحة التخزين، فبقيت بياناتك كما هي.', 'There was not enough storage; your data is unchanged.', 'Espace insuffisant ; tes données sont inchangées.', 'No hay espacio suficiente; tus datos no han cambiado.', 'Sem espaço suficiente; os teus dados não mudaram.'); }), btn('mw-btn', T('إلغاء', 'Cancel', 'Annuler', 'Cancelar', 'Cancelar'), () => w.remove())); box.appendChild(w); try { w.scrollIntoView({ block: 'center' }); } catch (e) {} };
-    box.append(h, out, inb, inp, msg); g.insertBefore(box, first); return r;
-  };
+    box.append(h, out, inb, inp, msg); g.insertBefore(box, first);
+  });
 })();

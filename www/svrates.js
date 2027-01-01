@@ -10,12 +10,11 @@
   let n = null, at = 0;
   const label = b => { b.textContent = '⭐ ' + T('تقييمات الطلاب', 'Student ratings'); if (n) b.append(el('span', 'mw-rates-n', T('جديد: ', 'New: ') + n)); };
   const count = async () => { if (Date.now() - at < 60000 || navigator.onLine === false) return; at = Date.now(); try { n = (await ask('?count&since=' + seen())).count; const b = document.querySelector('.mw-rates'); if (b) label(b); } catch (e) { at = 0; } };
-  const home0 = App.showHome;
-  App.showHome = function () {
-    const r = home0.apply(this, arguments); if (off()) return r;
-    const next = document.querySelector('#screen-home .mw-schchip'); if (!next) return r;
-    const b = el('button', 'mw-schchip mw-rates'); b.type = 'button'; b.onclick = open; label(b); next.before(b); count(); return r;
-  };
+  App.on('home', () => {
+    if (off()) return;
+    const next = document.querySelector('#screen-home .mw-schchip'); if (!next) return;
+    const b = el('button', 'mw-schchip mw-rates'); b.type = 'button'; b.onclick = open; label(b); next.before(b); count();
+  });
   async function open() {
     const old = seen(), sh = el('div', 'sv-sheet'), box = el('div', 'sv-sheet-box'), head = el('div', 'sv-sheet-head'), x = el('button', 'sv-chip', T('إغلاق', 'Close')), list = el('div', 'mw-rates-l', T('جارٍ التحميل…', 'Loading…'));
     x.type = 'button'; x.onclick = () => sh.remove(); sh.onclick = e => { if (e.target === sh) sh.remove(); }; sh.dir = T('rtl', 'ltr'); head.append(el('b', '', T('تقييمات الطلاب', 'Student ratings')), x); box.append(head, list); sh.append(box); document.body.append(sh);

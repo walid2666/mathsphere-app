@@ -435,13 +435,6 @@
   const appRoot = $('app');
   const mkScreen = id => { const s = el('section', 'screen hidden mw-screen'); s.id = 'screen-' + id; appRoot.appendChild(s); return s; };
   const home = mkScreen('home'), prof = mkScreen('profile'), sett = mkScreen('settings');
-  const show0 = App.show.bind(App);
-  App.show = function (name) {
-    ['home', 'profile', 'settings', 'place', 'pform'].forEach(s => { const n = $('screen-' + s); if (n) n.classList.toggle('hidden', s !== name); });
-    if (['home', 'profile', 'settings', 'place', 'pform'].includes(name)) { ['profiles', 'age', 'calc', 'farm', 'solver', 'adv'].forEach(s => $('screen-' + s).classList.add('hidden')); this.screen = name; return; }
-    ['home', 'profile', 'settings', 'place', 'pform'].forEach(s => { const n = $('screen-' + s); if (n) n.classList.add('hidden'); });
-    show0(name);
-  };
 
   // ---------- 1. splash: real-time gold and glass solids lit by a photographed sky, then the wordmark
   const splash = el('div', 'mw-splash');
@@ -589,17 +582,16 @@
     if (!isNew) body.appendChild(btn('mw-btn danger', '🗑 ' + T('حذف هذا الملف الشخصي', 'Delete this profile', 'Supprimer ce profil', 'Borrar este perfil', 'Apagar este perfil'), e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '⚠ ' + T('اضغط مرة أخرى للتأكيد: سيُحذف الملف الشخصي', 'Tap again to confirm: this profile will be deleted', 'Touche encore pour confirmer : ce profil sera supprimé', 'Toca otra vez para confirmar: se borrará este perfil', 'Toca novamente para confirmar: este perfil será apagado'); return; } this.profiles = this.profiles.filter(x => x !== p); if (this.profile === p) this.profile = null; saveProfiles(); this._pd = null; this.showProfiles(); }));
     this.show('pform'); if (keepY) { scr.scrollTop = keepY[0]; body.scrollTop = keepY[1]; window.scrollTo(0, keepY[2]); } else { scr.scrollTop = 0; window.scrollTo(0, 0); }
   };
-  const showProfiles0 = App.showProfiles.bind(App);
-  App.showProfiles = function () { showProfiles0(); };
 
   // ---------- 3. after picking: the home screen of the tier
-  App.usePlayer = function (p) {
+  App.usePlayer = function (p) { this.tell('switch', p); takePlayer.call(this, p); this.tell('player', p); };
+  function takePlayer(p) {
     this.profile = p; this.age = p.age; window.Sound && Sound.digit(p.age % 10); this.resetCalc && this.resetCalc();
     const ev = EnVar.of(p), evCh = p.lang === 'en' && ev !== (EnVar.us ? 'us' : 'gb'); if (p.lang === 'en') EnVar.set(ev);
     if ((p.lang && p.lang !== App.lang) || evCh) { App.lang = p.lang || App.lang; store.set('lang', App.lang); al(); }
     if (!p.placed) return this.showPlace();
     this.showHome();
-  };
+  }
   App.showHome = function () {
     const p = this.profile; if (!p) return this.showProfiles();
     home.innerHTML = ''; home.className = 'screen mw-screen ' + (isStudent(p) ? 'stu' : 'kid');
@@ -738,7 +730,8 @@
     if (C_OF[sys] && !(window.MWK_LESSONS_C_INDEX || {})[C_OF[sys]]) Adv.loadCIdx(C_OF[sys]).then(run); else run();
   };
   // ---------- kids: primary lessons (years 1-6) from lessons/<sys>.js, with the 3D sims
-  App.kidLessons = function (year, id) {
+  App.kidLessons = function (year, id) { kidPage.call(this, year, id); this.tell('kidLessons', year, id); };
+  function kidPage(year, id) {
     const p = this.profile || {}, sys = (COUNTRIES.find(c => c[0] === ccOf(p)) || COUNTRIES[0])[1];
     let ov = document.querySelector('.kl-ov'); if (!ov) { ov = el('div', 'kl-ov'); document.body.appendChild(ov); }
     { const ob = ov.querySelector('.kl-body'); App._klY = App._klY || {}; if (ob && !App._klIn) App._klY[String(App._klYear)] = ob.scrollTop; App._klIn = !!id; }
@@ -748,7 +741,7 @@
     const body = el('div', 'kl-body'); ov.appendChild(body);
     year = year || (ccOf(p) === 'eg' && (p.age || 8) <= 5 ? ((p.age || 8) <= 4 ? 'kg1' : 'kg2') : Math.max(1, Math.min(6, (p.age || 8) - 5)));
     body.appendChild(el('p', 'kl-load', '…'));
-    if (ccOf(p) === 'eg') { App.kidLessonsEg(ov, body, close, year, id); return; }
+    if (ccOf(p) === 'eg') { kidPageEg(ov, body, close, year, id); if (id) App.tell('kidLesson', body, year, id); return; }
     window.Adv.loadLessons(sys).then(D => {
       body.innerHTML = '';
       const P = (D && D.primary) || {};
@@ -772,7 +765,7 @@
     });
   };
   // Egyptian kids: the ministry primary book (lessons/eg/p<year>.js): terms → units → lessons, with the 3D sims
-  App.kidLessonsEg = function (ov, body, close, year, id) {
+  function kidPageEg(ov, body, close, year, id) {
     const A = window.Adv, first = A.lang4() === 'en' ? 'en' : 'ar';
     const X = o => { const k = A._lsLang; A._lsLang = first; const t = A.lessonText(o, first); A._lsLang = k; return t; };
     const head = ov.querySelector('.mw-head .mw-ic'); if (head) head.onclick = () => id ? App.kidLessons(year) : close();
@@ -821,20 +814,6 @@
     host.appendChild(g);
   }
 
-  // back buttons now lead home
-  const back0 = App.back.bind(App);
-  App.back = function () {
-    if (window.MWKAR && MWKAR.view) { MWKAR.close(); return true; }
-    if (window.MWMap && MWMap.view) { MWMap.close(); return true; }
-    if (window.Solver && Solver._board) { Solver._board.close(); return true; }
-    { const so = document.querySelector('.sim-ov .sim-x'); if (so) { so.click(); return true; } const sh = document.querySelector('.sv-sheet'); if (sh) { sh.remove(); return true; } const kl = document.querySelector('.tl-ov') || document.querySelector('.kl-ov'); if (kl) { const b = kl.querySelector('.mw-head .mw-ic'); if (b) b.click(); else kl.remove(); return true; } }
-    if (this.screen === 'profile' || this.screen === 'settings') { this.profile ? this.showHome() : this.showProfiles(); return true; }
-    if (this.screen === 'home') { this.showProfiles(); return true; }
-    if (this.screen === 'calc') { this.showHome(); return true; }
-    if (this.screen === 'adv') { if (window.Adv && Adv.back && Adv.back()) return true; this.showHome(); return true; }
-    if (this.screen === 'solver' && this.solverReturn === 'home') { this.solverReturn = null; this.showHome(); return true; }
-    return back0();
-  };
   // one step back everywhere (Walid 2026-12-15): a real history of the screens he visited. Opening a screen that is already in it cuts the history back to it, so a save or "home" never leaves loops behind.
   const advStash = {}; let advCur = null, lastAdvG = null;
   const advGroup = t => t === 'learn' ? 'learn' : t === 'exam' ? 'exam' : 'more';
@@ -846,10 +825,6 @@
     if (top && top.key === ent.key) { N[N.length - 1] = ent; return; }
     { const i = N.findIndex(e => e.key === ent.key); if (i >= 0) { N.length = i; } } /* a screen already in the history cuts it back there: no home → lessons → home → lessons loops */
     N.push(ent); if (N.length > 40) N.shift(); };
-  [['showHome', 'home'], ['showProfile', 'profile'], ['showSettings', 'settings'], ['showProfiles', 'profiles'], ['openForm', 'form'], ['showPlace', 'place'], ['openSolver', 'solver'], ['showCalc', 'calc']].forEach(([fn, key]) => {
-    const f = App[fn]; if (typeof f !== 'function') return;
-    App[fn] = function (...a) { const r = f.apply(this, a); navPush({ key, fn, args: a }); return r; };
-  });
   if (window.Adv) Adv.on('open', function (t) { delete advStash[advGroup(t || this.tab)]; navPush({ key: 'adv:' + advGroup(this.tab), tab: this.tab }); });
   App.navBack = function () {
     if (yrsBack()) return true; // an open school stage goes back to the four stages first
@@ -862,17 +837,27 @@
     } finally { this._navBusy = false; }
     return true;
   };
-  const back1 = App.back;
+  // the phone's back button, one step at a time: what other files opened, windows over the page, the page itself, the history, then home and the list of names
   App.back = function () {
+    for (const f of this._backs) { const r = f.call(this); if (r !== undefined) return r; }
     if (!$('gate').classList.contains('hidden')) { this.closeGate(); return true; }
-    if (window.MWKAR && MWKAR.view) { MWKAR.close(); return true; }
+    if (window.MWKAR && MWKAR.back()) return true;
     if (window.MWMap && MWMap.view) { MWMap.close(); return true; }
     if (window.Solver && Solver._board) { Solver._board.close(); return true; }
     { const so = document.querySelector('.sim-ov .sim-x'); if (so) { so.click(); return true; } const sh = document.querySelector('.sv-sheet'); if (sh) { sh.remove(); return true; } const kl = document.querySelector('.tl-ov') || document.querySelector('.kl-ov'); if (kl) { const b = kl.querySelector('.mw-head .mw-ic'); if (b) b.click(); else kl.remove(); return true; } }
-    if (this.screen === 'farm') return back1.call(this);
+    if (this.screen === 'farm') { this.closeFarm(); return true; }
     if (this.screen === 'adv') { if (Adv.modal && !Adv.modal.classList.contains('hidden')) { Adv.closeModal(); return true; } if (Adv.back && Adv.back()) return true; }
     if (this.navBack()) return true;
-    return back1.call(this);
+    const ret = this.solverReturn;
+    switch (this.screen) { // nothing is left in the history
+      case 'solver': this.solverReturn = null; if (ret === 'adv') Adv.open(); else if (this.profile) this.showHome(); else this.showProfiles(); return true;
+      case 'profile': case 'settings': if (this.profile) this.showHome(); else this.showProfiles(); return true;
+      case 'adv': case 'calc': this.showHome(); return true;
+      case 'home': this.showProfiles(); return true;
+      case 'age': if (this.profiles.length) { this.showProfiles(); return true; } return false;
+      case 'profiles': if (this.editing) { this.editing = false; this.renderProfiles(); return true; } return false;
+      default: return false;
+    }
   };
   // ---------- bottom tab bar (Walid 2026-12-15): five clear tabs for a student; each tab returns to where he left it
   const tabbar = el('nav', 'mw-tabbar'); appRoot.appendChild(tabbar);
@@ -893,13 +878,12 @@
   }
   const homeY = {};
   const scrollOf = n => n ? (n.querySelector('.mw-body') || n) : null;
-  const show1 = App.show;
-  App.show = function (name) {
-    const prev = this.screen;
-    if (prev && prev !== name) { const n = $('screen-' + prev); const sc = scrollOf(n); if (sc) homeY[prev] = [sc.scrollTop, window.scrollY]; }
-    if (prev === 'adv' && name !== 'adv') stashAdv();
-    show1.call(this, name); App.paintTabs();
-  };
+  App.on('leave', function (name) {
+    const prev = this.screen; if (!prev || prev === name) return;
+    const sc = scrollOf($('screen-' + prev)); if (sc) homeY[prev] = [sc.scrollTop, window.scrollY];
+    if (prev === 'adv') stashAdv();
+  });
+  App.on('show', () => App.paintTabs());
   const restoreY = name => { const y = homeY[name]; if (!y) return; const sc = scrollOf($('screen-' + name)); [0, 80].forEach(t => setTimeout(() => { if (sc) sc.scrollTop = y[0]; window.scrollTo(0, y[1]); }, t)); };
   App.tabNow = function () {
     const s = this.screen;
@@ -915,7 +899,6 @@
     else if (k === 'learn' || k === 'exam') { if (this.profile && !isStudent(this.profile) && k === 'learn') return this.kidLearn(); App.homeReturn = true; if (this.screen === 'adv') stashAdv(); openAdvGroup(k, k); }
     else if (k === 'me') { this.showProfile(); restoreY('profile'); }
   };
-  { const os = App.openSolver; App.openSolver = function (...a) { this._svOpened = true; return os.apply(this, a); }; }
   App.paintTabs = function () {
     const p = this.profile, on = !!p && ['home', 'solver', 'adv', 'profile', 'settings'].includes(this.screen);
     document.body.classList.toggle('mw-tabs', on); tabbar.classList.toggle('hidden', !on); if (!on) return;
@@ -1155,15 +1138,14 @@
     this.show('settings');
   };
 
-  // these three are defined after the history hook above, so record them in the one-step back history here (Back from Settings → Profile → the screen before)
-  [['showProfile', 'profile'], ['showSettings', 'settings'], ['showPlace', 'place']].forEach(([fn, key]) => {
-    const f = App[fn]; if (typeof f !== 'function' || f._nav) return;
-    App[fn] = function (...a) { const r = f.apply(this, a); navPush({ key, fn, args: a }); return r; }; App[fn]._nav = 1;
+  // every page that is opened goes into the one-step back history, and is told to the files that add something to it
+  [['showHome', 'home'], ['showProfile', 'profile'], ['showSettings', 'settings'], ['showProfiles', 'profiles'], ['openForm', 'form'], ['showPlace', 'place'], ['openSolver', 'solver'], ['showCalc', 'calc']].forEach(([fn, key]) => {
+    const draw = App[fn]; App[fn] = function (...a) { const r = draw.apply(this, a); navPush({ key, fn, args: a }); this.tell(key, ...a); return r; };
   });
   // first paint with the new picker
   if (App.screen === 'profiles') App.renderProfiles();
   // first run: the same profile form as "add a profile" (not the old age grid)
   if (App.screen === 'age' && !App.profiles.length) App.openForm(null);
-  const al = App.applyLang.bind(App);
-  App.applyLang = function () { al(); if (this.screen === 'home') this.showHome(); if (this.screen === 'settings') this.showSettings(); if (this.screen === 'profile') this.showProfile(); if (this.screen === 'pform' && this._pd) { this._pd._keep = true; this.openForm(this._pd._for); } };
+  const al = App.applyLang.bind(App); // the words of the page; then the page itself is drawn again
+  App.applyLang = function () { al(); if (this.screen === 'home') this.showHome(); if (this.screen === 'settings') this.showSettings(); if (this.screen === 'profile') this.showProfile(); if (this.screen === 'pform' && this._pd) { this._pd._keep = true; this.openForm(this._pd._for); } this.tell('language'); };
 })();

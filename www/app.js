@@ -154,13 +154,22 @@
       if (this.screen === 'age') { this.paintForm(); const fl = $('form-lang'); if (fl) fl.querySelector('b').textContent = { ar: 'العربية', en: 'English', fr: 'Français', es: 'Español', pt: 'Português' }[this.lang]; }
     },
 
+    // ---------------- what other files add to the app, without wrapping its functions: App.on('home', function () { … })
+    //   leave (the next screen) · show (the screen) · any page: home, profile, settings, profiles, form, place, solver, calc (it has just been drawn)
+    //   language · switch (another pupil is about to come) · player (the pupil) · kidLessons (year, lesson) · kidLesson (body, year, lesson) · part ('tools', which one)
+    ...window.MWEvents(),
+    // App.onBack(f): the phone's back button asks the newest first; f gives true (I closed something), false (leave the app) or nothing (not mine)
+    _backs: [],
+    onBack(f) { this._backs.unshift(f); },
     show(name) {
-      ['profiles', 'age', 'calc', 'farm', 'solver', 'adv'].forEach(s => $('screen-' + s).classList.toggle('hidden', s !== name));
+      this.tell('leave', name);
+      ['profiles', 'age', 'calc', 'farm', 'solver', 'adv', 'home', 'profile', 'settings', 'place', 'pform'].forEach(s => { const n = $('screen-' + s); if (n) n.classList.toggle('hidden', s !== name); });
       this.screen = name;
+      this.tell('show', name);
     },
 
     toast(msg) {
-      const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+      const t = $('toast'); t.textContent = msg; t.classList.toggle('up', this.screen === 'adv'); t.classList.remove('hidden'); // above the answer buttons of a lesson
       clearTimeout(this._toastT); this._toastT = setTimeout(() => t.classList.add('hidden'), 2200);
     },
 
@@ -299,11 +308,12 @@
       btn.textContent = '▶  ' + L.simGo;
       this.simArgs = [op, a, b];
     },
-    openSolver(prefill) { window.MWNt && window.MWNt.solver(); this.show('solver'); Solver.open(prefill); },
+    openSolver(prefill) { this._svOpened = true; window.MWNt && window.MWNt.solver(); this.show('solver'); Solver.open(prefill); },
     hideSim() { $('sim-btn').classList.add('hidden'); },
 
     // ---------------- farm
     openFarm(op, a, b) {
+      this.tell('part', 'story');
       this.lastSim = { op, a, b };
       this.show('farm');
       $('narrator-text').textContent = '';
@@ -329,25 +339,11 @@
       box.append(i, b);
       $('gate').classList.remove('hidden'); try { i.focus(); } catch (e) {}
     },
-    closeGate() { $('gate').classList.add('hidden'); },
-
-    // Android back button (called from MainActivity). Returns true when handled.
-    back() {
-      if (!$('gate').classList.contains('hidden')) { this.closeGate(); return true; }
-      if (window.MWKAR && MWKAR.view) { MWKAR.close(); return true; }
-      const sheet = document.querySelector('.sv-sheet'); if (sheet) { sheet.remove(); return true; }
-      if (this.screen === 'farm') { this.closeFarm(); return true; }
-      if (this.screen === 'solver') { const r = this.solverReturn; this.solverReturn = null; if (r === 'adv') Adv.open(); else if (this.showHome && this.profile) this.showHome(); else this.showProfiles(); return true; }
-      if (this.screen === 'adv') { if (Adv.modal && !Adv.modal.classList.contains('hidden')) { Adv.closeModal(); return true; } this.showProfiles(); return true; }
-      if (this.screen === 'calc') { this.showProfiles(); return true; }
-      if (this.screen === 'age' && this.profiles.length) { this.showProfiles(); return true; }
-      if (this.screen === 'profiles' && this.editing) { this.editing = false; this.renderProfiles(); return true; }
-      return false;
-    }
+    closeGate() { $('gate').classList.add('hidden'); }
   };
 
   window.App = App;
-  window.appBack = () => App.back();
+  window.appBack = () => App.back(); // the phone's back button, called from MainActivity; true = handled (App.back is in home.js)
   App.lastSim = { op: '+', a: 2, b: 2 };
   App.init();
 })();
