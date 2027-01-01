@@ -40,6 +40,9 @@ function clauses(problem) {
   return out;
 }
 
+/* a part (or, without a part, the whole problem) whose orders are all drawings: it has no value to write */
+function drawOnly(problem, part) { const C = clauses(problem).filter(c => c.k && (!part || dig(c.part) === dig(part))); return C.some(c => c.k === 'draw') && C.every(c => c.k === 'draw' || SUPPORT.test(c.t)); }
+
 /* ---------- data: named values, points, sides, laws ---------- */
 /* «الأسد: 8 طلاب، الفيل: 4 طلاب» · "Lion 8, elephant 4" · a table row "name | 3" */
 function pairs(problem) {
@@ -716,7 +719,9 @@ function tally(M) {
 }
 
 /* ---------- the finished solution, request by request ---------- */
-const STATES = ['done', 'cond', 'lack', 'conflict', 'calcfail', 'drawfail', 'viewfail', 'wait'];
+/* drawfail = no drawing came; checkfail = one was made and the check refused it; drawpart = what is drawn is right, something that was asked for is missing on it; viewfail = it is made but does not show whole on the screen */
+const STATES = ['done', 'cond', 'lack', 'conflict', 'calcfail', 'drawfail', 'checkfail', 'drawpart', 'viewfail', 'wait'];
+const UNDONE = ['calcfail', 'drawfail', 'checkfail', 'drawpart', 'viewfail'];
 const LEFT = /^(?:لم يُحلّ|not solved|non résolu|sin resolver|por resolver)$/;
 /* asks = what the server sent ({id, part, n, k, s, v}); without it (older solutions, the phone's own solver) the solution is one request */
 const PICTURE = /^(?:ال)?(?:رسم(?! بيان\S* ل\S*معادل)|شكل (?:ال)?(?:هندسي|مطلوب|مرسوم)|تمثيل (?:ال)?بياني|مخطط|منحني (?:ال)?مطلوب)|^(?:the )?(?:drawing|figure|graph|sketch|diagram|plan)\b(?! of the (?:area|number))/;
@@ -734,12 +739,15 @@ function model(e, i = 0) {
   return { v: 1, id, label: e.label || '', text: problem, lang: e.lang || '', data: { pairs: pairs(problem), points: points(problem), rel: relations(problem) }, issues: w ? [{ k: w, t: e.warn.t }] : [], asks: base, draws: dr, solved: !lost };
 }
 /* the drawings change the state of their request; what is missing is never hidden by what is there */
-function settle(m, seen) { // seen: demand id -> 'done' | 'drawfail' | 'viewfail' | 'wait'
+function settle(m, seen) { // seen: demand id -> its state
   for (const d of m.draws) if (seen && seen[d.id]) d.s = seen[d.id];
-  for (const a of m.asks) { const l = (a.draws || []).map(d => d.s), bad = ['drawfail', 'viewfail', 'wait'].find(s => l.includes(s)); a.s = a.calc === 'done' || a.calc === 'cond' ? bad || a.calc : a.calc; }
+  for (const a of m.asks) { const l = (a.draws || []).map(d => d.s), bad = ['drawfail', 'checkfail', 'drawpart', 'viewfail', 'wait'].find(s => l.includes(s)); a.s = a.calc !== 'done' && a.calc !== 'cond' ? a.calc : /^(?:drawfail|checkfail)$/.test(bad) && l.some(s => s === 'done' || s === 'drawpart') ? 'drawpart' : bad || a.calc; }
   return m;
 }
-function verdict(M) { const A = M.flatMap(m => m.asks), n = s => A.filter(a => a.s === s).length, bad = ['calcfail', 'drawfail', 'viewfail'].some(n), k = bad ? 'part' : n('wait') ? 'wait' : ['lack', 'conflict', 'cond'].some(n) ? 'told' : 'done'; return { k, all: A.length, done: n('done') + n('cond') + n('lack') + n('conflict') - 0, of: Object.fromEntries(STATES.map(s => [s, n(s)])) }; }
+function verdict(M) { const A = M.flatMap(m => m.asks), n = s => A.filter(a => a.s === s).length, open = UNDONE.reduce((c, s) => c + n(s), 0), k = open ? 'part' : n('wait') ? 'wait' : ['lack', 'conflict', 'cond'].some(n) ? 'told' : 'done'; return { k, open, all: A.length, done: n('done') + n('cond') + n('lack') + n('conflict'), of: Object.fromEntries(STATES.map(s => [s, n(s)])) }; }
+/* what an answer box of an older version, or of the server, says about a request without a value */
+const isLeft = v => LEFT.test(String(v || '').trim());
+const isShort = v => /^(?:الإجابة غير مكتملة|The answer is not complete|La réponse est incomplète|La respuesta está incompleta|A resposta está incompleta)$/.test(String(v || '').trim());
 /* does this solution belong to this problem? Two answers of one page that were exchanged show the numbers of the other problem and none of their own */
 function foreign(problem, solution, others) {
   const N = t => new Set(numbers(t).filter(v => v > 1 && v !== 90 && v !== 180 && v !== 100 && v !== 360)), mine = N(problem), S = N(solution), part = A => A.size ? [...A].filter(v => S.has(v)).length / A.size : 0; if (mine.size < 2 || part(mine) > 0) return false;
@@ -1070,5 +1078,5 @@ const rawUnit = (problem, u) => { const m = new RegExp('\\d\\s*([\\u0621-\\u064A
 /* «س = {١، ٢، ٣}» · "A = {2, 4, 6}" */
 function sets(problem) { const o = []; dig(problem).replace(/([A-Z]|[\u0621-\u064A]ـ?|[\u0621-\u064A]{2,20}|[A-Za-z]{2,20})\s*=\s*\{([^{}]{1,160})\}/g, (m, n, e) => { const E = [...new Set(e.split(/\s*[,،؛;]\s*/).map(x => x.trim()).filter(Boolean))]; if (E.length && E.length <= 12 && !E.some(x => /\.\.|…|:|\|/.test(x)) && !o.some(r => r[0] === n)) o.push([n, ...E]); return m; }); return o; }
 
-window.MWPlan = { dig, flat, numbers, clauses, pairs, points, relations, both, shares, demand, asFrac, sidesOf, purpose, partsOfPlan, shapedParts, dressed, polyArea, planOf, gridOf, planFault, composite, regionsOf, areaIn, boxIn, holds, nest, composeFault, composeSeen, elements, demands, shapeSaid, thing, cut, wears, RENDERER, GEOMETRY, visual, look, verify, shows, measure, corners, shapeOf, unmet, hard, cover, tuples, refill, due, shown, choices, chosenOf, bracketsOf, intervals, parity, final, oneGap, results, gaps, bridge, span, lettered, register, place, only, split, sheet, tally, STATES, model, settle, verdict, foreign, goneName, leftName, cutSay, names, stepOf, conditions, construct, chosen, unseen, worth, placed, scene, boxScene, special, build, sets };
+window.MWPlan = { dig, flat, numbers, clauses, drawOnly, pairs, points, relations, both, shares, demand, asFrac, sidesOf, purpose, partsOfPlan, shapedParts, dressed, polyArea, planOf, gridOf, planFault, composite, regionsOf, areaIn, boxIn, holds, nest, composeFault, composeSeen, elements, demands, shapeSaid, thing, cut, wears, RENDERER, GEOMETRY, visual, look, verify, shows, measure, corners, shapeOf, unmet, hard, cover, tuples, refill, due, shown, choices, chosenOf, bracketsOf, intervals, parity, final, oneGap, results, gaps, bridge, span, lettered, register, place, only, split, sheet, tally, STATES, model, settle, verdict, isLeft, isShort, foreign, goneName, leftName, cutSay, names, stepOf, conditions, construct, chosen, unseen, worth, placed, scene, boxScene, special, build, sets };
 })();

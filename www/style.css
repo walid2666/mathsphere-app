@@ -2298,6 +2298,7 @@ body[data-theme=light] .sv-rate-w textarea,body[data-theme=light] .sv-rate-w .sv
 /* warnings and solutions in cases (MWC in solver.js): warning = orange, impossible = red, conditional or found = the yellow of the answer */
 .sv-warn9{background:rgba(255,112,40,.13);border:1.5px solid #ff8a4c;box-shadow:none}
 .sv-w9h{font-size:16px;font-weight:800;color:#ff9c66;margin-bottom:4px}.sv-w9r{font-size:15px;line-height:1.75;margin-top:4px}.sv-w9r b{display:block;font-size:13px;opacity:.75}
+.sv-see{font-weight:500;opacity:.85}.sv-it9 .sv-f9r.st9.drawn.done{border-inline-start-color:#17794a;color:#0f5132}.sv-answer.sv-final .sv-it9 .st9.drawn.done .sv-f9l,.sv-answer.sv-final .sv-it9 .st9.drawn.done .sv-m{color:#0f5132}
 .sv-c9c{font-size:14px;font-weight:700;opacity:.8;margin:8px 4px 0}
 .sv-c9{display:flex;flex-direction:column;gap:10px;margin-top:10px;border-inline-start:3px solid #f2c23a;padding-inline-start:8px}.sv-c9.k-none{border-color:#f0665c}
 .sv-c9h{border-radius:12px;padding:9px 12px;background:rgba(242,194,58,.14)}.sv-c9h.k-none{background:rgba(240,102,92,.16)}
