@@ -1,8 +1,8 @@
 /* The kinds met in real solved school sheets, Arabic and English. Same rule: worked out again here, drawn only when it is the solution's answer. */
 (function () {
   'use strict';
-  const P = window.MWKidPics; if (!P || !P._.mine4 || !P._.work1) return; const { F, V, same, num, uni, ev, wordNum, int, C, PAL, numbers, ORDER, pg, near, vals, got, work1, flat } = P._;
-  const mine = [], rd = (k, f) => { P._.rd(k, f); mine.push(k); };
+  const P = window.MWKidPics; if (!P) return; const { F, V, same, num, uni, ev, wordNum, int, C, PAL, numbers, pg, near, vals, got, work1, flat } = P._;
+  const { rd } = P._;
   const calc = (c, q) => { const o = flat(q).map(z => work1(c, z)); return o.length && o.length <= 6 && o.every(Boolean) ? o : null; }, digs = N => String(N).split('').map((d, i, a) => [+d, Math.pow(10, a.length - 1 - i)]);
   const WD = '[\\u0621-\\u064Aa-z-]+', PW = [['مي+ات (?:ال)?الوف|hundred thousands?', 1e5], ['عشرات (?:ال)?(?:الوف|الاف)|ten thousands?', 1e4], ['الاف|الوف|الف|thousands?', 1000], ['مي+ات|مي+ه|مايه|hundreds?', 100], ['عشرات|عشره|tens?', 10], ['احاد|واحد|ones?', 1]];
   const inWords = t => { const w = t.split(/\s+/).filter(Boolean); let b = null; for (let i = 0; i < w.length; i++) for (let j = Math.min(w.length, i + 14); j > i; j--) { if (b && j - i <= b.n) break; const v = wordNum(w.slice(i, j).join(' ')); if (v != null) { b = { v, n: j - i }; break; } } return b; };
@@ -66,6 +66,4 @@
     if (/(?:الزوايا المتساويه|equal angles)/.test(X) && l.length === 3) { const [a, b, d] = l, e = a === b && b === d ? 3 : a === b || b === d || a === d ? 2 : 0; if (!e || !got(c, e) || a + b <= d || a + d <= b || b + d <= a) return null; const base = e === 3 ? a : a === b ? d : a === d ? b : a, leg = e === 3 ? a : a === b ? a : a === d ? a : b, h = Math.sqrt(leg * leg - base * base / 4), s = Math.min(200 / base, 130 / h), x0 = 150 - base * s / 2, y1 = 165, w = base * s, A = Math.acos(base / 2 / leg), arc = (x, d1) => `<path d="M${x + d1 * 26} ${y1}A26 26 0 0 ${d1 > 0 ? 0 : 1} ${x + d1 * 26 * Math.cos(A)} ${y1 - 26 * Math.sin(A)}" fill="none" stroke="${C.r}" stroke-width="5"/>`, top = `<path d="M${150 - 26 * Math.cos(A)} ${y1 - h * s + 26 * Math.sin(A)}A26 26 0 0 0 ${150 + 26 * Math.cos(A)} ${y1 - h * s + 26 * Math.sin(A)}" fill="none" stroke="${C.r}" stroke-width="5"/>`;
       return pg(e === 3 ? T('الأضلاع الثلاثة متساوية، فالزوايا الثلاث متساوية.', 'All three sides are equal, so all three angles are equal.') : T('الزاويتان المقابلتان للضلعين المتساويين متساويتان.', 'The angles opposite the equal sides are equal.'), tri(c, [[150, y1 - h * s], [x0, y1], [x0 + w, y1]], [1, e === 3, 1], [n(leg), n(base), n(leg)], arc(x0, 1) + arc(x0 + w, -1) + (e === 3 ? top : ''))); } return null; });
   rd('citykm', c => { if (!/(?:المسافه|البعد) بين (?:مدينتين|مدينه)|distance between (?:two )?(?:cities|towns)/.test(c.X) || !/^(?:كم|كيلومتر\S*|km|kilomet\S*)$/.test(c.XA.trim())) return null; return pg(c.T('بين المدينتين طريق طويل جدًا، نقيسه بالكيلومتر.', 'The road between two cities is very long: we measure it in kilometres.'), c.G.row([{ t: '🏙️', w: 1 }, { t: '🛣️', b: c.A, on: 1, w: 1 }, { t: '🏙️', w: 1 }], { big: 1, one: 1 })); });
-
-  ORDER.unshift(...mine);
 })();

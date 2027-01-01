@@ -2,9 +2,9 @@
    Same rule as kidfind.js: worked out again here, drawn only when it is the solution's answer. */
 (function () {
   'use strict';
-  const P = window.MWKidPics; if (!P || !P._.mine2) return; const { F, V, add, sub, mul, div, same, int, num, ev, gcd, lcm, uni, wordNum, ordOf: ord1, thingOf, NUM, C, PAL, K, clean, numbers, story, amounts, unitAt, work, work1, EX, names, it, S, listNum, ORDER, isP, facs, yes, pg, near, chop, tail, orL, two, sum, vals, sameSet, got, only, opt, bigs: big, has1: has, up1: up, fx, NN: N, bars2, precOf, parts10, areaPic } = P._; const ordOf = x => ord1(x) - 1; // here places count from 0, and -1 is «no place»
-  
-  const mine = [], rd = (k, f) => { P._.rd(k, f); mine.push(k); };
+  const P = window.MWKidPics; if (!P) return; const { F, V, add, sub, mul, div, same, int, num, ev, gcd, lcm, uni, wordNum, ordOf: ord1, thingOf, NUM, C, PAL, K, clean, numbers, story, amounts, unitAt, work, work1, EX, names, it, S, listNum, isP, facs, yes, pg, near, chop, tail, orL, two, sum, vals, sameSet, got, only, opt, bigs: big, has1: has, up1: up, fx, NN: N, bars2, precOf, parts10, areaPic } = P._; const ordOf = x => ord1(x) - 1; // here places count from 0, and -1 is «no place»
+
+  const { rd } = P._;
   const LET = c => c.lang === 'ar' && !/[a-z]\s*[=+<>≤≥]|[=+<>≤≥]\s*[a-z]|\d[a-z]|\([a-z]\)|\b[a-z]\b/.test(c.X) ? 'س' : 'x', imp = s => s.replace(/\[/g, '(').replace(/\]/g, ')').replace(/(\d|\)|[a-zس-ي²³])\s*(?=[a-zس-ي(])/g, '$1×').replace(/\)\s*(?=\d)/g, ')×').replace(/ـ/g, ''), at = (s, m) => { // value of an expression with letters
     let t = imp(s.trim()); for (const k in m) t = t.replace(new RegExp(k, 'g'), '(' + S(m[k]) + ')'); try { const q = ev(t); return q ? q.v : null; } catch (x) { return null; } }, lin = (s, l) => { const v = [0, 1, 2, 5].map(k => at(s, { [l]: F(k) })); if (v.some(z => !z)) return null; const b = V(v[0]), a = V(v[1]) - b; return near(V(v[2]), 2 * a + b) && near(V(v[3]), 5 * a + b) ? [fx(a), fx(b)] : null; };
   const showL = (c, [a, b], l) => (a ? (a === 1 ? '' : N(c, a)) + l : '') + (b ? (a ? b > 0 ? ' + ' : ' − ' : b < 0 ? '−' : '') + N(c, Math.abs(b)) : a ? '' : c.n(0));
@@ -91,6 +91,5 @@
   const rect2 = (c, w, p, l) => { const D = c.D, a = 120, b = 90; return D.svg(270, 122, `<rect x="44" y="22" width="${a}" height="68" fill="#dbe9ff" stroke="${C.a}" stroke-width="3"/><rect x="${44 + a}" y="22" width="${b}" height="68" fill="#ffe8cf" stroke="${C.b}" stroke-width="3"/>` + D.tx(44 + a / 2, 16, showL(c, [p[0], 0], l), 16) + D.tx(44 + a + b / 2, 16, c.n(p[1]), 16) + D.tx(36, 62, c.n(w), 17, { a: 'end' }) + D.tx(44 + a / 2, 62, showL(c, [p[0] * w, 0], l), 17, { f: C.a }) + D.tx(44 + a + b / 2, 62, c.n(p[1] * w), 17, { f: C.b }), 'rect2'); };
   rd('undo', c => { const { T, n, D, X } = c; const m = /(?:المعادله|equation)\s*(\d*)\s*([a-zس])\s*(?:([+\-])\s*(\d+)\s*)?=\s*(\d+)/.exec(X); if (!m || !/ماذا نفعل|what (?:do|should) (?:we|you) do/.test(X)) return null; const k = +m[1] || 1, a = +m[4] || 0, r = +m[5]; if ((k > 1) === (a > 0)) return null; const op = k > 1 ? /نقسم|divide/ : m[3] === '+' ? /نطرح|subtract/ : /نجمع|نضيف|add/; if (!op.test(c.XA) || !has(c, k > 1 ? k : a)) return null; const x = k > 1 ? r / k : m[3] === '+' ? r - a : r + a; return pg(T('نفعل الشيء نفسه بالكفتين فتبقى المعادلة متزنة.', 'Do the same to both sides and it stays balanced.'), k > 1 ? D.bars({ v: r }, Array.from({ length: Math.min(k, 12) }, () => ({ v: x }))) : m[3] === '+' ? D.bars({ v: r }, [{ v: x, c: C.r }, { v: a }]) : D.bars({ v: x, c: C.r }, [{ v: a }, { v: r }]), k > 1 ? m[2] + ' = ' + n(r) + ' ÷ ' + n(k) + ' = ' + N(c, x) : m[2] + ' = ' + n(r) + (m[3] === '+' ? ' − ' : ' + ') + n(a) + ' = ' + n(x)); });
 
-  Object.assign(P._, { mine3: mine, lin, at, tableH: table, rayPic, showL });
-  ORDER.splice(ORDER.indexOf('steps'), 0, ...mine);
+  Object.assign(P._, { lin, at, tableH: table, rayPic, showL });
 })();

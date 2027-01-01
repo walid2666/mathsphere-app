@@ -1,8 +1,8 @@
 /* The long tail, third part (years 4 to 6 above all): Arabic and English. Worked out again here, drawn only when it is the solution's answer. */
 (function () {
   'use strict';
-  const P = window.MWKidPics; if (!P || !P._.mine4 || !P._.work1) return; const { F, V, same, num, C, PAL, ORDER, yes, pg, near, vals, got, work1 } = P._;
-  const mine = [], rd = (k, f) => { P._.rd(k, f); mine.push(k); };
+  const P = window.MWKidPics; if (!P) return; const { F, V, same, num, C, PAL, yes, pg, near, vals, got, work1 } = P._;
+  const { rd } = P._;
   const f9 = v => +(+v).toFixed(9), Fr = x => typeof x === 'number' ? num(String(f9(x))) || F(Math.round(x)) : x, int = Number.isInteger;
   const run = (c, l) => { const o = l.map(z => work1(c, { op: z[0], a: [{ v: Fr(z[1]) }, { v: Fr(z[2]) }], v: Fr(z[3]) })); return o.every(Boolean) ? o : null; };
   const Qs = c => c.Q.map(q => V(q.v)), story = c => P._.story(c).map(q => V(q.v)), two = h => `<div class="kd-two">${h}</div>`, M = s => s.replace(/−/g, '-');
@@ -69,6 +69,4 @@
   rd('consist', c => { const { X, T, n } = c, m = /first has range (\d+) and the second (\d+)|مدي الاول[يه]? (\d+) \S*مدي الثاني[هي]? (\d+)|مدي الاول[يه]? (\d+)\D*الثاني\S* (\d+)/.exec(X); if (!m || !/consistent|ثبات|انتظام/.test(X)) return null; const [a, b] = m.slice(1).filter(Boolean).map(Number), w = a < b ? 0 : 1; if (a === b || !(w ? /second|الثاني/ : /first|الاول/).test(c.XA)) return null; return pg(T('المدى الأصغر يعني قيمًا أقرب بعضها إلى بعض.', 'A smaller range means the values are closer together.'), c.G.cmp([{ t: T('مدى الأول: ', 'Range of the first: ') + n(a), v: a, on: !w }, { t: T('مدى الثاني: ', 'Range of the second: ') + n(b), v: b, on: !!w }])); });
   rd('solidname2', c => { const { X, T } = c, W = [[/two congruent parallel circular bases|قاعدتان دائريتان|قاعدتان دايريتان/, 'cylinder', /cylinder|اسطوان/]].find(z => z[0].test(X)); return W && W[2].test(c.XA) ? pg(T('ننظر إلى قاعدتي المجسم.', 'Look at the two bases of the solid.'), c.G.solid(W[1])) : null; });
   rd('layers', c => { const { X, T, n } = c, m = /(\d+) layers of (\d+) cubes and another has (?:one|(\d+)) layers? of (\d+)|(?:(\d+) طبقات|طبقتان|طبقتين) (?:في كل (?:منها|منهما|طبقه) |من )?(\d+) مكعبات\D*طبقه واحده \D*(\d+)/.exec(X); if (!m || c.yn == null) return null; const [a, b, d, e] = m[1] ? [+m[1], +m[2], +(m[3] || 1), +m[4]] : [+(m[5] || 2), +m[6], 1, +m[7]]; if (!yes(c, a * b === d * e) || a * b > 60 || d * e > 60) return null; return pg(T('نعدّ مكعبات كل مجسم.', 'Count the cubes in each solid.'), c.G.box2(c.D.array(a, b), n(a) + ' × ' + n(b) + ' = ' + n(a * b), C.a) + c.G.box2(c.D.array(d, e), n(d) + ' × ' + n(e) + ' = ' + n(d * e), C.b)); });
-
-  ORDER.unshift(...mine);
 })();

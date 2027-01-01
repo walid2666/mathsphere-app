@@ -1,8 +1,8 @@
-/* A last handful of kinds, Arabic and English. Same rule: worked out again here, drawn only when it is the solution's answer. */
+/* A last handful of kinds, Arabic and English: a house of two shapes, sticks for shapes, one part known, remainders, the time between two clocks. Same rule as kidfind.js. */
 (function () {
   'use strict';
-  const P = window.MWKidPics; if (!P || !P._.mine4 || !P._.work1) return; const { F, V, add, sub, mul, div, same, gcd, lcm, num, uni, C, PAL, numbers, ORDER, yes, pg, near, sum, vals, got, bigs: big, fx, NN: N, work1, only, orL } = P._;
-  const mine = [], rd = (k, f) => { P._.rd(k, f); mine.push(k); };
+  const P = window.MWKidPics; if (!P) return; const { F, V, add, sub, mul, div, same, gcd, lcm, num, uni, C, PAL, numbers, yes, pg, near, sum, vals, got, bigs: big, fx, NN: N, work1, only, orL } = P._;
+  const { rd } = P._;
   const steps = (c, l) => { const o = l.map(z => work1(c, { op: z[0], a: [{ v: F2(z[1]) }, { v: F2(z[2]) }], v: F2(z[3]) })); return o.every(Boolean) ? o : null; }, F2 = x => typeof x === 'number' ? num(String(fx(x))) : x;
   const units = (c, k, x, t) => c.D.bars({ v: k * x }, Array.from({ length: k }, () => ({ v: x, t })));
 
@@ -45,6 +45,4 @@
   rd('halfcmp', c => { const { T, X } = c, q = c.Q; if (q.length !== 2 || c.yn != null || !/less than, greater than or|اصغر من ام|اكبر من ام|يساوي/.test(X) || !same(q[1].v, F(1, 2)) || q[0].v.d < 2 || q[0].v.d > 24 || V(q[0].v) > 1) return null; const d = Math.sign(V(q[0].v) - .5), s = /greater|more|اكبر/.test(c.XA) ? 1 : /less|smaller|اصغر|اقل(?!ام)/.test(c.XA) ? -1 : /equal|يساوي|مساو/.test(c.XA) ? 0 : 9; if (s !== d) return null; const z = /^(\d+)\/(\d+)$/.exec(q[0].s); return z ? pg(T('نقارن بالشريط الذي نصفه ملوّن.', 'Compare with the strip that is half coloured.'), c.G.box2(c.D.strip(+z[1], +z[2]), c.dg(q[0].s), C.a) + c.G.box2(c.D.strip(1, 2), c.dg('1/2'), C.b)) : null; });
 
   rd('movexy', c => { if (c.lang !== 'en') return null; const m = /start at \((-?\d+) ?, ?(-?\d+)\), move (\d+) units? in the (positive|negative) (x|y) direction, then (\d+) units? (up|down|left|right)/.exec(c.X), a = /\((-?\d+) ?, ?(-?\d+)\)/.exec(c.A.replace(/−/g, '-')); if (!m || !a) return null; let x = +m[1], y = +m[2]; const p = [{ x, y }], s = +m[3] * (m[4] === 'positive' ? 1 : -1); if (m[5] === 'x') x += s; else y += s; p.push({ x, y }); const k = +m[6]; if (m[7] === 'up') y += k; if (m[7] === 'down') y -= k; if (m[7] === 'left') x -= k; if (m[7] === 'right') x += k; if (x !== +a[1] || y !== +a[2]) return null; const l = [p[0], { x, y, on: 1 }]; l.forEach(z => { z.t = '(' + N(c, z.x) + ' , ' + N(c, z.y) + ')'; }); return pg('Draw the way step by step.', c.G.plane(l, { join: [[p[0].x, p[0].y], [p[1].x, p[1].y], [x, y]] })); });
-
-  mine.splice(mine.indexOf('dur'), 1); ORDER.unshift(...mine); ORDER.splice(ORDER.indexOf('clock') + 1, 0, 'dur');
 })();

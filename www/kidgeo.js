@@ -155,7 +155,7 @@
     if (/لون|colou?r/.test(c.X) && colOf(c.A) >= 0) { const th = thingOf(c.X.replace(/لون|ما |الناضج\S*|ripe/g, ' ')); if (th && ['f', 'v', 'n'].includes(th.g)) return [{ say: T('ننظر إلى الصورة:', 'Look at the picture:'), pic: G.row([{ t: th.e, w: 1 }, { h: `<i class="dot" style="background:${COLORS[colOf(c.A)][2]}"></i>`, b: c.A, on: 1, w: 1 }], { big: 1 }) }]; } return null; });
 
   /* ================= entry ================= */
-  const ORDER = ['mirror', 'mny', 'place', 'repeat', 'odd', 'emoji', 'clock', 'days', 'dots', 'chart100', 'tally', 'words', 'digits', 'round', 'estim', 'coord', 'angles', 'tri3', 'stats', 'factors', 'rule', 'algebra', 'chance', 'dice', 'truth', 'given', 'sign', 'units', 'seq', 'order', 'next', 'figure', 'ratio', 'blank', 'expr', 'form', 'part', 'fracof', 'data', 'evenodd', 'queue', 'rowof', 'where', 'daypart', 'cubes', 'change', 'real', 'rem', 'rate', 'eqans', 'story', 'steps', 'shape', 'unit', 'lines', 'cards'];
+  const ORDER = []; // filled by kidorder.js
   const by = {}; let nr = 0; const load = () => { for (; nr < R.length; nr++) (by[R[nr][0]] = by[R[nr][0]] || []).push(R[nr][1]); };
   // a reader is not asked at all when the words of the problem speak of something else
   const CLK = /عقرب|الساعه (?:ال)?(?:رقميه|\d|كم)|\d:\d\d|clock|o'?clock|\b(?:hour|minute|long|short) hand/;
