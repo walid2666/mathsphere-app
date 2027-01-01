@@ -1,0 +1,110 @@
+/* CURVES, THE REGIONS BETWEEN THEM AND THE SOLIDS THEY MAKE (Walid, 2027-01-01): a region is data first and a picture afterwards.
+   rule   = { f, e, v: has x in it, c: its value when it has none }            an expression as a function, and as the text that the drawing reads
+   zone   = { top, low: rules, t: their names, a, b, cuts: [[x, y]], area }    the region between two graphs (one of them may be the x axis) from x = a to x = b
+   solid  = { zone, axis: 'x' | 'y', at, a, b, out(u), in(u), vol, cut: { u, R, r } }   the zone turned about a line; out and in = the radii of its cross-section
+   The boundaries come from the problem, the limits are worked out here, and the area or the volume (or the limits) has to be the one of the solution, or there is no drawing.
+   Nothing here knows a particular problem. Used by plan.js and the app (server/tests/sync.mjs). */
+const west3 = s => String(s == null ? '' : s).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g, '.').replace(/[−–]/g, '-').replace(/[\u200e\u200f\u2066-\u2069\u0640\u064B-\u0652]/g, '');
+const UP = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9, '⁻': '-' };
+const CALL = { sin: Math.sin, cos: Math.cos, tan: Math.tan, ln: Math.log, log: Math.log10, exp: Math.exp, sqrt: Math.sqrt, abs: Math.abs }, ARAB = { 'جتا': 'cos', 'جا': 'sin', 'ظا': 'tan', 'لو': 'log' };
+
+/* ---------- an expression ---------- */
+export function rule(text) {
+  const s = west3(text).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, m => '^(' + [...m].map(c => UP[c]).join('') + ')').replace(/لو(?:_?\(?ه\)?)(?=\s*[(|س])/g, 'ln').replace(/جتا|جا|ظا|لو/g, m => ' ' + ARAB[m]).replace(/[×·⋅]/g, '*').replace(/÷/g, '/').replace(/π|\bpi\b/gi, 'π').replace(/س/g, 'x').replace(/\[/g, '(').replace(/\]/g, ')').trim();
+  if (!s || s.length > 120) return null; let i = 0, vary = false; const skip = () => { while (s[i] === ' ') i++; }, peek = () => { skip(); return s[i] || ''; };
+  const node = (f, e, k) => ({ f, e, k }), wrap = (n, k) => n.k < k ? `(${n.e})` : n.e; // k: 1 a sum, 2 a product, 3 a power, 4 an atom
+  const sum = () => { let a = product(); for (;;) { const c = peek(); if (c !== '+' && c !== '-') return a; i++; const l = a, r = product(); a = node(c === '+' ? x => l.f(x) + r.f(x) : x => l.f(x) - r.f(x), `${l.e}${c}${wrap(r, 2)}`, 1); } };
+  const product = () => { let a = sign(); for (;;) { const c = peek(), l = a; if (c === '*' || c === '/') { i++; const r = sign(); a = node(c === '*' ? x => l.f(x) * r.f(x) : x => l.f(x) / r.f(x), `${wrap(l, 2)}${c}${wrap(r, 3)}`, 2); } else if (/[\dxeπ√(a-z]/i.test(c)) { const r = power(); a = node(x => l.f(x) * r.f(x), `${wrap(l, 2)}*${wrap(r, 3)}`, 2); } else return a; } };
+  const sign = () => { const c = peek(); if (c === '-') { i++; const r = sign(); return node(x => -r.f(x), `-${wrap(r, 2)}`, 1); } if (c === '+') { i++; return sign(); } return power(); };
+  const power = () => { const a = atom(); if (peek() !== '^') return a; i++; const r = sign(); return node(x => Math.pow(a.f(x), r.f(x)), `${wrap(a, 4)}^${/^\d+$/.test(r.e) ? r.e : `(${r.e})`}`, 3); };
+  const inside = close => { const a = sum(); if (peek() !== close) throw 0; i++; return a; };
+  // «ln 2», «sin 2x», «√3»: without brackets a function takes the numbers and letters that follow it
+  const argument = () => { const c = peek(); if (c === '(') { i++; return inside(')'); } let a = simple(); while (/[\dxπ]/.test(s[i] || '')) { const l = a, r = simple(); a = node(x => l.f(x) * r.f(x), `${wrap(l, 2)}*${r.e}`, 2); } return a; };
+  const simple = () => { const a = atom(); if (peek() !== '^') return a; i++; const r = atom(); return node(x => Math.pow(a.f(x), r.f(x)), `${wrap(a, 4)}^(${r.e})`, 3); };
+  const call = n => { let p = null; if (peek() === '^') { i++; p = atom(); } const a = argument(), f = CALL[n], g = node(x => f(a.f(x)), `${n}(${a.e})`, 4); return p ? node(x => Math.pow(g.f(x), p.f(x)), `${g.e}^(${p.e})`, 3) : g; };
+  const atom = () => {
+    const c = peek(), m = /^\d+(?:\.\d+)?/.exec(s.slice(i)); if (m) { i += m[0].length; const v = +m[0]; return node(() => v, m[0], 4); }
+    if (c === '(') { i++; const a = inside(')'); return node(a.f, `(${a.e})`, 4); } if (c === '|') { i++; const a = inside('|'); return node(x => Math.abs(a.f(x)), `abs(${a.e})`, 4); } if (c === '√') { i++; const a = argument(); return node(x => Math.sqrt(a.f(x)), `sqrt(${a.e})`, 4); } if (c === 'π') { i++; return node(() => Math.PI, 'pi', 4); }
+    const w = /^(?:sin|cos|tan|ln|log|exp|sqrt|abs)(?![a-z]{2})/i.exec(s.slice(i)); if (w) { i += w[0].length; return call(w[0].toLowerCase()); }
+    if (/[xX]/.test(c) && !/[a-wyz]/i.test(s[i + 1] || '')) { i++; vary = true; return node(x => x, 'x', 4); } if (c === 'e' && !/[a-wyz]/i.test(s[i + 1] || '')) { i++; return node(() => Math.E, 'e', 4); } throw 0;
+  };
+  try { const a = sum(); if (peek()) return null; const e = a.e.replace(/\(\(([^()]*)\)\)/g, '($1)'); return { f: a.f, e, v: vary, c: vary ? NaN : a.f(0) }; } catch { return null; }
+}
+/* the longest beginning of a text that is an expression: «x² − 4 and the line …» gives x² − 4 */
+function reads(t) { t = t.split(/\n|[،؛;:؟?]|,(?!\d)|\.(?!\d)|=|≤|≥|<|>/)[0].slice(0, 90); const ends = [...t.matchAll(/(?=\s)|$/g)].map(m => m.index).filter(Boolean).reverse(); for (const n of ends) { const s = t.slice(0, n).trim().replace(/[+\-*/^(]+$/, '').replace(/\s+(?:و|a|y|e|et)$/, ''), r = s && rule(s); if (r) return { ...r, t: s }; } return null; }
+
+/* ---------- what the problem names ---------- */
+const DEF = /(?<![A-Za-z\u0621-\u064A])((?:y|ص)(?:\s*[₁₂₃1-3])?|[fghFGHدرقه]\s*[₁₂]?\s*\(\s*[xXس]\s*\))\s*(\^2|²)?\s*=\s*/g;
+export function graphs(problem) { // the functions in their order, each once; «y² = 4x» is two halves
+  const q = west3(problem), F = []; for (const m of q.matchAll(DEF)) { const r = reads(q.slice(m.index + m[0].length)); if (!r) continue; const n = m[1].replace(/\s/g, ''); const put = (z, half) => { if (!F.some(g => same(g.f, z.f))) F.push({ ...z, n, half, i: m.index }); };
+    if (m[2]) { if (r.v) { put({ ...r, t: `${n}² = ${r.t}`, f: x => Math.sqrt(r.f(x)), e: `sqrt(${r.e})` }, 1); put({ ...r, t: '', f: x => -Math.sqrt(r.f(x)), e: `-sqrt(${r.e})` }, 2); } } else put({ ...r, t: `${n} = ${r.t}` }, 0); }
+  // a circle or an ellipse about the origin: its upper and its lower half
+  for (const m of q.matchAll(/[xXس]\s*(?:\^2|²)\s*(?:\/\s*(\d+(?:\.\d+)?))?\s*\+\s*[yYص]\s*(?:\^2|²)\s*(?:\/\s*(\d+(?:\.\d+)?))?\s*=\s*(\d+(?:\.\d+)?)/g)) { const A = +(m[1] || 1) * +m[3], B = +(m[2] || 1) * +m[3], e = `sqrt(${B}-${+(B / A).toFixed(8)}*x^2)`, f = x => Math.sqrt(Math.max(-1, B - B / A * x * x) < 0 && B - B / A * x * x > -1e-9 ? 0 : B - B / A * x * x); F.push({ f, e, v: true, c: NaN, n: 'y', t: m[0], half: 1, i: m.index }, { f: x => -f(x), e: '-' + e, v: true, c: NaN, n: 'y', t: '', half: 2, i: m.index }); }
+  return F;
+}
+const same = (f, g) => { let n = 0; for (const x of [-7.3, -3.1, -1.2, -.4, .3, .8, 1.7, 2.9, 4.6, 8.2]) { const a = f(x), b = g(x); if (Number.isFinite(a) !== Number.isFinite(b)) return false; if (Number.isFinite(a)) { n++; if (Math.abs(a - b) > 1e-7 * (1 + Math.abs(a))) return false; } } return n > 0; };
+export const sameRule = same;
+const walls = q => { const X = []; for (const m of q.matchAll(/(?<![\d^)(+\-*/]\s*)(?<![\w\u0621-\u064A])[xXس]\s*=\s*(-?\s*(?:ln\s*\d+|[\dπ√e][^\s,،؛;.\n]*(?:\.\d+)?))/g)) { const r = rule(m[1].replace(/و$/, '')); if (r && !r.v && Number.isFinite(r.c) && !X.some(v => Math.abs(v - r.c) < 1e-9)) X.push(r.c); } return X; };
+
+/* ---------- numbers ---------- */
+export const integral = (f, a, b) => { const n = 800, h = (b - a) / n; let s = 0; for (let i = 0; i <= n; i++) { let y = f(a + i * h); if (!Number.isFinite(y)) y = f(a + (i || 1e-6) * h + (i === n ? -1e-6 * h : 1e-6 * h)); s += y * (i === 0 || i === n ? 1 : i % 2 ? 4 : 2); } return s * h / 3; };
+const neat = v => { for (let q = 1; q <= 12; q++) { const p = Math.round(v * q); if (Math.abs(v - p / q) < 1e-7) return p / q; } return v; };
+export function crossings(f, g, a = -20, b = 20) {
+  const h = x => f(x) - g(x), Z = [], n = 4000, d = (b - a) / n, put = z => { z = neat(z); if (!Z.some(w => Math.abs(w - z) < 1e-4)) Z.push(z); }; let p = h(a);
+  for (let i = 1; i <= n; i++) { const x0 = a + (i - 1) * d, x1 = a + i * d, y = h(x1); if (Number.isFinite(y) && Math.abs(y) < 1e-10) put(x1); else if (Number.isFinite(p) && Number.isFinite(y) && p * y < 0) { let l = x0, r = x1; for (let k = 0; k < 60; k++) { const m = (l + r) / 2; if (h(l) * h(m) <= 0) r = m; else l = m; } if (Math.abs(h(l)) < 1e-4) put(l); } else if (Number.isFinite(p) !== Number.isFinite(y)) { /* the edge of a root: y = √x meets the axis in 0 */ let l = x0, r = x1; const L = Number.isFinite(p); for (let k = 0; k < 60; k++) { const m = (l + r) / 2; if (Number.isFinite(h(m)) === L) l = m; else r = m; } const z = neat((l + r) / 2), v = h(z); if (Number.isFinite(v) && Math.abs(v) < 1e-6) put(z); } p = y; }
+  return Z.sort((u, v) => u - v);
+}
+/* every number that the solution states: «= 15/2 − 8 ln 2 ≈ 1.955» gives both */
+function stated(text) { const o = []; for (const l of west3(text).split('\n')) for (const p of l.split(/[=≈≃]|→|:/).slice(0, 12)) { const t = p.replace(/[\u0621-\u064A]{2,}.*$|(?:cubic|square|units?|cm|سم)\b.*$/g, '').replace(/[،,؛;.]\s*$/, '').trim(); if (!/[\dπe]/.test(t) || t.length > 60) continue; const r = rule(t); if (r && !r.v && Number.isFinite(r.c)) o.push(Math.abs(r.c)); } return o; }
+const AXIS = '(?:محور (?:ال)?(?:سينات|سيني|س(?![\\u0621-\\u064A])|x)|(?:the )?x[- ]axis|(?:axe des (?:abscisses|x)|eje (?:de las? )?x|eixo (?:dos? )?x|eixo das abcissas))', AXISY = '(?:محور (?:ال)?(?:صادات|صادي|ص(?![\\u0621-\\u064A])|y)|(?:the )?y[- ]axis|(?:axe des (?:ordonnées|y)|eje (?:de las? )?y|eixo (?:dos? )?y))';
+const TURN = /دوران|يدور|دار[تن]?\s|دُوّر|دو?رت|تدور|revol|rotat|turned about|tourn|rotación|rotação|gir[ao]/i;
+const ABOUT = new RegExp(`(?:حول|about|around|autour de|alrededor de|em torno d[eo])\\s*(?:(?:ال)?مستقيم\\s*|the line\\s*|la droite\\s*|la recta\\s*|a reta\\s*|l['’]|el |o )?(${AXIS}|${AXISY}|(?:y|ص|x|س)\\s*=\\s*-?\\s*\\d+(?:\\.\\d+)?)`, 'i');
+const ZONE = /المنطق[ةه]|المساح[ةه] المحصور|المحصور[ةه]?|region|enclosed|bounded|area between|délimitée|région|limitad[ao]|encerrad[ao]|região/i;
+
+/* ---------- the region ---------- */
+export function regionBetween(problem, text) {
+  const q = west3(problem); if (!ZONE.test(q)) return null; const F = graphs(problem); if (!F.length) return null;
+  const bare = q.replace(new RegExp(ABOUT, 'gi'), ' '), S = bare.split(/\n|(?<!\d)\.(?!\d)|[؛;]/).filter(s => ZONE.test(s)).join(' \n '), W = walls(bare), onX = new RegExp(AXIS, 'i').test(S), onY = new RegExp(AXISY, 'i').test(S), zero = { ...rule('0'), t: 'y = 0', n: 'axis', i: -1 };
+  const L = F.slice(0, 5), P = []; L.forEach((f, i) => { L.slice(i + 1).forEach(g => P.push([f, g])); P.push([f, zero]); });
+  const say = stated(text || ''), near = v => say.some(s => Math.abs(s - v) < .0006 * (1 + v) + (v > 50 ? .006 : 0)), T = west3(text || '').replace(/\s/g, ''), turned = TURN.test(q) ? turnAxis(q) : null, out = [];
+  const lim = (a, b) => { const M = [...T.matchAll(/∫_?[({[]?(-?[\dπ√./e]+)[)}\],،]*\^?[({[]?(-?[\dπ√./e]+)/g)]; return M.some(m => { const u = rule(m[1]), v = rule(m[2]); return u && v && Math.abs(u.c - a) < 1e-6 && Math.abs(v.c - b) < 1e-6; }); };
+  for (const [f, g] of P) {
+    const Z = crossings(f.f, g.f).filter(z => Math.abs(z) < 19.9), B = []; if (W.length > 1) W.forEach((u, i) => W.slice(i + 1).forEach(v => B.push([Math.min(u, v), Math.max(u, v), 'w']))); if (Z.length > 1) { B.push([Z[0], Z[Z.length - 1], 'z']); if (Z.length > 2) Z.slice(1).forEach((z, i) => B.push([Z[i], z, 'p'])); } for (const w of onY ? [...W, 0] : W) for (const z of Z) if (Math.abs(w - z) > 1e-6) B.push([Math.min(w, z), Math.max(w, z), 'm']);
+    for (const [a, b, k] of B) {
+      if (b - a < 1e-3 || b - a > 40) continue; const h = x => Math.abs(f.f(x) - g.f(x)); let good = true; for (let i = 1; i < 40; i++) if (!Number.isFinite(h(a + (b - a) * i / 40))) good = false; if (!good) continue;
+      const area = integral(h, a, b), z = { f, g, a, b, k, area }, so = turned && solidOf(z, turned), sure = near(area) || !!so && near(so.vol), score = (near(area) ? 10 : 0) + (so && near(so.vol) ? 10 : 0) + (lim(a, b) ? 4 : 0) + (S.includes(f.t.slice(4, 12)) ? .3 : 0) + (g.n === 'axis' ? onX ? .6 : -1.5 : .5) + ({ w: .4, z: .3, m: .2, p: 0 })[k] + (k === 'm' && onY ? .2 : 0) + (a >= -1e-9 ? .1 : 0); out.push({ z, score, sure });
+    }
+  }
+  out.sort((p, r) => r.score - p.score); const best = out[0]; if (!best || (text && say.length > 2 ? !best.sure && best.score < 4 : best.score < .5) || out[1] && out[1].score > best.score - .05 && Math.abs(out[1].z.area - best.z.area) > 1e-6) return null;
+  const { f, g, a, b, area } = best.z; return { top: f, low: g, a, b, area, cuts: [a, b].filter(x => Math.abs(f.f(x) - g.f(x)) < 1e-6).map(x => [x, neat(f.f(x))]), inner: crossings(f.f, g.f).filter(x => x > a + 1e-6 && x < b - 1e-6).map(x => [x, neat(f.f(x))]) };
+}
+/* the closed border of a region as points: along the one graph and back along the other */
+export function border(z, n = 40) { const X = Array.from({ length: n + 1 }, (_, i) => z.a + (z.b - z.a) * i / n), r6 = v => +v.toFixed(6), y = (f, x, i) => { let v = f(x); if (!Number.isFinite(v)) v = f(x + (i ? -1 : 1) * 1e-6); return v; }; return X.map((x, i) => [x, y(z.top.f, x, i)]).concat(X.slice().reverse().map((x, i) => [x, y(z.low.f, x, i < n)])).flat().map(r6); }
+
+/* ---------- the solid ---------- */
+export function turnAxis(problem) { const m = ABOUT.exec(west3(problem)); if (!m) return null; const e = /([yصxس])\s*=\s*(-?\s*\d+(?:\.\d+)?)/.exec(m[1]); if (e) return { axis: /[yص]/.test(e[1]) ? 'x' : 'y', at: +e[2].replace(/\s/g, '') }; return { axis: new RegExp('^' + AXISY, 'i').test(m[1]) ? 'y' : 'x', at: 0 }; }
+/* the zone { f, g, a, b } turned about a line: the two radii at every place, null when a cross-section is not one ring */
+function solidOf(z, t) {
+  const f = z.f.f, g = z.g.f, k = t.at, fin = v => Number.isFinite(v) ? v : 0;
+  if (t.axis === 'x') { const both = x => [f(x) - k, g(x) - k], R = x => { const [p, q] = both(x); return Math.max(Math.abs(fin(p)), Math.abs(fin(q))); }, r = x => { const [p, q] = both(x); return p * q < 0 ? 0 : Math.min(Math.abs(fin(p)), Math.abs(fin(q))); }; return { axis: 'x', at: k, a: z.a, b: z.b, out: R, in: r, vol: Math.PI * integral(x => R(x) ** 2 - r(x) ** 2, z.a, z.b) }; }
+  if (z.a < k - 1e-9 && z.b > k + 1e-9 && !(same(x => f(x), x => f(2 * k - x)) && same(x => g(x), x => g(2 * k - x)))) return null; // the region lies on both sides of the line
+  const n = 1200, X = Array.from({ length: n + 1 }, (_, i) => z.a + (z.b - z.a) * i / n), lo = X.map(x => Math.min(fin(f(x)), fin(g(x)))), hi = X.map(x => Math.max(fin(f(x)), fin(g(x)))), a = Math.min(...lo), b = Math.max(...hi); let whole = true;
+  // at the height y: the nearest and the farthest place of the region, the edges between two samples by proportion
+  const at = y => { let p = Infinity, r = 0, runs = 0, on = false; for (let i = 0; i <= n; i++) { const is = lo[i] <= y + 1e-9 && hi[i] >= y - 1e-9; if (is) { const u = Math.abs(X[i] - k); p = Math.min(p, u); r = Math.max(r, u); if (!on) runs++; } else if (i && on !== is || i && !is) { /* between the samples */ } on = is; } if (runs > (z.a < k - 1e-9 && z.b > k + 1e-9 ? 2 : 1)) whole = false; return [r, p === Infinity ? 0 : p]; };
+  const m = 240, Y = Array.from({ length: m + 1 }, (_, i) => a + (b - a) * i / m), V = Y.map((y, i) => at(Math.min(b - 1e-7, Math.max(a + 1e-7, y)))); if (!whole) return null; const on = j => y => { const u = Math.min(m, Math.max(0, (y - a) / (b - a) * m)), i = Math.min(m - 1, Math.floor(u)), w = u - i; return V[i][j] * (1 - w) + V[i + 1][j] * w; }, step = (z.b - z.a) / n;
+  const inner = on(1); return { axis: 'y', at: k, a, b, out: on(0), in: y => { const v = inner(y); return v < 1.5 * step ? 0 : v; }, vol: 2 * Math.PI * integral(x => Math.abs(x - k) * Math.abs(fin(f(x)) - fin(g(x))), z.a, z.b) * (z.a < k - 1e-9 && z.b > k + 1e-9 ? .5 : 1) };
+}
+const turnedOver = t => west3(t).replace(/(?<![A-Za-z\u0621-\u064A])[xyXYسص](?![A-Za-z\u0621-\u064A])/g, c => ({ x: 'y', y: 'x', X: 'Y', Y: 'X', 'س': 'ص', 'ص': 'س' })[c]).replace(/محور ال(سينات|صادات)/g, (m, w) => 'محور ال' + (w === 'سينات' ? 'صادات' : 'سينات'));
+export function solid(problem, text) {
+  const S = solidAt(problem, text); if (S || !/(?<![\w\u0621-\u064A])[xس]\s*=\s*[^\n،,.]{0,20}[yص]/.test(west3(problem))) return S;
+  const V = solidAt(turnedOver(problem), turnedOver(text)); return V && { ...V, axis: V.axis === 'x' ? 'y' : 'x', zone: { ...V.zone, over: true } }; // x is given by y: the same solid with the two axes exchanged
+}
+function solidAt(problem, text) {
+  const t = TURN.test(west3(problem)) && turnAxis(problem), z = t && regionBetween(problem, text); if (!z) return null; const s = solidOf({ f: z.top, g: z.low, a: z.a, b: z.b }, t); if (!s) return null;
+  // where it is cut: the place that the solution itself names, else a round place where both radii can be seen
+  const T = west3(text || ''), V = s.axis === 'x' ? '[xXس]' : '[yYص]', named = [...T.matchAll(new RegExp(`${V}\\s*=\\s*(-?\\d+(?:\\.\\d+)?(?:\\s*/\\s*\\d+)?)\\s*[:،,]?\\s*(?:[rRن]|نق)`, 'g'))].map(m => rule(m[1]).c), ring = [.2, .4, .5, .6, .8].some(w => s.in(s.a + w * (s.b - s.a)) > 1e-6), w = s.b - s.a;
+  const good = u => { const R = s.out(u), r = s.in(u), top = Math.max(...[.1, .3, .5, .7, .9].map(q => s.out(s.a + q * w))); return u > s.a + .12 * w && u < s.b - .12 * w && R > .3 * top && (!ring || r > .15 * R && r < .8 * R); }, all = [...named, ...Array.from({ length: 41 }, (_, i) => Math.ceil(s.a + 1e-9) + i).filter(u => u < s.b), ...[.5, .6, .4, .7, .3, .25, .75, .2, .8].map(q => +(s.a + q * w).toFixed(w < 2 ? 2 : 1))], u = all.find(good) ?? s.a + w / 2;
+  return { ...s, zone: z, ring, cut: { u: neat(u), R: neat(s.out(u)), r: ring ? neat(s.in(u)) : 0 } };
+}
+/* a drawing of a solid has the very radii of the problem at every place, and a cross-section between its ends */
+export function solidFault(d, S) { const t = d && d.solid9; if (!t || !Array.isArray(t.out) || t.out.length < 9 || t.out.length !== t.in.length) return 'There is no solid of revolution on the drawing.'; if (!S) return ''; if (t.axis !== S.axis || Math.abs(t.at - S.at) > 1e-6 || Math.abs(t.a - S.a) > 1e-4 || Math.abs(t.b - S.b) > 1e-4) return 'The solid has another axis or other ends.'; const n = t.out.length - 1, tol = 1e-3 * (1 + Math.max(...t.out)); for (let i = 1; i < n; i++) { const u = S.a + (S.b - S.a) * i / n; if (Math.abs(t.out[i] - S.out(u)) > tol || Math.abs(t.in[i] - S.in(u)) > tol) return `The radii at ${+u.toFixed(2)} are not those of the region.`; } return t.cut && t.cut.u > t.a && t.cut.u < t.b && Math.abs(t.cut.R - S.out(t.cut.u)) < 5 * tol ? '' : 'The cross-section is missing.'; }
