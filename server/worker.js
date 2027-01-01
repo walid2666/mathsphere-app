@@ -363,7 +363,7 @@ async function claude(env, ctx, bank, { model, effort, system, content, schema, 
 
 // Haiku first when it is enough; Sonnet once if Haiku gives nothing usable. Opus only where it is named: ordered drawings that the program of the app cannot make itself
 async function ask(env, ctx, bank, spent, job, good) {
-  for (const model of job.model === HAIKU ? [HAIKU, SONNET] : [job.model === OPUS ? OPUS : SONNET]) {
+  for (const model of job.model === HAIKU ? (job.once ? [HAIKU] : [HAIKU, SONNET]) : [job.model === OPUS ? OPUS : SONNET]) {
     if (job.live) job.live({ ids: job.ids }); // starts these problems afresh on the screen
     const r = await claude(env, ctx, bank, { ...job, model });
     spent.usd += r.cost; spent.models.add(model);
@@ -843,10 +843,10 @@ async function run(q, env, ctx, bank, who, spent, live) {
   if (q.task === 'draw') {
     const p = d.item && typeof d.item === 'object' ? d.item : bad(), problem = str(p.problem, MAX_TEXT).trim(), st = steps(p.steps), answer = str(p.answer, MAX_TEXT); if (!problem || !st.length && !answer && !(Array.isArray(p.cases) && p.cases.length)) bad();
     const need = d.need === true, C = cases(p.cases).filter(c => c.steps.length || c.res.length || c.say); // the problem itself orders the drawing (its words, or requiresDiagram of its solution): it belongs to the solution and is not counted, but a phone gets only so many in a day
-    // the strong model (and its look at the finished picture) works only where the owner has switched it on: DRAW_STRONG = "1" for everybody, or the owner's own phone for a trial
-    const strong = need && (env.DRAW_STRONG === '1' || who.trial && d.strong === true);
+    // Walid, 2027-01-01: the cheap model draws first; the strong model, with a look at its finished picture, only after the cheap one failed, here or on the phone ("strong" = the phone could not show what came)
+    const strong = need && d.strong === true;
     if (d.look === true) {
-      if (!strong) bad(); const img = image(q.images, true); await take(0, 0, 0, { must: 1 });
+      if (!need) bad(); const img = image(q.images, true); await take(0, 0, 0, { must: 1 });
       const o = await call({ model: OPUS, effort: 'low', system: P.drawlook, content: [img, text(JSON.stringify({ problem, steps: st, answer, facts: str(d.facts, 1500) }))], schema: SCHEMA.drawlook }, x => typeof x.right === 'boolean'); return { right: o.right, why: str(o.why, 600), ...(who.trial ? { _seen: o.seen } : {}) };
     }
     await (need ? take(0, 0, 0, { must: 1 }) : take(0, .5, 0, { off: Math.min(99, Math.max(0, +q.off || 0)) }));
@@ -859,15 +859,20 @@ async function run(q, env, ctx, bank, who, spent, live) {
     const rest = have.length || want.length ? (have.length ? 'These drawings are finished and stand in the solution already, do not give them again:\n' + JSON.stringify(have).slice(0, 5000) + '\n' : '') + (want.length ? 'Give ONLY what is still missing:\n- ' + want.join('\n- ') : 'Give only what the problem still misses.') : '';
     // a drawing of its own for every case that has a result
     const none = D => C.map((c, i) => c.k === 'none' || D.some(w => w.case === i + 1) ? '' : 'There is no right drawing for case ' + (i + 1) + ': ' + c.title).filter(Boolean);
-    const draw = (model, more) => call({ model, effort: 'medium', system: P.draw(l, age, need), content: [text(JSON.stringify(data)), ...(rest ? [text(rest)] : []), ...(more ? [text(more)] : [])], schema: SCHEMA.draw, fix: o => { const w = [...new Set((Array.isArray(o.draws) ? o.draws : []).map(fault).filter(Boolean))].join('\n'); return w ? 'An earlier drawing was refused by the program. Reason:\n' + w : ''; } }, x => tries.push(x) && sort(x) && Array.isArray(x.draws) && x.draws.some(w => !fault(w))).then(o => o.draws.filter(w => !fault(w)).slice(0, most));
+    const draw = (model, more) => call({ model, once: need, effort: 'medium', system: P.draw(l, age, need), content: [text(JSON.stringify(data)), ...(rest ? [text(rest)] : []), ...(more ? [text(more)] : [])], schema: SCHEMA.draw, fix: o => { const w = [...new Set((Array.isArray(o.draws) ? o.draws : []).map(fault).filter(Boolean))].join('\n'); return w ? 'An earlier drawing was refused by the program. Reason:\n' + w : ''; } }, x => tries.push(x) && sort(x) && Array.isArray(x.draws) && x.draws.some(w => !fault(w))).then(o => o.draws.filter(w => !fault(w)).slice(0, most));
     // then a second pair of eyes for the meaning: does every value stand under its own name, and is there everything that the problem wants to see?
     const look = async D => { const c = await call({ model: HAIKU, effort: 'medium', system: P.drawcheck(need), content: [text(JSON.stringify({ ...data, drawings: D.concat(have).map((w, i) => ({ n: i + 1, ...w })) }))], schema: SCHEMA.drawcheck }, x => Array.isArray(x.checks) && D.every((w, i) => x.checks.some(k => k.n === i + 1 && typeof k.right === 'boolean'))); checks.push(c); const good = D.filter((w, i) => c.checks.filter(k => k.n === i + 1).every(k => k.right === true)); const lack = need ? none(good) : []; const gone = lacks(good).filter(w => c.all !== true || hard(w.why)); return { good, all: !need || good.length > 0 && c.all === true && !lack.length && !gone.length, say: lack.concat(gone.map(w => w.t + ': ' + w.why), c.checks.filter(k => !k.right).map(k => k.why), c.miss || '').filter(Boolean).join('\n') }; };
-    let got = { good: [], all: false, say: '' }; const lost = e => { if (e instanceof Stop && e.code === 'failed') return []; throw e; }, D = await draw(strong ? OPUS : HAIKU).catch(lost); if (strong) { const gone = lacks(D).filter(w => hard(w.why)), no = none(D); got = { good: D, all: D.length > 0 && !gone.length && !no.length, say: no.concat(gone.map(w => w.t + ': ' + w.why)).join('\n') }; } /* its picture is looked at by the phone's next call */ else if (D.length) got = await look(D);
-    // an ordered drawing that is refused or not complete is made once more by the stronger model, with the reason
-    // also when not one of them could be used: the reasons of the refusal go with the order (until web 535 nothing was tried then)
-    if (need && !strong && !got.all) { const E = await draw(SONNET, 'Your first drawings were refused. Reason:\n' + (got.say || Object.values(faults).join('\n') || 'there was no drawing in the answer') + (got.good.length ? '\nThese ones are right and stay, do not give them again:\n' + JSON.stringify(got.good).slice(0, 5000) + '\nGive only the missing or refused ones, corrected.' : (D.length ? '\nThe refused data:\n' + JSON.stringify(D).slice(0, 6000) : '') + '\nGive the complete set again, corrected.')).catch(lost); if (E.length) { const old = got.good, same = JSON.stringify, g = await look(old.concat(E.filter(w => !old.some(o => same(o) === same(w)))).slice(0, most)), keep = old.filter(o => !g.good.includes(o)); if (g.all || g.good.length >= old.length) got = g; else got = { ...got, good: keep.concat(g.good).slice(0, most) }; } }
+    // what the strong model draws is measured here, and its picture is looked at by the phone's next call ("see")
+    const measured = D => { const gone = lacks(D).filter(w => hard(w.why)), no = none(D); return { good: D, all: D.length > 0 && !gone.length && !no.length, say: no.concat(gone.map(w => w.t + ': ' + w.why)).join('\n') }; };
+    let got = { good: [], all: false, say: '' }, see = false; const lost = e => { if (e instanceof Stop && e.code === 'failed') return []; throw e; }, D = await draw(strong ? OPUS : HAIKU).catch(lost);
+    if (D.length) { got = strong ? measured(D) : await look(D); see = strong; }
+    // an ordered drawing that is refused, missing or not complete is made once more by the strong model, with the reason
+    if (need && !strong && !got.all) {
+      const old = got.good, same = JSON.stringify, E = await draw(OPUS, 'The first drawings were refused. Reason:\n' + (got.say || Object.values(faults).join('\n') || 'there was no drawing in the answer') + (old.length ? '\nThese ones are right and stay, do not give them again:\n' + same(old).slice(0, 5000) + '\nGive only the missing or refused ones, corrected.' : (D.length ? '\nThe refused data:\n' + same(D).slice(0, 6000) : '') + '\nGive the complete set again, corrected.')).catch(lost);
+      if (E.length) { got = measured(old.concat(E.filter(w => !old.some(o => same(o) === same(w)))).slice(0, most)); see = true; }
+    }
     if (!got.good.length && !who.trial) throw new Stop(502, 'failed');
-    return { draws: got.good, ...(strong ? { see: 1 } : {}), ...(need ? { all: got.all } : {}), ...(who.trial ? { _tries: tries, _checks: checks, _faults: faults } : {}) };
+    return { draws: got.good, ...(see ? { see: 1 } : {}), ...(need ? { all: got.all } : {}), ...(who.trial ? { _tries: tries, _checks: checks, _faults: faults } : {}) };
   }
   if (!Array.isArray(d.items) || !d.items.length || d.items.length > MAX_ITEMS) bad();
 
