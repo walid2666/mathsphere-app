@@ -40,8 +40,11 @@ export function graphs(problem) { // the functions in their order, each once; «
     if (m[2]) { if (r.v) { put({ ...r, t: `${n}² = ${r.t}`, f: x => Math.sqrt(r.f(x)), e: `sqrt(${r.e})` }, 1); put({ ...r, t: '', f: x => -Math.sqrt(r.f(x)), e: `-sqrt(${r.e})` }, 2); } } else put({ ...r, t: `${n} = ${r.t}` }, 0); }
   // a circle or an ellipse about the origin: its upper and its lower half
   for (const m of q.matchAll(/[xXس]\s*(?:\^2|²)\s*(?:\/\s*(\d+(?:\.\d+)?))?\s*\+\s*[yYص]\s*(?:\^2|²)\s*(?:\/\s*(\d+(?:\.\d+)?))?\s*=\s*(\d+(?:\.\d+)?)/g)) { const A = +(m[1] || 1) * +m[3], B = +(m[2] || 1) * +m[3], e = `sqrt(${B}-${+(B / A).toFixed(8)}*x^2)`, f = x => Math.sqrt(Math.max(-1, B - B / A * x * x) < 0 && B - B / A * x * x > -1e-9 ? 0 : B - B / A * x * x); F.push({ f, e, v: true, c: NaN, n: 'y', t: m[0], half: 1, i: m.index }, { f: x => -f(x), e: '-' + e, v: true, c: NaN, n: 'y', t: '', half: 2, i: m.index }); }
+  // «د(س) = س² + ٣ إذا كان س < −١ ، د(س) = ٢ − س …»: branches, or a rule on a part of the line only; no graph on the whole line
+  const twice = F.some((g, i) => /\(/.test(g.n) && F.some((h, k) => k < i && h.n === g.n)), piece = twice || [...q.matchAll(DEF)].some(m => COND.test(q.slice(m.index + m[0].length, m.index + m[0].length + 90).split(/\n|[.؛;]\s/)[0])); if (piece) F.forEach(g => { g.piece = 1; });
   return F;
 }
+const COND = /(?:إذا كان|إذا كانت|عندما|لكل|حيث|when|\bif\b|\bfor\b|\bsi\b|\bse\b|\bpour\b|\bpara\b|[,،]|\{)\s*(?:-?[\d.]+\s*[<≤]\s*)?[xXس]\s*[<>≤≥∈]/;
 const same = (f, g) => { let n = 0; for (const x of [-7.3, -3.1, -1.2, -.4, .3, .8, 1.7, 2.9, 4.6, 8.2]) { const a = f(x), b = g(x); if (Number.isFinite(a) !== Number.isFinite(b)) return false; if (Number.isFinite(a)) { n++; if (Math.abs(a - b) > 1e-7 * (1 + Math.abs(a))) return false; } } return n > 0; };
 export const sameRule = same;
 const walls = q => { const X = []; for (const m of q.matchAll(/(?<![\d^)(+\-*/]\s*)(?<![\w\u0621-\u064A])[xXس]\s*=\s*(-?\s*(?:ln\s*\d+|[\dπ√e][^\s,،؛;.\n]*(?:\.\d+)?))/g)) { const r = rule(m[1].replace(/و$/, '')); if (r && !r.v && Number.isFinite(r.c) && !X.some(v => Math.abs(v - r.c) < 1e-9)) X.push(r.c); } return X; };
@@ -76,7 +79,7 @@ export function regionBetween(problem, text) {
     }
   }
   out.sort((p, r) => r.score - p.score); const best = out[0]; if (!best || (text && say.length > 2 ? !best.sure && best.score < 4 : best.score < .5) || out[1] && out[1].score > best.score - .05 && Math.abs(out[1].z.area - best.z.area) > 1e-6) return null;
-  const { f, g, a, b, area } = best.z; return { top: f, low: g, a, b, area, cuts: [a, b].filter(x => Math.abs(f.f(x) - g.f(x)) < 1e-6).map(x => [x, neat(f.f(x))]), inner: crossings(f.f, g.f).filter(x => x > a + 1e-6 && x < b - 1e-6).map(x => [x, neat(f.f(x))]) };
+  const { a, b, area } = best.z, u = a + .4837 * (b - a), [f, g] = best.z.f.f(u) >= best.z.g.f(u) ? [best.z.f, best.z.g] : [best.z.g, best.z.f]; /* top is the upper one of the two */ return { top: f, low: g, a, b, area, cuts: [a, b].filter(x => Math.abs(f.f(x) - g.f(x)) < 1e-6).map(x => [x, neat(f.f(x))]), inner: crossings(f.f, g.f).filter(x => x > a + 1e-6 && x < b - 1e-6).map(x => [x, neat(f.f(x))]) };
 }
 /* the closed border of a region as points: along the one graph and back along the other */
 export function border(z, n = 40) { const X = Array.from({ length: n + 1 }, (_, i) => z.a + (z.b - z.a) * i / n), r6 = v => +v.toFixed(6), y = (f, x, i) => { let v = f(x); if (!Number.isFinite(v)) v = f(x + (i ? -1 : 1) * 1e-6); return v; }; return X.map((x, i) => [x, y(z.top.f, x, i)]).concat(X.slice().reverse().map((x, i) => [x, y(z.low.f, x, i < n)])).flat().map(r6); }

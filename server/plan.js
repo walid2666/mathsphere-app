@@ -574,7 +574,7 @@ function curveFault(d, K) {
 }
 /* what one order of a graph has to show: the graphs it names, and the region with its limits. null = one plain curve, or something that is not read for certain */
 export function curveOf(w, problem, text) {
-  const G = graphs(problem); if (!G.length) return null; const t = w.t + ' ' + (w.more || ''), zone = w.shade ? regionBetween(problem, text) : null; if (w.shade && !zone) return null;
+  const G = graphs(problem); if (!G.length || G[0].piece) return null; const t = w.t + ' ' + (w.more || ''), zone = w.shade ? regionBetween(problem, text) : null; if (w.shade && !zone) return null;
   const many = /منحنيين|منحنيي|منحنيات|دالتين|دالتي|الدوال|كل من|curves|functions|graphs|courbes|fonctions|curvas|funciones|funções/.test(t), here = graphs(t).map(g => G.find(x => sameRule(x.f, g.f)) || g), main = /منحني|داله|بياني|curve|graph|function|courbe|fonction|curva|funci|funç|gr[áa]fic/.test(t) ? many ? G : [G[0]] : [], F = []; for (const g of [...main, ...here, ...(zone ? [zone.top, zone.low].filter(g => g.n !== 'axis') : [])]) if (!F.some(x => sameRule(x.f, g.f))) F.push(g);
   if (F.length > 4 || F.length < 2 && !zone || F.some(g => g.e.length > 80)) return null; const line = g => { const a = g.f(1), b = g.f(2), c = g.f(5), m = g.f(-3); return [a, b, c, m].every(Number.isFinite) && Math.abs(c - a - 4 * (b - a)) < 1e-9 * (1 + Math.abs(c)) && Math.abs(a - m - 4 * (b - a)) < 1e-9 * (1 + Math.abs(a)); };
   return { fns: F.map(g => ({ ...g, straight: line(g) })), zone };
