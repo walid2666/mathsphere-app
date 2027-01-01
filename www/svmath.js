@@ -67,7 +67,7 @@
     let i = 0; const D = ind ? ad : x => x;
     const close = (a, o, c) => { let n = 0; for (let j = a; j < s.length; j++) { if (s[j] === o) n++; else if (s[j] === c && !--n) return j; } return -1; };
     const sub = t => { const S = s, I = i; const r = parse(t); s = S; i = I; return r; };
-    const strip = l => l.length === 1 && l[0].k === 'g' ? l[0].x : l;
+    const strip = l => l.length === 1 && l[0].k === 'g' && !l[0].o ? l[0].x : l;
     function arg() { // what stands after ^ _ √
       const c = s[i];
       if (c === '(' || c === '{') { const e = close(i, c, c === '(' ? ')' : '}'); if (e > 0) { const r = sub(s.slice(i + 1, e)); i = e + 1; return r; } }
@@ -92,6 +92,7 @@
         const e = c === '[' ? close(i, '[', ']') : s.indexOf('|', i + 1);
         n = [{ k: 'm', d: c === '|', x: s.slice(i + 1, e).split(/[;؛]/).map(q => { const o = ['']; let z = 0; for (const h of q.trim()) { if (h === '(') z++; if (h === ')') z--; if (!z && /[،,]/.test(h)) o.push(''); else o[o.length - 1] += h; } return (o.length < 2 ? q.trim().split(/\s+/) : o).map(y => sub(y.trim())); }) }]; i = e + 1;
       }
+      else if (c === '|' && (() => { const e = s.indexOf('|', i + 1), q = s.slice(i + 1, e); return e > i + 1 && !/^\s|\s$|[=≤≥<>]/.test(q) && !/[|)\]]/.test(s[i - 1] || ''); })()) { const e = s.indexOf('|', i + 1); n = [{ k: 'g', o: '|', c: '|', x: sub(s.slice(i + 1, e)) }]; i = e + 1; } // |٤ − نق| is one thing, also over a fraction bar
       else if (c === '(') { const e = close(i, '(', ')'); if (e < 0) { i++; n = [{ k: 't', t: c }]; } else { n = [{ k: 'g', x: sub(s.slice(i + 1, e)) }]; i = e + 1; } }
       else if ((m = RN.exec(r))) { n = [{ k: 't', t: m[0], n: 1 }]; i += m[0].length; }
       else if ((m = RL.exec(r) || RT.exec(r))) { n = letters(m[0]); i += m[0].length; }
@@ -110,7 +111,7 @@
       if (up) u = [{ k: 't', t: D(up) }]; if (lo) l = [{ k: 't', t: D(lo) }];
       if (c === '∑' && l) n = [{ k: 'l', t: c, x: l, up: u }];
       else if (u || l) n.push({ k: 'u', u, l });
-      else if (n.length === 1 && n[0].k === 'g' && n[0].x.length === 1 && n[0].x[0].k === 'f') { // (١/٢)س needs no brackets; د(١/٢) and ٣(١/٢) do
+      else if (n.length === 1 && n[0].k === 'g' && !n[0].o && n[0].x.length === 1 && n[0].x[0].k === 'f') { // (١/٢)س needs no brackets; د(١/٢) and ٣(١/٢) do
         const b = s.slice(0, i0).replace(/\s+$/, ''); if (!b || /[=+−×÷∴∵⇒،,:<>≤≥[]$/.test(b)) n = n[0].x;
       }
       return n;
@@ -146,9 +147,10 @@
   const tall = l => l.some(n => n.k === 'i' && (n.u || n.l) || n.k === 'f' || n.k === 'l' || n.k === 'm' || n.k === 'r' && tall(n.x) || n.k === 'g' && tall(n.x) || n.k === 'o' && tall(n.x));
   const len = l => l.reduce((a, n) => a + (n.k === 'm' ? n.x[0].reduce((b, y) => b + len(y) + 1, 0) : n.t ? n.t.length : n.x ? len(n.x) + 2 : n.k === 'f' ? Math.max(len(n.n), len(n.d)) : 1), 0);
   // what stays together: everything between two spaces, and a sign with the number after it
+  const SMALL = /^(?:في|فى|من|عن|على|إلى|الى|أن|إن|ان|أو|او|ثم|مع|هو|هي|ما|لا|لم|لن|قد|كل|أي|اي|بل|كم|إذا|إذن|بعد|قبل|بين|تحت|فوق|عند|حيث|كما|لكن|له|لها|به|بها|نصف|ربع|ثلث|رسم|طول|سم|كم|مم|هذا)$/; // words, not names of points: «و هـ على» is «و هـ» and then a word
   function words(l) { const o = [[]]; l.forEach(n => { if (n.k === 's' && !n.g) { if (o[o.length - 1].length) o.push([]); } else o[o.length - 1].push(n); }); if (!o[o.length - 1].length) o.pop();
     for (let j = o.length - 2; j >= 0; j--) if (o[j].length === 1 && /^[=≈≠<>≤≥+−×÷∴∵]$/.test(o[j][0].t || '')) o.splice(j, 2, o[j].concat({ k: 's' }, o[j + 1]));
-    const lt = q => q.length < 4 && q.every(n => n.k === 't' && !n.p && /^[A-Za-z\u0370-\u03ff\u0621-\u064Aـ]{1,3}$/.test(n.t) || n.k === 'o' || n.k === 'u'), en1 = q => { let i = q.length; while (i && q[i - 1].k !== 's') i--; return q.slice(i); };
+    const lt = q => q.filter(n => n.k !== 's').length < 5 && q.every(n => n.k === 't' && !n.p && /^[A-Za-z\u0370-\u03ff\u0621-\u0652]{1,4}$/.test(n.t) && n.t.replace(/[ـ\u064B-\u0652]/g, '').length < 4 && !SMALL.test(n.t) || n.k === 'o' || n.k === 'u' || n.k === 's'), en1 = q => { let i = q.length; while (i && q[i - 1].k !== 's') i--; return q.slice(i); };
     for (let j = o.length - 2; j >= 0; j--) if (lt(o[j + 1]) && lt(en1(o[j]))) o.splice(j, 2, o[j].concat({ k: 's' }, o[j + 1])); return o; }
 
   // ---------- the parts of one line: prose and maths. In Latin notation the app's own splitter finds the maths inside Arabic prose
@@ -342,11 +344,13 @@
         } };
       }
       if (n.k === 'i') { const g = 1.7, A = T('∫', z * g, r, { flip: r }), U = n.u && seq(n.u, z * .64, r), L = n.l && seq(n.l, z * .64, r), q = Math.max(U ? U.w : 0, L ? L.w : 0), dn = z * .3; return { w: A.w + q + z * .12, a: z * 1.12 + (U ? U.a * .4 : 0), d: z * .62 + (L ? L.d : 0), draw(x, y) { const X = (o, w) => r ? x + z * .12 + q + A.w - o - w : x + o; A.draw(X(0, A.w), y + dn); if (U) U.draw(X(A.w, U.w), y - z * .66); if (L) L.draw(X(A.w, L.w), y + z * .62); } }; }
-      const X = seq(n.x, z, r), big = tall(n.x), sy = big ? (X.a + X.d) / (z * 1.02) : 1, oy = big ? X.d - z * .24 * sy : 0, P = T('(', z, r, big ? { sy, oy } : null), Q = T(')', z, r, big ? { sy, oy } : null);
+      const X = seq(n.x, z, r), big = tall(n.x), sy = big ? (X.a + X.d) / (z * 1.02) : 1, oy = big ? X.d - z * .24 * sy : 0, P = T(n.o || '(', z, r, big ? { sy, oy } : null), Q = T(n.c || ')', z, r, big ? { sy, oy } : null);
       return { w: X.w + P.w + Q.w, a: X.a, d: X.d, draw(x, y) { (r ? Q : P).draw(x, y); X.draw(x + (r ? Q.w : P.w), y); (r ? P : Q).draw(x + X.w + (r ? Q.w : P.w), y); } };
     }
     return { seq, T, fs };
   }
+  // words in brackets wrap like the rest of the sentence (the screen does the same in mathfmt.js): as one piece a long note was pressed into the line in smaller letters
+  const open = l => l.reduce((o, n) => o.concat(n.k === 'g' && !n.pt && !n.o && n.x.filter(q => q.k === 't' && /^[\u0621-\u0652]{3,}$|^[A-Za-zÀ-ÿ]{4,}$/.test(q.t) && !FN.test(q.t)).length > 1 ? [{ k: 't', t: '(' }, ...open(n.x), { k: 't', t: ')' }] : [n]), []);
   // the block b (its text and its notation b.mx) → drawn rows no wider than max; null = the old way of drawing is enough
   function lines(ctx, b, max) {
     if (!b.mx || !b.t) return null;
@@ -354,7 +358,7 @@
     const MX = max; (b.k === 't' ? String(b.mx.eng ? pre(b.t) : b.t).split('\n').filter(x => x.trim()) : b.raw ? String(b.t).split('\n') : b.k === 'ans' ? answers(b.mx.eng ? pre(b.t) : b.t, b.mx.ar).split('\n') : rows(b.mx.eng ? pre(b.t) : b.t)).reduce((l, t, i, A) => { if (b.k !== 'ans') return l.concat(t); const re = /^([^:=≈]{4,}:) +(.*[=≈].*)$/, far = x => re.test(x) && c.measureText(x.replace(/\)\/\(/g, '')).width > max * .92, q = A.some(far) && re.exec(t); return l.concat(q ? [q[1], q[2]] : [t]); }, []) /* one name too long for its value to stand beside it: every value of the box stands under its name */.forEach(t => {
       max = MX; ind = b.mx.ind && !(b.mx.r && latin(t)); const an = b.k === 'ans'; M = an && (RQ.test(t) || b.raw && /^[^=]{2,40}:$/.test(t)) ? small(1.0001) : an && /^\(.*\)$/.test(t) && note(t) ? small(1) : b.k === 'm' && t.length < 32 && ST.test(t) ? small(1.0001) : M0;
       let lb = an && (LB.exec(t) || b.raw && /^[^0-9٠-٩=:()_]{2,24}: (?=\S)/.exec(t)); if (lb) t = t.slice(lb[0].length);
-      const P = parts(t, b.mx.r); P.forEach(p => { if (p.l) p.l = ints(p.l); }); let R = /[\u0621-\u064A]/.test(t) || P.some(q => q.r); const N1 = out.length;
+      const P = parts(t, b.mx.r); P.forEach(p => { if (p.l) p.l = open(ints(p.l)); }); let R = /[\u0621-\u064A]/.test(t) || P.some(q => q.r); const N1 = out.length;
       if (lb && !R && /[\u0621-\u064A]/.test(lb[0])) { // an Arabic name and a value in x, y: the name on the right, the value after it; a value too long for the rest of the line stands below
         const n = small(1).T(lb[0].trim(), M0.fs, true); if (P.length === 1 && P[0].l && M.seq(P[0].l, M.fs, false).w + n.w + gap <= max) { R = true; P[0].in = 1; } else { out.push(Object.assign(line([{ b: n }], n.w, true, gap), { rq: 1 })); lb = null; }
       }
