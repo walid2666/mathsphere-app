@@ -9,10 +9,8 @@
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
   const read = () => { let o; try { o = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} return o && typeof o === 'object' ? o : {}; };
   let st = read(); st.n = st.n || 1; const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-  const M = window.MWMode = { student: () => !!st.s };
+  const M = window.MWMode = { student: () => !!st.s, view: () => 's' + st.n }; // view: the server applies a student's limits, on a count kept apart from the owner's (svlive.js)
 
-  // the server applies a student's limits, on a count kept apart from the owner's
-  if (window.MWLive) { const f = MWLive.fetch; MWLive.fetch = function (url, opt) { if (st.s) { try { const q = JSON.parse(opt.body); q.view = 's' + st.n; opt = Object.assign({}, opt, { body: JSON.stringify(q) }); } catch (e) {} } return f.call(this, url, opt); }; }
   // the games' 20 minutes do not run for the admin
   const get = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return !st.s && /^mwk\.play\./.test(k) ? null : get.call(this, k); };
 

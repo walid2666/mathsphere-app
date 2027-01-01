@@ -51,7 +51,7 @@
       $('farm-replay').onclick = () => this.openFarm(this.lastSim.op, this.lastSim.a, this.lastSim.b);
       $('sim-btn').onclick = () => { if (this.simArgs) this.openFarm(...this.simArgs); else if (this.solveArgs) this.openSolver(this.solveArgs); };
       $('solver-btn').onclick = () => { Sound.unlock(); this.openSolver(this.lastExpr || ''); };
-      if (window.Solver) Solver.mount($('screen-solver'), () => this.lang, () => { const r = this.solverReturn; this.solverReturn = null; if (r === 'adv') Adv.open(); else if (this.showHome && this.profile) this.showHome(); else this.showProfiles(); });
+      if (window.Solver) Solver.mount($('screen-solver'), () => this.lang, () => { if (this.navBack()) return; const r = this.solverReturn; this.solverReturn = null; if (r === 'adv') Adv.open(); else if (r === 'home' || this.profile) this.showHome(); else this.showProfiles(); });
       $('adv-btn').onclick = () => { Sound.unlock(); Adv.open(); };
       if ($('ar-btn')) $('ar-btn').onclick = () => window.MWKAR && MWKAR.open({ kind: 'apples' });
       document.addEventListener('keydown', e => {
@@ -141,7 +141,16 @@
       this.showProfiles();
     },
 
+    // another language: the words of the page, then the page itself is drawn again
     applyLang() {
+      this.putWords();
+      if (this.screen === 'home') this.showHome();
+      if (this.screen === 'settings') this.showSettings();
+      if (this.screen === 'profile') this.showProfile();
+      if (this.screen === 'pform' && this._pd) { this._pd._keep = true; this.openForm(this._pd._for); }
+      this.tell('language');
+    },
+    putWords() {
       const ar = this.lang === 'ar';
       document.documentElement.lang = this.lang; document.documentElement.dir = ar ? 'rtl' : 'ltr';
       $('lang-btn').textContent = { ar: 'EN', en: 'FR', fr: 'ES', es: 'PT', pt: 'عربي' }[this.lang] || 'EN';
@@ -345,5 +354,9 @@
   window.App = App;
   window.appBack = () => App.back(); // the phone's back button, called from MainActivity; true = handled (App.back is in home.js)
   App.lastSim = { op: '+', a: 2, b: 2 };
+  // solving from a photo needs a server: its buttons, tour steps and hints stay away until there is one (window.MWK_API), then return by themselves
+  window.MWPhoto = () => !!(window.MWK_API || window.claude);
+  const markPhoto = () => document.documentElement.classList.toggle('mw-nophoto', !MWPhoto());
+  markPhoto(); App.on('show', markPhoto);
   App.init();
 })();

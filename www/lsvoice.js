@@ -96,17 +96,12 @@
     go(0);
   }
 
-  const old = A.richLesson;
-  A.richLesson = function (L, sys, box) {
-    const r = old.apply(this, arguments);
-    try {
-      if (window.MWK_VOICE && this.lessonText({ ar: '1', en: '2' }, 'ar') === '1') {
-        const ps = [], src = source(L, ps);
-        if (src) { const b = mk('button', 'sbtn lsv-btn', '🔊 ' + T.btn); b.type = 'button'; b.onclick = () => { if (window.MWNew && MWNew.seen) MWNew.seen('lsvoice'); open(L, box, ps, src); }; if (window.MWNew && MWNew.badge) { const g = MWNew.badge('lsvoice'); if (g) b.append(' ', g); } box.prepend(b); }
-      }
-    } catch (e) {}
-    return r;
-  };
+  // the button over the lesson
+  A.on('text', function (L, box) {
+    if (!window.MWK_VOICE || this.lessonText({ ar: '1', en: '2' }, 'ar') !== '1') return;
+    const ps = [], src = source(L, ps);
+    if (src) { const b = mk('button', 'sbtn lsv-btn', '🔊 ' + T.btn); b.type = 'button'; b.onclick = () => { if (window.MWNew && MWNew.seen) MWNew.seen('lsvoice'); open(L, box, ps, src); }; if (window.MWNew && MWNew.badge) { const g = MWNew.badge('lsvoice'); if (g) b.append(' ', g); } box.prepend(b); }
+  });
   window.MWLsVoice = { parts, close, isOpen: () => !!P };
   window.addEventListener('load', () => App.onBack(() => { if (P) { close(); return true; } }));
 })();

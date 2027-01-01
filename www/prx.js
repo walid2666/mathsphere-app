@@ -9,13 +9,6 @@
   };
   function el(t, c, s) { var e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; }
   function txt(t, c, s) { var e = el(t, c, s); e.dir = AR.test(s) ? 'rtl' : 'ltr'; return e; }
-  // same order as the exam screen: isolate the maths first, then draw fractions and roots
-  function maths(adv, box) {
-    try {
-      adv.bidiPass(box, true);
-      box.querySelectorAll('.prx-m').forEach(function (l) { window.MWArn && MWArn(l, 1); window.MWEx && MWEx(l); });
-    } catch (e) {}
-  }
   window.MWPrx = function (adv, h, n, pick) {
     var K = KIND[h.k] || KIND.solve, box = el('div', 'prx prx-' + h.k), top = el('div', 'prx-h'), opened = false;
     top.append(el('b', 'prx-n', n), el('span', 'prx-k', K[0] + ' ' + adv.T.apply(adv, K.slice(1))));
@@ -34,7 +27,7 @@
           var ok = i === h.ok; [].forEach.call(wrap.children, function (x, j) { x.disabled = true; if (j === h.ok) x.classList.add('right'); });
           if (!ok) bt.classList.add('wrong');
           var w = txt('div', 'egx-why prx-m', pick(h.why)), r = el('b', 'prx-r ' + (ok ? 'ok' : 'no'), ok ? '✓ ' + adv.T('إجابة صحيحة', 'Correct', 'Exact', 'Correcto', 'Certo') : '✗ ' + adv.T('إجابة غير صحيحة', 'Not correct', 'Incorrect', 'Incorrecto', 'Errado'));
-          var out = el('div'); out.append(r, w); box.append(out); maths(adv, out);
+          var out = el('div'); out.append(r, w); box.append(out); MWTx.run(out);
         };
         wrap.append(bt);
       });
@@ -46,11 +39,11 @@
         var s = el('div', 'prx-s');
         h.steps.forEach(function (x) { var d = el('div', 'prx-st'); d.append(txt('div', 'prx-m', pick(x.t)), txt('div', 'egx-math prx-m', pick(x.m))); s.append(d); });
         s.append(txt('div', 'prx-a prx-m', '∴ ' + pick(h.a)));
-        box.append(s); maths(adv, s);
+        box.append(s); MWTx.run(s);
       };
       box.append(go);
     }
-    maths(adv, box);
+    MWTx.run(box);
     return box;
   };
 })();

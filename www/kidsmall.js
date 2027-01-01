@@ -2,8 +2,8 @@
    Same rule as kidfind.js: every reader works the result out by itself and draws only when it is the solution's answer. */
 (function () {
   'use strict';
-  const P = window.MWKidPics; if (!P || !P._.yes) return; const { F, V, add, sub, mul, div, same, int, num, ev, gcd, lcm, uni, wordNum, ordOf, thingOf, dayOf, colOf, colE, shapeE, byE, CATS, TH, DAYSHOW, DAYS, SHN, SOL, NUM, C, PAL, K, clean, numbers, story, amounts, unitAt, work, work1, EX, names, it, S, COLORS, cmpPic, ORDER, isP, facs, PROP, SD, yes, pg, near, chop, tail, orL, Balance, two, dot, vs } = P._;
-  const mine = [], rd = (k, f) => { P._.rd(k, f); mine.push(k); };
+  const P = window.MWKidPics; if (!P) return; const { F, V, add, sub, mul, div, same, int, num, ev, gcd, lcm, uni, wordNum, ordOf, thingOf, dayOf, colOf, colE, shapeE, byE, CATS, TH, DAYSHOW, DAYS, SHN, SOL, NUM, C, PAL, K, clean, numbers, story, amounts, unitAt, work, work1, EX, names, it, S, COLORS, cmpPic, isP, facs, PROP, SD, yes, pg, near, chop, tail, orL, Balance, two, dot, vs } = P._;
+  const { rd } = P._;
   const EMG = /\p{Extended_Pictographic}/gu, emo = s => (s.match(EMG) || []).map(x => x.replace(/\ufe0f/g, '')), sum = l => l.reduce((a, b) => a + b, 0), vals = c => c.AN.map(q => V(q.v)), sameSet = (a, b) => a.length === b.length && a.slice().sort((x, y) => x - y).every((v, i) => near(v, b.slice().sort((x, y) => x - y)[i]));
   // a number said as a dual: «قطعتا حلوى», «صفحتان»
   const dual = /^(?:قطعتا|حبتا|كوبا|بطاقتا|زهرتا|كرتا|علبتا|ورقتا|قطعتان|بطاقتان|صفحتان|سمكتان|كرتان|كرتين|مرتان|زاويتان|جزءان|محوران|مربعان|كوبان|بيضتان|صندوقان|متران|ساعتان|تفاحتان|زهرتان|يومان|شيئان|ضلعان|شكلان|قلمان|كتابان)(?![\u0621-\u064A])/;
@@ -124,5 +124,5 @@
     if (/(?:علبه مناديل|علبه احذيه).*(?:صندوق|مكعب)/.test(X) && /صندوق|box|cuboid/.test(c.XA) && !/مكعب/.test(c.XA)) return pg(T('أوجهه مستطيلات، وليست كلها مربعات متساوية.', 'Its faces are rectangles, not all equal squares.'), G.solid('cuboid'));
     if (/المكعب فوق الكره|شييا فوق (?:ال)?(?:مكعب|صندوق)|الاسطوانه تتراص|cube on (?:top of )?(?:the|a) (?:ball|sphere)/.test(X) && c.yn != null) { const base = /فوق الكره|ball|sphere/.test(X) ? 'sphere' : /اسطوان/.test(X) ? 'cylinder' : 'cube'; if (!yes(c, base !== 'sphere')) return null; return pg(base === 'sphere' ? T('سطح الكرة منحنٍ، فلا يثبت فوقها شيء.', 'The top of a ball is curved, so nothing rests on it.') : T('وجهه العلوي مستوٍ، فيثبت فوقه الشيء.', 'Its top is flat, so things rest on it.'), G.solid(base)); }
     if (/وجه مستو(?:ي)? في الشمعه/.test(X) && yes(c, true)) return pg('الشمعة أسطوانة: لها وجه مستوٍ من فوق وآخر من تحت.', G.solid('cylinder')); return null; });
-  ORDER.splice(ORDER.indexOf('steps'), 0, ...mine); Object.assign(P._, { emo, sum, vals, sameSet, valA: val, got, only, opt, col, cell, line1 });
+  Object.assign(P._, { emo, sum, vals, sameSet, valA: val, got, only, opt, col, cell, line1 });
 })();

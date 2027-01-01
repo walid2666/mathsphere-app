@@ -1,8 +1,8 @@
 /* The long tail, second part: Arabic and English. Same rule: worked out again here, drawn only when it is the solution's answer. */
 (function () {
   'use strict';
-  const P = window.MWKidPics; if (!P || !P._.mine4 || !P._.work1) return; const { F, V, sub, mul, same, num, uni, wordNum, C, PAL, ORDER, yes, pg, near, vals, got, work1 } = P._;
-  const mine = [], rd = (k, f) => { P._.rd(k, f); mine.push(k); };
+  const P = window.MWKidPics; if (!P) return; const { F, V, sub, mul, same, num, uni, wordNum, C, PAL, yes, pg, near, vals, got, work1 } = P._;
+  const { rd } = P._;
   const f9 = v => +(+v).toFixed(9), Fr = x => typeof x === 'number' ? num(String(f9(x))) || F(Math.round(x)) : x;
   const run = (c, l) => { const o = l.map(z => work1(c, { op: z[0], a: [{ v: Fr(z[1]) }, { v: Fr(z[2]) }], v: Fr(z[3]) })); return o.every(Boolean) ? o : null; };
   const Qs = c => c.Q.map(q => V(q.v)), two = h => `<div class="kd-two">${h}</div>`, story = c => P._.story(c).map(q => V(q.v));
@@ -91,6 +91,4 @@
   rd('pow2', c => { const m = /(?:value of|قيمه) (\d+)([²³⁴⁵⁶⁷⁸])/.exec(c.X); if (!m || c.Q.length > 2 || /[+×÷(]/.test(c.X.split(/[؟?.]| [aا]\)/)[0].slice(m.index + m[0].length))) return null; const b = +m[1], k = '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(m[2]); if (k < 2 || k > 6 || !got(c, Math.pow(b, k))) return null; const l = []; let v = b; for (let i = 1; i < k; i++) { l.push(['×', v, b, v * b]); v *= b; } return run(c, l); });
   rd('base1', c => { const m = /(\d+)([²³⁴⁵⁶⁷⁸])/.exec(c.X), { T, n } = c; if (!m) return null; const bs = /what is the base|ما الاساس|ما اساس/.test(c.X), ex = /what is the exponent|ما الاس(?!اس)/.test(c.X), k = '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(m[2]); if (bs === ex || !got(c, bs ? +m[1] : k)) return null; return pg(bs ? T('الأساس هو العدد المضروب في نفسه.', 'The base is the number multiplied by itself.') : T('الأس عدد مرات كتابة الأساس.', 'The exponent is how many times the base is written.'), seq(c, Array(k).fill(+m[1]), () => false), n(+m[1]) + m[2] + ' = ' + Array(k).fill(n(+m[1])).join(' × ')); });
   rd('skipland', c => { const { X, T, n } = c, W = { twos: 2, fives: 5, tens: 10 }, m = /land on (\d+) when (?:we )?(?:skip )?count(?:ing)? by (twos|fives|tens|\d+s?) starting at (\d+)/.exec(X); if (!m || c.yn == null) return null; const v = +m[1], d = W[m[2]] || parseInt(m[2], 10), a = +m[3], k = Math.ceil((v - a) / d); if (!yes(c, (v - a) % d === 0) || k < 1 || k > 14) return null; return pg(T('نعدّ بمقدار ' + n(d) + '.', 'Count by ' + n(d) + '.'), seq(c, Array.from({ length: k + 1 }, (_, i) => a + d * i), z => z === v)); });
-
-  ORDER.unshift(...mine);
 })();

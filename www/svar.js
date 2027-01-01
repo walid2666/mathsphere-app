@@ -103,17 +103,8 @@
     if (e.graph && Array.isArray(e.graph.fns)) c.graph = Object.assign({}, e.graph, { fns: e.graph.fns.map(q => Object.assign({}, q, { label: f(q.label) })) });
     memo.set(e, c); return c;
   }
-  const nt = window.MWNt, sol0 = nt.sol, ctx0 = nt.ctx; let dg = false;
-  nt.sol = function (e, lang) {
-    dg = false; if (!e || !e._ar && !e._arx) return sol0(e, lang);
-    sol0(null, lang); if (lang !== 'ar' || e.error || e.kind === 'error') return e;
-    dg = !!(e._ar || { d: e._arx.d }).d; return conv(e);
-  };
-  nt.exp = (f => function (e, lang) { const k = dg, r = e && e._ar ? nt.sol(e, lang) : f(e, lang); dg = k; return r; })(nt.exp);
-  nt.ctx = function (u) {
-    if (!dg || !u || u._nt) return ctx0(u); u._nt = 1; const ft = u.fillText;
-    u.fillText = function (t, x, y, m) { t = String(t); if (/^[-−]?[0-9.]+°?$/.test(t)) t = ad(t.replace(/^[-−]/, '')) + (/^[-−]/.test(t) ? '−' : ''); return m === undefined ? ft.call(u, t, x, y) : ft.call(u, t, x, y, m); };
-  };
+  // the numbers on the axes of a graph
+  const axis = s => /^[-−]?[0-9.]+°?$/.test(s) ? ad(s.replace(/^[-−]/, '')) + (/^[-−]/.test(s) ? '−' : '') : s;
 
   // ---------- what the pupil typed, for the engine: { t: the text in its letters, N: the signs to write the solution back in }, or null when it can be taken as it is
   function typed(q) {
@@ -125,5 +116,5 @@
     if (!r) return null;
     if (cc() === 'sa') r.N.p = 1; return { t: r.t.trim(), N: r.N };
   }
-  window.MWArk = { read, back, typed, cc, book, latin: t => { const r = read(t); return r ? r.t : t; } };
+  window.MWArk = { read, back, show: conv, axis, typed, cc, book, latin: t => { const r = read(t); return r ? r.t : t; } };
 })();

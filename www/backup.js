@@ -1,4 +1,4 @@
-/* Web 438 (2026-12-29): photo buttons only with a server, backup file. Loaded after home.js. Must parse on Chromium 80. */
+/* The backup file for a new phone (parents), in Settings. Loaded after home.js. Must parse on Chromium 80. */
 (function () {
   'use strict';
   const App = window.App, Adv = window.Adv; if (!App || !Adv) return;
@@ -7,20 +7,7 @@
   const LI = () => Math.max(0, ['ar', 'en', 'fr', 'es', 'pt'].indexOf(App.lang));
   const T = (...a) => { const i = LI(), s = a[i] == null ? a[1] : a[i]; return i === 1 && window.EnVar ? EnVar.fix(s) : s; };
 
-  // ---------- 1. photo solving needs a server: its buttons, tour steps and hints stay away until there is one (window.MWK_API), then return by themselves
-  const photo = window.MWPhoto = () => !!(window.MWK_API || window.claude);
-  const mark = () => document.documentElement.classList.toggle('mw-nophoto', !photo()); mark();
-  if (window.MWFix) { // the error text of the solver offered the photo as well
-    const f0 = window.MWFix; const f = window.MWFix = function (...a) {
-      const r = f0.apply(this, a);
-      if (r && r.error && !photo()) r.error = String(r.error).replace('، أو صوّرها', '').replace(/, or take a photo| , ?ou prends une photo|, ou prends une photo| o haz una foto| ou tira uma foto/, '');
-      return r;
-    }; Object.assign(f, f0);
-  }
-
-  App.on('show', mark);
-
-  // ---------- 2. backup file for a new phone (parents): Settings
+  // ---------- the file and its place in Settings
   const SKIP = /^mwk\.(wipe|new|low|spexit|dev|usage$|tl\.pxmm|repsent\.)/;
   const OK_KEY = k => /^mwk\.[\w.:-]{1,80}$/.test(k) && !SKIP.test(k);
   const Backup = window.MWBackup = {

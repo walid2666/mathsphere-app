@@ -588,7 +588,7 @@
   function takePlayer(p) {
     this.profile = p; this.age = p.age; window.Sound && Sound.digit(p.age % 10); this.resetCalc && this.resetCalc();
     const ev = EnVar.of(p), evCh = p.lang === 'en' && ev !== (EnVar.us ? 'us' : 'gb'); if (p.lang === 'en') EnVar.set(ev);
-    if ((p.lang && p.lang !== App.lang) || evCh) { App.lang = p.lang || App.lang; store.set('lang', App.lang); al(); }
+    if ((p.lang && p.lang !== App.lang) || evCh) { App.lang = p.lang || App.lang; store.set('lang', App.lang); App.putWords(); }
     if (!p.placed) return this.showPlace();
     this.showHome();
   }
@@ -915,8 +915,6 @@
   document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA)$/.test(a.tagName)) document.body.classList.remove('mw-typing'); }, 80));
   window.appBack = () => App.back();
   const sb = $('settings-btn'); if (sb) { sb.onclick = () => App.showHome(); sb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'; }
-  // the solver's back arrow
-  if (window.Solver) { const ob = Solver.onBack; Solver.onBack = () => { if (App.navBack()) return; if (App.solverReturn === 'home') { App.solverReturn = null; App.showHome(); } else ob && ob(); }; if (Solver.backBtn) Solver.backBtn.onclick = () => Solver.onBack(); }
 
   // ---------- 4. profile page
   // the page has no save button: every choice says «تم الحفظ» (Walid 2026-12-31; opening a stage is no choice), after reading it back from the phone's storage
@@ -1146,6 +1144,4 @@
   if (App.screen === 'profiles') App.renderProfiles();
   // first run: the same profile form as "add a profile" (not the old age grid)
   if (App.screen === 'age' && !App.profiles.length) App.openForm(null);
-  const al = App.applyLang.bind(App); // the words of the page; then the page itself is drawn again
-  App.applyLang = function () { al(); if (this.screen === 'home') this.showHome(); if (this.screen === 'settings') this.showSettings(); if (this.screen === 'profile') this.showProfile(); if (this.screen === 'pform' && this._pd) { this._pd._keep = true; this.openForm(this._pd._for); } this.tell('language'); };
 })();

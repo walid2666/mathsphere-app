@@ -435,34 +435,20 @@
     }
     if (root.querySelectorAll) { root.querySelectorAll('.ls-why+.ls-m').forEach(m => { if (m.previousSibling.querySelector && m.previousSibling.querySelector('.mx')) m.classList.add('own'); }); root.querySelectorAll('.ls-exq b').forEach(b => { if (/\n/.test(b.textContent)) b.classList.add('own'); }); chain(root); } // two formulas never stand side by side
   }
-  // ---------- one entrance for lessons, examples, exercises, answers and exams: the older drawing calls all lead here
-  const X = window.Adv;
-  if (X && X.richLesson0) {
-    const none = () => {}; window.MWArn = window.MWEx = window.MWPow = none; window.MWMat = root => run(root);
-    X.arSup = none; X.bidiPass = root => run(root); X.arMath = (e, t) => { e.textContent = t == null ? '' : String(t); };
-    const inAr = f => f({ ar: '1', en: '2' }) === '1';
-    const nt = on => { if (window.MWNt) MWNt(on); };
-    const card = (b, arn) => { if (arn) { b.classList.add('ls-arn'); b.querySelectorAll('.ls-kind').forEach(k => k.childNodes.forEach(t => { if (t.nodeType === 3 && /[0-9]/.test(t.data)) t.data = t.data.replace(/[0-9]/g, d => AD[d]); })); b.querySelectorAll('.ls-m,.formula,.ls-exq b,.ls-a,.egx-math,.egx-ot').forEach(c => { c.dir = 'rtl'; }); } };
-    // the interactive activities write their own lines later, while the pupil plays: the same typesetter draws them
-    let ob = null;
-    const live = r => {
-      if (ob) ob.disconnect(); ob = new MutationObserver(ms => { const S = new Set(); ms.forEach(m => m.addedNodes.forEach(n => { const t = n.nodeType === 3 ? n.parentElement : n.nodeType === 1 ? n : null; if (t && t.isConnected && t.closest('.la') && !t.closest(SKIP)) S.add(t); })); S.forEach(t => run(t)); if (S.size) ob.takeRecords(); });
-      ob.observe(r, { childList: true, subtree: true });
-    };
-    X.richLesson = function (e, t, r) {
-      window.MWLsCC = String(e && e.id || '').slice(0, 2);
-      const ar = inAr(o => this.lessonText(o, 'ar')), arn = !!(ar && e && e.arn && e.arn !== 2); ctx = { ar, arn, ind: arn };
-      try { return this.richLesson0(e, t, r); } finally { try { nt(arn); if (arn) r.querySelectorAll('.ls-sec,.ls-goals,.ls-mist,.ls-sum').forEach(b => card(b, 1)); run(r); live(r); } catch (z) { if (MWTx.err) MWTx.err.push(['lesson', z.stack]); } }
-    };
-    X.egxView = function () {
-      try { return this.egxView0(); } finally {
-        try { const ar = this.xl() === 'ar', arn = !!this._xA; ctx = { ar, arn, ind: arn }; if (this.egx) nt(arn); this._arn = arn; this.body.querySelectorAll('.egx-q,.egx-ns').forEach(q => { card(q, arn); run(q); }); } catch (z) { if (MWTx.err) MWTx.err.push(['exam', z.stack]); }
-      }
-    };
-  }
+  // ---------- lessons and exams: src/solver/learn/lesson-text.js and exam-paper.js draw the text, then call lesson() and exam()
+  const card = (b, arn) => { if (arn) { b.classList.add('ls-arn'); b.querySelectorAll('.ls-kind').forEach(k => k.childNodes.forEach(t => { if (t.nodeType === 3 && /[0-9]/.test(t.data)) t.data = t.data.replace(/[0-9]/g, d => AD[d]); })); b.querySelectorAll('.ls-m,.formula,.ls-exq b,.ls-a,.egx-math,.egx-ot').forEach(c => { c.dir = 'rtl'; }); } };
+  // the interactive activities write their own lines later, while the pupil plays: the same typesetter draws them
+  let ob = null;
+  const live = r => {
+    if (ob) ob.disconnect(); ob = new MutationObserver(ms => { const S = new Set(); ms.forEach(m => m.addedNodes.forEach(n => { const t = n.nodeType === 3 ? n.parentElement : n.nodeType === 1 ? n : null; if (t && t.isConnected && t.closest('.la') && !t.closest(SKIP)) S.add(t); })); S.forEach(t => run(t)); if (S.size) ob.takeRecords(); });
+    ob.observe(r, { childList: true, subtree: true });
+  };
+  const safe = (what, f) => { try { f(); } catch (z) { if (MWTx.err) MWTx.err.push([what, z.stack]); } };
+  const lesson = (box, arn) => safe('lesson', () => { MWNt(arn); if (arn) box.querySelectorAll('.ls-sec,.ls-goals,.ls-mist,.ls-sum').forEach(b => card(b, 1)); run(box); live(box); });
+  const exam = (body, arn, open) => safe('exam', () => { if (open) MWNt(arn); body.querySelectorAll('.egx-q,.egx-ns').forEach(q => { card(q, arn); run(q); }); });
   // the other screens (practice, homework, duels, cards, formula lists): their cards are typeset as they appear; only what is added is looked at
-  const CARDS = '.p-q,.p-ask,.f-back,.f-front,.formula', tidy = n => { if (n.closest('.ls,.egx-q,.egx-ns') || n.querySelector('.mx')) return; const ar = !!(X && (X.lang4 ? X.lang4() === 'ar' : X.ar)), arn = hasA.test(n.textContent) && /[٠-٩]/.test(n.textContent) && !/[A-Za-z0-9]/.test(n.textContent); try { run(n, { ar, arn, ind: arn }); } catch (z) { if (MWTx.err) MWTx.err.push(['card', z.stack]); } };
+  const CARDS = '.p-q,.p-ask,.f-back,.f-front,.formula', tidy = n => { if (n.closest('.ls,.egx-q,.egx-ns') || n.querySelector('.mx')) return; const ar = Adv.lang4() === 'ar', arn = hasA.test(n.textContent) && /[٠-٩]/.test(n.textContent) && !/[A-Za-z0-9]/.test(n.textContent); try { run(n, { ar, arn, ind: arn }); } catch (z) { if (MWTx.err) MWTx.err.push(['card', z.stack]); } };
   const app = document.getElementById('app') || document.body;
   if (app) new MutationObserver(L => { for (const m of L) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches(CARDS)) tidy(n); else if (n.firstElementChild) n.querySelectorAll(CARDS).forEach(tidy); } }).observe(app, { childList: true, subtree: true });
-  window.MWTx = { segs, run, lay, glue, chain, flush, read, split, plain, math, num, ad, tokens, set: o => { ctx = Object.assign({}, o); }, get ctx() { return ctx; } };
+  window.MWTx = { lesson, exam, segs, run, lay, glue, chain, flush, read, split, plain, math, num, ad, tokens, set: o => { ctx = Object.assign({}, o); }, get ctx() { return ctx; } };
 })();

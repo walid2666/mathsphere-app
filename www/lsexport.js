@@ -111,7 +111,7 @@ body #screen-adv{position:static!important;display:block!important;height:auto!i
 
   async function pptx(A, m) {
     await A.loadPptx(); const Y = await layout(A, m, true), S = new window.PptxGenJS(); S.layout = 'LAYOUT_WIDE'; S.rtlMode = !!m.rtl;
-    const th = A.pptTheme; let k; A.pptTheme = () => ({ BG: 'FFFFFF', BG2: 'F5F8FC', ACC: 'B8863B', INK: '1B2433', MUT: '566072', ACCI: 'FFFFFF', OK: '1F7A49', CARD: 'FBF3DF', LINE: 'E3CF9F' }); try { k = A.pptKit(S, !!m.rtl); } finally { A.pptTheme = th; }
+    const k = A.pptKit(S, !!m.rtl, { BG: 'FFFFFF', BG2: 'F5F8FC', ACC: 'B8863B', INK: '1B2433', MUT: '566072', ACCI: 'FFFFFF', OK: '1F7A49', CARD: 'FBF3DF', LINE: 'E3CF9F' });
     const out = [], full = 12.1, u = full / CW, tall = 6.1 / u, box = { x: .6, y: 1.75 };
     let head = '', chip = '', G = [];
     // the words already carry their directions: no second pass over them
