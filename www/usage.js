@@ -83,8 +83,8 @@
   let last = '', sol = null;
   wrap(window.Adv, 'richLesson', L => { const t = L && L.title && (typeof L.title === 'string' ? L.title : L.title.ar || L.title.en); if (!t || t === last) return; last = t; add('lesson:' + String(t).replace(/\s+/g, ' ').trim().slice(0, 70)); });
   wrap(window.Adv, 'egxResult', function () { if (this.egx && !this.egx.saved) add('exam'); }); wrap(window.Adv, 'finishExam', function () { if (this.ex && !this.ex.done) add('mock'); });
-  wrap(window.Solver, 'actionBar', function () { if (this.last && this.last !== sol && !this._rateAt) add('solve'); sol = this.last; });
-  wrap(window.Solver, 'pickPhoto', () => add('photo')); wrap(window.Solver, 'openBoard', () => add('part:board'));
+  Solver.on('solved', function () { if (this.last && this.last !== sol && !this.redrawing) add('solve'); sol = this.last; });
+  Solver.on('photo', () => add('photo')); Solver.on('board', () => add('part:board'));
   wrap(window.MWTools, 'open', k => add(k ? 'tool:' + k : 'part:tools')); wrap(window.MWGames, 'open', k => add(k ? 'game:' + k : 'part:games'));
   wrap(window.MWSims, 'open', () => add('part:sim')); wrap(window.MWKAR, 'open', () => add('part:ar'));
 

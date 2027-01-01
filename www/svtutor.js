@@ -172,18 +172,16 @@
     }
     b.append(h, sub, pick, row, body); b._open = open; return b;
   }
-  const bar0 = S.actionBar; S.actionBar = function () { bar0.apply(this, arguments); try { const r = this.last, c = r && learn(r); if (!c) return; const M = this.mainOut; M.insertBefore(c, M.querySelector('.sv-day-l') || M.querySelector('.sv-talk') || M.querySelector('.sv-rate') || M.querySelector('.sv-actions.bottom')); } catch (e) { window.console && console.warn('tutor', e); } };
+  S.on('solved', function () { const r = this.last, c = r && learn(r); if (!c) return; const M = this.mainOut; M.insertBefore(c, M.querySelector('.sv-day-l') || M.querySelector('.sv-talk') || M.querySelector('.sv-rate') || M.querySelector('.sv-actions.bottom')); });
 
   /* ---------- «ساعدني أفهم» ---------- */
-  const hints0 = S.renderHints; S.renderHints = function (e) {
-    const x = hints0.apply(this, arguments); try {
-      const out = this.out, old = out.querySelector('.sv-hint-try'), fb = out.querySelector('.sv-hint-fb'), ctl = out.querySelector('.sv-hint-ctl'), list = out.querySelector('.sv-hints'), intro = out.querySelector('p.sv-hint'); if (!old || !ctl || !list) return x;
+  S.on('hints', function (e) {
+      const out = this.out, old = out.querySelector('.sv-hint-try'), fb = out.querySelector('.sv-hint-fb'), ctl = out.querySelector('.sv-hint-ctl'), list = out.querySelector('.sv-hints'), intro = out.querySelector('p.sv-hint'); if (!old || !ctl || !list) return;
       const c = ctxOf(e, e); c.helped = 0; const w = el('div', 'tt tt-in'); w.dir = isAr() ? 'rtl' : 'ltr'; w.onclick = v => v.stopPropagation(); old.style.setProperty('display', 'none', 'important'); fb.style.display = 'none'; ctl.classList.add('tt-off'); if (intro) intro.textContent = T('جرّب بنفسك أولًا. وإذا توقفت فاطلب تلميحًا: الفكرة، ثم القانون، ثم بداية الحل.', 'Try it yourself first. If you get stuck ask for a hint: the idea, then the rule, then how it starts.', 'Essaie d’abord seul. Si tu bloques, demande un indice : l’idée, la règle, puis le début.', 'Inténtalo primero. Si te atascas, pide una pista: la idea, la regla y luego el comienzo.', 'Tenta primeiro sozinho. Se ficares parado, pede uma pista: a ideia, a regra e depois o começo.');
       const steps = () => { ctl.classList.remove('tt-off'); const f = ctl.querySelector('button'); if (f && !f.disabled) f.click(); }, lad = ladder(c, steps);
       if (!e.proof && !bad(e)) w.append(attempt(c, (R, fails) => { if (R.state === 'right') { lad.remove(); level(w, c.skill); } else if (fails > 1) ctl.classList.remove('tt-off'); })); w.append(lad); list.before(w); ctl.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { c.helped = 1; }));
       if (e.warn || e.ck === 'no') { /* the data are in doubt: no judging of the pupil against them */ }
-    } catch (v) { window.console && console.warn('tutor hints', v); } return x;
-  };
+  });
 
   /* ---------- the pupil's skills and today's review ---------- */
   function sheet(title) { const s = el('div', 'sv-sheet ms-lsheet tt-sheet'), b = el('div', 'sv-sheet-box'), h = el('div', 'sv-sheet-head'); s.dir = isAr() ? 'rtl' : 'ltr'; h.append(el('b', '', title), Object.assign(btn('sv-x', '✕', () => s.remove()), { ariaLabel: T('إغلاق', 'Close', 'Fermer', 'Cerrar', 'Fechar') })); b.append(h); s.append(b); s.onclick = e => { if (e.target === s) s.remove(); }; document.querySelectorAll('.tt-sheet').forEach(x => x.remove()); document.body.append(s); return b; }

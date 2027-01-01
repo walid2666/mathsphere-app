@@ -127,10 +127,9 @@
         : T('لم يصل الرد. اضغط «إرسال» مرة أخرى، ولن يُحتسب سؤالك مرتين.', 'The reply did not arrive. Tap “Send” again; your question is not counted twice.', 'La réponse n’est pas arrivée. Touche « Envoyer » de nouveau ; ta question n’est pas comptée deux fois.', 'La respuesta no llegó. Toca «Enviar» otra vez; tu pregunta no se cuenta dos veces.', 'A resposta não chegou. Toca em «Enviar» outra vez; a tua pergunta não conta duas vezes.');
     } finally { s.busy = ''; again(); const b = S.mainOut.querySelector('.sv-talk'); if (b && b._paint) b._paint(); }
   }
-  const bar0 = S.actionBar;
-  S.actionBar = function () {
-    bar0.apply(this, arguments); const r = this.last; if (!r || !D.on()) return;
+  S.on('solved', function () {
+    const r = this.last; if (!r || !D.on()) return;
     const rate = this.mainOut.querySelector('.sv-rate') || this.mainOut.querySelector('.sv-actions.bottom');
     this.mainOut.insertBefore(D.note(el('p', 'sv-day-l')), rate); this.mainOut.insertBefore(box(r), rate);
-  };
+  });
 })();
