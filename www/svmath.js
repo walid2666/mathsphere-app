@@ -159,8 +159,11 @@
     const Q = MWSeg(wa(t)).map(q => ({ ltr: q.ltr, s: q.s })); Q.forEach((q, i) => { const m = q.ltr && Q[i + 1] && !Q[i + 1].ltr && /^([^]*\S)\s*(⟹|⇒|→)\s*$/.exec(q.s); if (m) { q.s = m[1]; Q[i + 1].s = ' ' + (m[2] === '→' ? '←' : '⟸') + ' ' + Q[i + 1].s.replace(/^\s+/, ''); } }); // the arrow between a formula and Arabic words points the way the line is read
     return Q.map(q => q.ltr ? { r: false, l: parse(q.s), in: 1 } : { raw: q.s });
   }
+  // «أ)» names a choice only outside brackets: in «جتا(∠أ و ب) = (و ب)/(و أ)» the letters are points
+  const within = (z, i) => { let d = 0; for (const c of z.slice(z.lastIndexOf('\n', i - 1) + 1, i)) d = c === '(' ? d + 1 : c === ')' && d ? d - 1 : d; return d > 0; };
+  const choice = (z, l) => [...z.matchAll(new RegExp('(?:^|\\s)\\(?[' + l + ']\\)\\s', 'g'))].some(m => !within(z, m.index + 1));
   // a problem with choices: every choice on its own line
-  const rows = t => String(t == null ? '' : t).replace(/^المطلوب:\s*(?=المعطيات)/, '').replace(/\s*\n\s*/g, '\n').replace(/[ \t]*[،,؛;]?[ \t]+(?=\(?[2-9٢-٩]\)\s)/g, (m, i, z) => /^\s*∴?\s*\(?[1١]\)\s/.test(z) ? '\n' : m).replace(/[ \t]*[.،,؛;]?[ \t]+(?=(?:و)?(?:المطلوب|Part|Partie|Parte)\s?[2-9٢-٩]\s?[:：])/g, (m, i, z) => /(?:المطلوب|Part|Partie|Parte)\s?[1١]\s?[:：]/.test(z.slice(0, i)) ? '\n' : m).replace(/(?<!الاختيار|Choice|Choix|Opción|Alternativa)[ \t؛;]+(?=\(?(?:أ|ا|ب|ج|جـ|د|هـ|[a-eA-E])\)\s)/g, (m, i, z) => /(?:^|\s)\(?(?:أ|ا|a|A)\)\s/.test(z) && /(?:^|\s)\(?(?:ب|b|B)\)\s/.test(z) ? '\n' : m).split('\n').filter(x => x.trim());
+  const rows = t => String(t == null ? '' : t).replace(/^المطلوب:\s*(?=المعطيات)/, '').replace(/\s*\n\s*/g, '\n').replace(/[ \t]*[،,؛;]?[ \t]+(?=\(?[2-9٢-٩]\)\s)/g, (m, i, z) => /^\s*∴?\s*\(?[1١]\)\s/.test(z) ? '\n' : m).replace(/[ \t]*[.،,؛;]?[ \t]+(?=(?:و)?(?:المطلوب|Part|Partie|Parte)\s?[2-9٢-٩]\s?[:：])/g, (m, i, z) => /(?:المطلوب|Part|Partie|Parte)\s?[1١]\s?[:：]/.test(z.slice(0, i)) ? '\n' : m).replace(/(?<!الاختيار|Choice|Choix|Opción|Alternativa)[ \t؛;]+(?=\(?(?:أ|ا|ب|ج|جـ|د|هـ|[a-eA-E])\)\s)/g, (m, i, z) => !within(z, i) && choice(z, 'أاaA') && choice(z, 'بbB') ? '\n' : m).split('\n').filter(x => x.trim());
 
   // what the offline solver writes on one line of a keyboard: (a) ÷ (b) is a fraction, ∫ [0 , 1] has limits, and values far apart are separate results
   const sm = (t, m) => /^[−-]?[0-9]+$/.test(t) ? t.replace(/./g, h => m[/[0-9]/.test(h) ? h : 10]) : null;
