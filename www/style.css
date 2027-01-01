@@ -2278,6 +2278,7 @@ body[data-theme=light] .sv-rate-w textarea,body[data-theme=light] .sv-rate-w .sv
 /* the typed question, typeset after solving (svmath.js); the text box is only hidden */
 .sv-qv{display:block;font-size:20px;font-weight:700;line-height:1.7;padding:8px 4px 4px;max-height:190px;overflow-y:auto;text-align:start;cursor:text}.sv-input.sv-hid{display:none!important}
 .ls-steps li::before{display:inline-flex;align-items:center;justify-content:center;line-height:1}body[data-theme=light] .ls-steps li::before{color:#fff}.ls-kind+.mw-new{margin-inline-start:6px}
+.mx-o.dot::before{left:50%;right:auto;top:0;width:.14em;height:.14em;margin-left:-.07em;border:0;border-radius:50%;background:currentColor}
 .mx-o.hat::before{left:50%;right:auto;top:-.12em;width:.24em;height:.24em;margin-left:-.13em;border-top:1.5px solid currentColor;border-left:1.5px solid currentColor;transform:rotate(45deg) skew(-8deg,-8deg)}
 .ls-fig text.sm{paint-order:stroke;stroke:var(--a-card,#171c24);stroke-width:3.5px;stroke-linejoin:round}
 
