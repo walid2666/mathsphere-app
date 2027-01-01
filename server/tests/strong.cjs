@@ -9,7 +9,7 @@ const cases = [
   ['the phone cannot show the cheap drawing: the strong model, then the look at its picture', [{ draws: [wrong], all: true }, { draws: [right], all: true, see: 1 }], [{ right: true }], ['draw', 'strong', 'look'], true],
   ['the server went to the strong model itself: its picture is looked at', [{ draws: [right], all: true, see: 1 }], [{ right: true }], ['draw', 'look'], true],
   ['the look refuses the first picture: once more, with the reason', [{ draws: [right], all: true, see: 1 }, { draws: [right], all: true, see: 1 }], [{ right: false, why: 'an arrow is missing' }, { right: true }], ['draw', 'look', 'strong', 'look'], true],
-  ['never more than three drawings, and a refused picture is not shown', [{ draws: [right], all: true, see: 1 }], [{ right: false, why: 'wrong' }], ['draw', 'look', 'strong', 'look', 'strong', 'look'], false],
+  ['never more than five drawings, and a refused picture is not shown', [{ draws: [right], all: true, see: 1 }], [{ right: false, why: 'wrong' }], ['draw', 'look', 'strong', 'look', 'strong', 'look', 'strong', 'look', 'strong', 'look'], false],
   ['the look does not answer: the measured drawing stays', [{ draws: [right], all: true, see: 1 }], [null], ['draw', 'look'], true]];
 (async () => {
   await Promise.all(cases.map(async ([name, D, L, want, shown]) => {
