@@ -52,8 +52,7 @@
   });
   wrap('showExamples', function (go) { const x = go(), b = this.out.querySelector('.sv-blank'); if (b && D.on()) b.append(D.note(el('p', 'sv-day-l'))); return x; });
   // the steps of a lesson's own example or exercise are part of the lesson; what is written in the calculator is counted
-  const adv = () => { const A = window.Adv; if (!A || !A.steps || A._day) return; A._day = 1; const s0 = A.steps; A.steps = function (q) { if (q && ![...document.querySelectorAll('#screen-adv input, #screen-adv textarea')].some(i => i.value === q) && !(this.hist || []).some(h => h && h[0] === q)) D.free(q); return s0.apply(this, arguments); }; };
-  adv(); window.addEventListener('load', adv);
+  if (window.Adv) Adv.on('steps', function (q) { if (q && ![...document.querySelectorAll('#screen-adv input, #screen-adv textarea')].some(i => i.value === q) && !(this.hist || []).some(h => h && h[0] === q)) D.free(q); });
 
   // ---------- the discussion
   const mem = new WeakMap(), PADS = {
