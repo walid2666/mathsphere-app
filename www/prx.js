@@ -11,7 +11,7 @@
   function txt(t, c, s) { var e = el(t, c, s); e.dir = AR.test(s) ? 'rtl' : 'ltr'; return e; }
   window.MWPrx = function (adv, h, n, pick) {
     var K = KIND[h.k] || KIND.solve, box = el('div', 'prx prx-' + h.k), top = el('div', 'prx-h'), opened = false;
-    top.append(el('b', 'prx-n', n), el('span', 'prx-k', K[0] + ' ' + adv.T.apply(adv, K.slice(1))));
+    top.append(el('b', 'prx-n', n), el('span', 'prx-k', K[0] + ' ' + adv.T.apply(adv, K.slice(1))), adv.tierTag(h));
     if (window.MWNew) top.append(MWNew.badge('prx'));
     box.append(top, txt('div', 'prx-q prx-m', pick(h.t)));
     if (h.fig && window.MWFig) box.append(MWFig(h.fig, '', pick));
