@@ -1,6 +1,6 @@
 // THE WHOLE PAGE IN THE APP with an imitated server: every request kept, in its order, with its own drawing and its own state; only what is missing is asked for again.
 //   node server/tests/page.cjs [www] [seed] [pictures folder]      free: nothing leaves the computer. About a minute.
-const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), W = path.resolve(process.argv[2] || path.join(__dirname, '../../www')), PIC = process.argv[4];
+const fs = require('fs'), path = require('path'), W = path.resolve(process.argv[2] || path.join(__dirname, '../../www')), PIC = process.argv[4];
 let S = +(process.argv[3] || 7); const R = () => (S = (S * 1103515245 + 12345) % 2147483648) / 2147483648, I = (a, b) => a + Math.floor(R() * (b - a + 1)), mix = l => l.map(x => [R(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 let bad = 0; const ok = (n, c, x) => { console.log((c ? 'ok    ' : 'STOP  ') + n + (c || x === undefined ? '' : ' · ' + JSON.stringify(x).slice(0, 700))); if (!c) bad++; }, wait = ms => new Promise(r => setTimeout(r, ms));
 /* problems made for this run: text, its solution, how many drawings it orders */
@@ -16,12 +16,8 @@ const L2 = () => mix('ABCDEFGHKLMNPQRSTUVW'.split('')), P = {
 };
 const make = k => ({ kind: 'photo', ck: 'ok', ...P[k]() });
 (async () => {
-  const br = await chromium.launch({ args: ['--allow-file-access-from-files'] }), c = await br.newContext({ viewport: { width: 393, height: 851 }, deviceScaleFactor: PIC ? 2 : 1, isMobile: true, hasTouch: true }), er = []; let srv = () => ({ error: 'x', status: 502 }), calls = [];
-  await c.addInitScript(() => { if (localStorage.getItem('mwk.wipe')) return; const s = (k, v) => localStorage.setItem('mwk.' + k, k === 'wipe' ? v : JSON.stringify(v)); s('wipe', '1'); s('terms', { v: 1, t: 1 }); s('lang', 'ar'); s('trial', 'imitated'); s('hand', false); s('profiles', [{ id: 'p1', name: 'سارة', age: 12, gender: 'f', role: 'student', cc: 'ae', country: '', placed: 1, lang: 'ar', city: '' }]); s('adv.p1', { sys: 'ae', grade: 6, school: { year: '2026/2027', type: 'ae', name: '' } }); });
-  await c.route(/^https?:/, async rt => { if (!/workers\.dev/.test(rt.request().url())) return rt.abort('internetdisconnected'); const q = JSON.parse(rt.request().postData() || '{}'); if (q.task) calls.push(q); const a = q.task ? await srv(q) : { none: true, error: 'none', status: 404 }; if (a === 'cut') return rt.abort('connectionreset'); await wait(20); await rt.fulfill({ status: 200, headers: { 'content-type': 'application/x-ndjson', 'access-control-allow-origin': '*' }, body: JSON.stringify(a) + '\n' }).catch(() => { }); });
-  const p = await c.newPage(); p.on('pageerror', e => er.push(String(e.stack || e).slice(0, 300)));
+  const A0 = await require('./app.cjs').open(W, { pictures: PIC }), p = A0.p, er = A0.errors; let srv = A0.srv, calls = []; A0.srv = q => { calls.push(q); return srv(q); };
   try {
-    await p.goto('file://' + W + '/index.html'); await p.waitForFunction(() => window.App && App.profiles && App.profiles.length, { timeout: 20000 }); await p.waitForTimeout(1500); await p.evaluate(() => App.usePlayer(App.profiles[0])); await p.waitForFunction(() => window.MWState && window.MWKidRow, { timeout: 20000 }); await p.evaluate(() => { App.openSolver(); document.querySelectorAll('.tm-ov').forEach(e => e.remove()); Solver.setFace && Solver.setFace('print'); });
     const answer = B => q => q.task === 'solve' ? { end: { problems: q.data.items.map((it, i) => { const { text, n, has, r, ...s } = B.find(b => b.text === it.problem) || {}; return { i, problem: it.problem, ...s }; }).filter(s => s.steps) } } : { error: 'failed', status: 502 };
     const run = async (B, ms) => { calls = []; await p.evaluate(l => { Solver.last = null; Solver.solveItems(l, {}); }, B.map((b, i) => ({ label: String(i + 1), text: b.text }))); await p.waitForFunction(() => Solver.last && Solver.mainOut.querySelector('.sv-actions'), { timeout: 20000 }); await p.waitForTimeout(ms || 900); };
     const see = () => p.evaluate(() => { const o = Solver.mainOut, L = MWState.last || { M: [], V: {} }, B = [...o.querySelectorAll('.sv-sub-body')]; return { q: (Solver.last.multi || [Solver.last]).map(e => [e.problem, e.steps.length, !!e.lost]), v: L.V, asks: L.M.map(m => m.asks.map(a => a.s)), see: L.M.map(m => m.see), svg: (B.length ? B : [o]).map(b => [...b.querySelectorAll('.ks>.ks-p>svg,.ks>svg,.ks svg')].filter(s => !s.parentElement.closest('svg')).map(s => [...s.querySelectorAll('text')].map(t => t.textContent).join(' '))), tick: [...o.querySelectorAll('.sv-check')].map(e => /rq-wait/.test(e.className) ? 'wait' : / ok/.test(e.className) ? 'ok' : 'no'), sum: (o.querySelector('.rq') || {}).innerText || '', chips: [...o.querySelectorAll('.sv-multi-idx .rq-m')].map(e => e.textContent).join('') }; });
@@ -60,6 +56,6 @@ const make = k => ({ kind: 'photo', ck: 'ok', ...P[k]() });
       calls = []; await p.evaluate(l => { Solver.solveItems(l, {}); }, A.map((x, i) => ({ label: String(i + 1), text: x.text }))); await p.waitForTimeout(300); await p.evaluate(l => { Solver.solveItems(l, {}); }, B.map((x, i) => ({ label: String(i + 1), text: x.text }))); await p.waitForTimeout(3600); const s = await see(); ok('a late answer never replaces the newer page', s.q.length === 2 && s.q.every((q, i) => q[0] === B[i].text), s.q); ok('and is kept in the history', await p.evaluate(t => Solver.hist().some(h => JSON.stringify(h.r).includes(JSON.stringify(t).slice(1, 20))), A[0].text), 'history');
     }
     ok('no error in the page', !er.length, er.slice(0, 2));
-  } catch (e) { ok('the run itself', false, String(e.stack || e) + er.join()); } finally { await br.close(); }
+  } catch (e) { ok('the run itself', false, String(e.stack || e) + er.join()); } finally { await A0.close(); }
   console.log(bad ? bad + ' failed' : 'all right'); process.exit(bad ? 1 : 0);
 })();

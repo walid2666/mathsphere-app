@@ -1,4 +1,5 @@
 // Runs the Worker locally against a fake Claude: no account, no key, no cost.  WRANGLER=<path to wrangler's bin> node test.mjs
+import * as PL9 from './plan.js';
 import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
 import { judge, model } from './engine.js';
 const ELL = JSON.parse(readFileSync(join(import.meta.dirname, 'ellipse.json'), 'utf8')), ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', page = null, slow = 1, sheet = null, read = null, repair = () => ({}), fill = () => [], marks = () => [];
@@ -390,7 +391,7 @@ await t('draw: half a problem each, given back when the phone could not show it,
   assert.equal(cut(src), cut(app.replace(/^  /gm, '')), 'the check of a drawing is the same in the app and on the server');
 });
 await t('drawing: the colours, numbers and shares of the problem, no invented lengths (art board, Walid 2026-12-31)', async () => {
-  const src = readFileSync(join(HERE, 'worker.js'), 'utf8'), D = new Function(src.slice(src.indexOf('/* a function of x written'), src.indexOf('/* ---------- the jobs')) + ';return { drawOK, paintFault, lengthsOf, hueOf, paintOrders }')();
+  const src = readFileSync(join(HERE, 'worker.js'), 'utf8'), D = new Function('regionsOf', 'composeFault', src.slice(src.indexOf('/* a function of x written'), src.indexOf('/* ---------- the jobs')) + ';return { drawOK, paintFault, lengthsOf, hueOf, paintOrders, REFUSED }')(PL9.regionsOf, PL9.composeFault);
   const ask = 'صمّم طالب لوحة فنية مربعة الشكل، وقسّمها إلى 4 مربعات صغيرة متطابقة. ثم قسّم أحد هذه المربعات الصغيرة إلى 4 مثلثات متطابقة، ولوّن مثلثين منها باللون الأخضر، ولوّن مربعاً صغيراً كاملاً باللون الأزرق. ما الكسر الذي يمثل الجزء غير الملوّن؟ ارسم اللوحة.', sol = ask + '\nمقسم بقطريه إلى 4 مثلثات\n1/4 × 1/4 = 1/16\n2 × 1/16 = 2/16\n1/4 = 4/16\n2/16 + 4/16 = 6/16\n1 − 6/16 = 10/16\n10/16 = 5/8';
   const c = (p, fill, t = '') => ({ p, t, fill, dash: false, arrow: false, close: true }), sq = (x, y) => [x, y, x + 10, y, x + 10, y + 10, x, y + 10], T = [[0, 10, 0, 20, 5, 15], [0, 20, 10, 20, 5, 15], [10, 20, 10, 10, 5, 15], [10, 10, 0, 10, 5, 15]];
   const board = (f, blue = 'blue', x = {}) => ({ kind: 'figure', say: 'لوحة', values: [], labels: [], rows: [], lines: T.map((p, i) => c(p, f[i])).concat([c(sq(10, 10), blue), c(sq(0, 0), 'white'), c(sq(10, 0), 'white')], x.more || []), circ: [], total: x.total || 0 }), ok = d => D.drawOK(d, sol, ask);
