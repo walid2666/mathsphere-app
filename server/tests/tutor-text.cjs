@@ -1,9 +1,9 @@
 // Every kind of mistake tutor-core.js can name has a text, and every example in the texts is itself checked:
 // the "wrong" one must really be wrong and the "right" one really right.   node server/tests/tutor-text.cjs
-const fs = require('fs'), path = require('path'), W = f => path.join(__dirname, '../../www', f), C = require(W('tutor-core.js')), X = require(W('tutor-text.js')), src = fs.readFileSync(W('tutor-core.js'), 'utf8');
+const fs = require('fs'), path = require('path'), W = f => path.join(__dirname, '../../www', f), C = require(W('tutor-core.js')), X = require(W('tutor-text.js'));
 let bad = 0, n = 0, seen = 0; const say = (...a) => { bad++; console.log('FAIL', ...a); };
-// names that the core itself uses, plus those the fuzz test meets
-const names = new Set(); for (const m of src.matchAll(/kind: '(\w+)'/g)) names.add(m[1]); for (const m of src.matchAll(/\bQ?P?\('([a-z]\w*)',/g)) if (m[1].length > 3) names.add(m[1]); for (const m of src.matchAll(/k = '(\w{4,})'/g)) names.add(m[1]); for (const m of src.matchAll(/o\.push\(\['(\w+)'/g)) names.add(m[1]);
+// names that the core itself uses: build.mjs of mathsphere-source collects them from its source
+const names = new Set(require('./solver-build.json').tutorKinds); if (names.size < 70) say('the list of kinds is too short', names.size);
 for (const k of names) { n++; if (!X.K[k] && !/^op/.test(k) && !/^(sqrt|cbrt|words|expr|func|deriv|defint|open|ineq|many|skip)$/.test(k)) say('no text for', k); }
 for (const [k, a] of Object.entries(X.K)) { n++; if (a.length !== 8 || a.slice(0, 6).some(s => !s)) say('incomplete', k); if (/[A-Za-z]{3,}/.test(a.slice(0, 3).join(' '))) say('Latin words in Arabic', k);
   const [q, w, r] = [a[6], a[6], a[7]]; if (!q) continue; const eq = s => s.split('→').map(x => x.trim().replace(/ or /g, ' OR ')); const [w1, r1] = [eq(w), eq(r)];

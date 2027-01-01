@@ -74,6 +74,15 @@ const pick = l => l[I(0, l.length - 1)], dig = t => String(t).replace(/[٠-٩]/g
       const br = await p.evaluate(() => { const c = document.createElement('canvas').getContext('2d'); c.font = '600 36px sans-serif'; const mx = { ar: true, r: true, ind: true }, out = []; for (const t of ['ليقطع الحرف د دَ في النقطة ك، ويقطع امتداد الحرف أَ بَ في النقطة هـ.', 'رسم المكعب مع المقطع أ م ن ك ، حيث ك أسفل د ، و هـ على امتداد أَ بَ']) for (let w = 300; w < 1100; w += 20) { const say = c.fillText; let L = []; c.fillText = x => { L[L.length - 1].push(x); }; MWMx.lines(c, { k: 'head', mx, t }, w).forEach(q => { L.push([]); MWMx.draw(c, q, 0, 0, true); }); c.fillText = say; const R = L.map(l => l.join('').replace(/ /g, '')); R.forEach((l, i) => { const n = R[i + 1]; if (n && (/(?:^|[^\u0621-\u0652])و$/.test(l) || /أَ$/.test(l) && /^بَ/.test(n))) out.push([w, l, n]); }); } return out; }); ok('«أَ بَ» and «و هـ» are never cut between two lines', !br.length, br.slice(0, 4));
       ok('the page: one size of letters, and |…| whole over the bar', r.k.length > 1 && r.k.every(k => k === 1) && r.a[0] === '|' && r.b[0] === '|' && r.c.join() === '|,|' && r.d.length === 1, r);
     }
+    { // a drawing that was kept comes back with its solution, also when the steps themselves need no picture (until web 552 it was lost)
+      const r = await p.evaluate(() => {
+        const e = { kind: 'photo', problem: 'Solve the logarithmic equation log(x) = 2 in the real numbers.', steps: [{ t: 'Definition', m: 'x = 10^2 = 100' }], answer: 'x = 100' }, kept = MWKidAsk.kept;
+        const box = document.createElement('div'); let asked = 0;
+        MWKidAsk.kept = () => { asked++; return { 0: { k: 'kept', svg: () => '' } }; };
+        try { MWKidStep.onPage(e, box); return { asked, error: '' }; } catch (x) { return { asked, error: String(x) }; } finally { MWKidAsk.kept = kept; }
+      });
+      ok('a kept drawing comes back', r.asked && !/constant/.test(r.error), r);
+    }
     ok('no error in the page', !a.errors.length, a.errors.slice(0, 2));
   } catch (e) { ok('the run itself', false, String(e.stack || e) + a.errors.join()); } finally { await a.close(); }
   console.log(bad ? 'NOT RIGHT: ' + bad : 'all right'); process.exit(bad ? 1 : 0);

@@ -1,4 +1,5 @@
 // Runs the Worker locally against a fake Claude: no account, no key, no cost.  WRANGLER=<path to wrangler's bin> node test.mjs
+import { faults } from './tests/built.mjs';
 import * as PL9 from './plan.js';
 import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
 import { judge, model } from './engine.js';
@@ -387,8 +388,7 @@ await t('draw: half a problem each, given back when the phone could not show it,
   assert.ok((await s(1, 2)).end); assert.ok((await job({ task: 'draw', lang: 'ar', job: id(901), got: all, data: { item: P } }, E, 0, {})).end); assert.equal((await s(2, 1)).err, 'daily_limit'); assert.ok((await job({ task: 'draw', lang: 'ar', job: id(902), got: all, data: { item: P } }, E, 0, {})).end); // 2 + half + half = 3
   const F = 'device-draw3'; assert.ok((await go(1, F, [], { off: 2.5 })).end); assert.ok((await go(2, F, [], { off: 2.5 })).end); assert.equal((await go(3, F, [2], { off: 2.5 })).err, 'daily_limit'); // the first never arrived: given back
   const G = 'device-draw4'; mode = 'baddraw'; assert.equal((await go(1, G, [], { off: 2.5 })).err, 'failed'); mode = 'liar'; assert.equal((await go(3, G, [], { off: 2.5 })).err, 'failed'); mode = 'haikubad'; assert.ok((await go(2, G, [], { off: 2.5 })).end); assert.match(seen.at(-2).model, /sonnet/); mode = 'ok';
-  const src = readFileSync(join(HERE, 'worker.js'), 'utf8'), app = readFileSync(join(HERE, '../www/kidask.js'), 'utf8'), cut = s => { const i = s.indexOf('/* a function of x written'); return s.slice(i, s.indexOf('\n  return false;\n}', s.indexOf("case 'flow'", i))).trim(); };
-  assert.equal(cut(src), cut(app.replace(/^  /gm, '')), 'the check of a drawing is the same in the app and on the server');
+  assert.deepEqual(faults(join(HERE, '..')), [], 'the check of a drawing is the same in the app and on the server');
 });
 await t('drawing: the colours, numbers and shares of the problem, no invented lengths (art board, Walid 2026-12-31)', async () => {
   const src = readFileSync(join(HERE, 'worker.js'), 'utf8'), D = new Function('regionsOf', 'composeFault', src.slice(src.indexOf('/* a function of x written'), src.indexOf('/* ---------- the jobs')) + ';return { drawOK, paintFault, lengthsOf, hueOf, paintOrders, REFUSED }')(PL9.regionsOf, PL9.composeFault);
