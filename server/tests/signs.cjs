@@ -76,6 +76,7 @@ const W = process.argv[2] || require('path').join(__dirname, '../../www');
       const s = await a.p.evaluate(async () => { let file = 0; const dp = MWKidStep.drawPicture; MWKidStep.drawPicture = function () { file++; return dp.apply(this, arguments); }; try { await Solver.openExport(); } catch {} MWKidStep.drawPicture = dp; return { file, page: [...Solver.mainOut.querySelectorAll('.sv-sub-body')].map(b => b.querySelectorAll('svg [data-view]').length), state: MWState.last.M.map(m => m.asks.filter(x => x.k === 'draw').map(x => x.s).join()), text: Solver.mainOut.innerText.replace(/\s+/g, ' ') }; });
       n += 3; if (s.page.join() !== '1,1,1' || s.state.join() !== 'done,done,done') bad.push((data ? 'with' : 'without') + ' data: ' + JSON.stringify([s.page, s.state]));
       n++; if (s.file < 3) bad.push('drawings in the file: ' + s.file);
+      n++; { const c = /منحنى د\(س\) = ٣ − س.{0,200}?التقاطع مع المحورين: ([^.]*)/.exec(s.text); if (c && (c[1].match(/،\s*٠\s*\)/g) || []).length !== 2) bad.push('only a part of the crossings with the axes: ' + c[1]); }
       n += 2; if (!/ليست زوجية ولا فردية/.test(s.text) || !/زوجية/.test(s.text.replace(/ليست زوجية/g, '')) || /نهاية صغرى(?! ?المحلية)/.test(s.text)) bad.push('النوع: ' + s.text.slice(-500));
       if (/∞ ?\)/.test(s.text)) bad.push('intervals of Egypt: ' + (/.{20}∞ ?\)/.exec(s.text) || [''])[0]);
     }
