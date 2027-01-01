@@ -70,7 +70,7 @@ body #screen-adv{position:static!important;display:block!important;height:auto!i
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${CW * SC}" height="${(z - a) * SC}" viewBox="0 0 ${CW} ${z - a}"><foreignObject x="0" y="${-a}" width="${CW}" height="${H + 20}"><body xmlns="http://www.w3.org/1999/xhtml" data-theme="light"><style>${style.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</style><div id="screen-adv">${x}</div></body></foreignObject></svg>`;
         const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await im.decode();
         const cv = document.createElement('canvas'); cv.width = 1240; cv.height = Math.round(PG * SC); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, PAD * SC, TOP * SC, CW * SC, (z - a) * SC);
-        g.fillStyle = '#b8863b'; g.fillRect(0, 0, 1240, 12); g.font = '400 20px system-ui,sans-serif'; g.fillStyle = '#888'; g.textAlign = 'center'; g.direction = 'ltr'; g.fillText('MathSphere · ' + (i + 1), 620, cv.height - 26); return cv;
+        g.fillStyle = '#b8863b'; g.fillRect(0, 0, 1240, 12); g.font = '400 20px system-ui,sans-serif'; g.fillStyle = '#888'; g.textAlign = 'center'; g.direction = 'ltr'; g.fillText(window.MWName + ' · ' + (i + 1), 620, cv.height - 26); return cv;
       };
       const pages = []; for (let i = 0; i < cuts.length - 1; i++) pages.push(await page(i));
       at.forEach(a => { a.p = Math.max(0, cuts.findIndex((c, i) => a.y >= c - 1 && a.y < cuts[i + 1] - 1)); a.r = a.n.getBoundingClientRect(); });
@@ -126,7 +126,7 @@ body #screen-adv{position:static!important;display:block!important;height:auto!i
     Y.at.forEach(a => {
       const n = a.n, is = s => n.matches(s); if (is('.xt,.xs')) return;
       if (is('.ls-h,.adv-h')) { flush(); head = text(n); chip = is('.adv-h') ? m.rtl ? 'تمارين' : 'Exercises' : KIND.p; if (is('.adv-h')) head = head.replace(/^\P{L}+/u, ''); return; }
-      if (is('.ls-goals>b,.ls-mist>b,.ls-sum>b')) { flush(); head = n.textContent; chip = 'MathSphere'; return; }
+      if (is('.ls-goals>b,.ls-mist>b,.ls-sum>b')) { flush(); head = n.textContent; chip = window.MWName; return; }
       if (is('.ls-kind')) { if (is('.f')) { flush(); chip = KIND.f; } return; }
       if (is('.la,.ls-fig')) {
         flush(); const v = n.querySelector('svg'), photo = v && n.matches('.la-photo,.ls-fig'), r = (photo ? v : n).getBoundingClientRect(), cap = photo && n.querySelector('.la-cap,figcaption'), h = head;

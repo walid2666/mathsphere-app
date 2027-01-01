@@ -1,5 +1,5 @@
 // Hand-written cases for the engine: each kind of state, each kind of request, and lines of steps that are right or wrong. `node tests/cases.mjs`
-import { judge, audit, model, unused } from '../engine.js';
+import { judge, audit, model, unused } from '../engine.js'; import { integrals, measured } from '../curve.js';
 const miss = []; let n = 0;
 const J = (name, vs, given, want, exp) => { n++; const r = judge({ vars: Object.entries(vs).map(([v, is]) => ({ v, is })), given, want: want.map((w, i) => ({ ref: String(i + 1), e: w[0], v: w[1] })) }), got = r.state + ':' + r.want.map(w => w.k).join(','); if (got !== exp) miss.push(`${name}: ${got}, expected ${exp}`); };
 // "check" as the real model wrote it on 2026-12-31 (90 problems): joined lines, missing "let", pairs, names of events. Read rightly, and a wrong value in the same words is never called right
@@ -87,5 +87,9 @@ J("constant of integration lack",{C:"real",y:"real"},["y=4+C"],[["y",'lack']],'v
 // lines of steps: right ones are never flagged, wrong ones always
 const right = ['8 m = 800 cm','3t = 12\nt = 4','٣ × ٤ = ١٢ سم²','V = 1/3 × π × 6² × 8 = 96π ≈ 301.59 cm³','2 1/2 = 5/2','sin 30° = 1/2','5! = 120','50% = 0.5','1,250 + 250 = 1500','(2)/(3) + (1)/(6) = (5)/(6)','x = −3 = −3','7/3 = 2.33','√(9 + 16) = 5','2³ = 8','جا ٣٠° = ١/٢'], wrong = ['3 × 4 = 13','٣ × ٤ = ١١ سم²','√(9 + 16) = 7','V = 1/3 × π × 6² × 8 = 90π','sin 30° = √3/2','x = 12 − 5 = 6','(2)/(3) + (1)/(6) = (3)/(9)','2³ = 6','0.5 × 9.8 = 4.8 N','7/3 = 2.34'];
 for (const m of right) { n++; if (audit([{ m }]).bad.length) miss.push('false alarm: ' + m); } for (const m of wrong) { n++; if (!audit([{ m }]).bad.length) miss.push('missed: ' + m); }
+// integrals that are written with their value, and what a region holds, worked out from the problem alone (Walid, 2027-01-01: a second reader of the numbers)
+const good = ['A = ∫_2^5 (1 − (x−3)²/(x−1)) dx = 15/2 − 8 ln 2 ≈ 1.955', 'V = π ∫₀⁴ x dx\n= 8π وحدة مكعبة', 'A = ∫_0^π sin x dx = [−cos x]_0^π = 2', 'A = ∫_{−1}^{3} (2x + 3 − x²) dx = 32/3 ≈ 10.67', '∫_1^e (1/x) dx = 1', '∫_0^(π/2) cos²x dx = π/4', '∫_0^4 √y dy = 16/3', '∫_٠^٢ (س) دس = [س²/٢]_٠^٢ = ٤/٢ = ٢', '∫_0^a x dx = a²/2'], off = ['A = ∫_2^5 (1 − (x−3)²/(x−1)) dx = 15/2 − 4 ln 2', '∫_0^1 x² dx = 1/2', 'V = π ∫_0^4 x dx = 9π', 'V = π ∫_0^4 x dx\n= 8π\n= 24π', '∫_0^4 √y dy ≈ 5.4'];
+for (const m of good) { n++; if (integrals([{ m }]).bad.length) miss.push('integral, false alarm: ' + m); } for (const m of off) { n++; if (!integrals([{ m }]).bad.length) miss.push('integral, missed: ' + m); }
+for (const [q, k, v] of [['أوجد مساحة المنطقة المحصورة بين المنحنيين y = x² و y = 2x + 3', 'area', 32 / 3], ['أوجد حجم الجسم الناشئ من دوران المنطقة المحصورة بين y = x² و y = 2x دورة كاملة حول محور الصادات', 'vol', 8 * Math.PI / 3], ['Find the area of the region bounded by y = √x, the x-axis and x = 4', 'area', 16 / 3], ['أوجد مساحة مثلث قاعدته 6 وارتفاعه 4', '', 0]]) { n++; const r = measured(q); if (v ? !r || Math.abs(r[k] - v) > 1e-3 : r) miss.push('measured: ' + q + ' ' + JSON.stringify(r)); }
 export { n, miss };
 if (process.argv[1] === import.meta.filename) { console.log(`cases ${n}, failed ${miss.length}`); miss.forEach(m => console.log('  ' + m)); process.exit(miss.length ? 1 : 0); }

@@ -3,8 +3,8 @@
    Nothing in this file knows a particular problem: it reads relations, names, counts and data. No AI, no page, no network. */
 
 import { chanceTree, rowsOf, treeOf, treeFault, sameTree, leaves, pathText, share, lawOf, classes, five } from './chance.js';
-import { rule, graphs, sameRule, regionBetween, border, solid, solidFault, turnAxis, crossings, onPart, bornOf } from './curve.js';
-import { figureOf } from './figure.js';
+import { rule, graphs, sameRule, regionBetween, border, solid, solidFault, turnAxis, crossings, onPart, bornOf, west3 } from './curve.js';
+import { figureOf, witness } from './figure.js';
 /* ---------- text ---------- */
 const AR = '\\u0621-\\u064A';
 export const dig = s => String(s == null ? '' : s).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g, '.').replace(/[−–]/g, '-').replace(/[\u200e\u200f\u2066-\u2069\u0640]/g, '');
@@ -15,7 +15,7 @@ export const numbers = s => (dig(s).match(/\d+(?:\.\d+)?/g) || []).map(Number);
 
 /* ---------- the requests that the words themselves show ---------- */
 const VERB = [
-  ['draw', '(?:وضح|بين|اوجد|احسب|حل|عين|حدد)(?=(?:(?!مثل|ارسم|وضح|بين)[^.\\n]){0,60}(?:علي|باستخدام|مستخدما|باستعمال) خط (?:ال)?اعداد)|ارسم(?:ي|وا|ا)?|(?:المطلوب|يطلب|يلزم|اكمل)[\\s:]+رسم|نرسم|خطط|انشي(?:ء)?|انشئ|مثل(?:ي|وا)?|ظلل|لون|كون|صمم', '(?:show|display|present|organi[sz]e)(?=(?:(?!show|represent|draw)[^.\\n]){0,60} (?:in|on|as|using|with) (?:a |an |the )?(?:\\S+ )?(?:(?:dot|line|box|scatter) plot|(?:bar |line |circle |pie )?(?:graph|chart)|histogram|(?:tree|venn) diagram)(?!s? (?:above|below|shows?)))|(?:show|mark|locate|solve|find|work out)(?=(?:(?!show|mark|represent|draw)[^.\\n]){0,60} (?:on|using|with) (?:a |the )?number line)|draw|sketch|(?<!(?:dot|box|line|scatter|stem|leaf|whiskers?)[ -])plot|(?<!(?:bar|line|circle|pie|double|column) )graph|construct|shade|represent|dessine[rz]?|trace[rz]?|représente[rz]?|construis|dibuja|traza|representa|desenh[ae]|esboça'],
+  ['draw', 'حل(?:ي|وا)?(?=\\s[^.\\n]{0,40}بيانيا(?![\u0621-\u064A]))|(?:وضح|بين|اوجد|احسب|حل|عين|حدد)(?=(?:(?!مثل|ارسم|وضح|بين)[^.\\n]){0,60}(?:علي|باستخدام|مستخدما|باستعمال) خط (?:ال)?اعداد)|ارسم(?:ي|وا|ا)?|(?:المطلوب|يطلب|يلزم|اكمل)[\\s:]+رسم|نرسم|خطط|انشي(?:ء)?|انشئ|مثل(?:ي|وا)?|ظلل|لون|كون|صمم', '(?:show|display|present|organi[sz]e)(?=(?:(?!show|represent|draw)[^.\\n]){0,60} (?:in|on|as|using|with) (?:a |an |the )?(?:\\S+ )?(?:(?:dot|line|box|scatter) plot|(?:bar |line |circle |pie )?(?:graph|chart)|histogram|(?:tree|venn) diagram)(?!s? (?:above|below|shows?)))|(?:show|mark|locate|solve|find|work out)(?=(?:(?!show|mark|represent|draw)[^.\\n]){0,60} (?:on|using|with) (?:a |the )?number line)|draw|sketch|(?<!(?:dot|box|line|scatter|stem|leaf|whiskers?)[ -])plot|(?<!(?:bar|line|circle|pie|double|column) )graph|construct|shade|represent|dessine[rz]?|trace[rz]?|représente[rz]?|construis|dibuja|traza|representa|desenh[ae]|esboça'],
   ['proof', 'برهن(?:ي)?|اثبت(?:ي)?', 'prove|show that|démontre[rz]?|prouve[rz]?|demuestra|demonstr[ae]|mostre que'],
   ['explain', 'اشرح|فسر|علل|برر|وضح|لماذا|ناقش', 'explain|justify|why|describe|explique[rz]?|justifie[rz]?|explica|justifica|porquê|por qué'],
   ['compare', 'قارن(?:ي)?|ايهما|رتب(?:ي)?', 'compare|which is (?:greater|less|more|larger|smaller)|order|comparez|compara'],
@@ -51,7 +51,9 @@ export function pairs(problem) {
   // two rows of a table: names, then as many numbers
   if (best.length < 2) { const R = t.split('\n').map(r => r.split(/\s*\|\s*/).map(c => c.trim()).filter(Boolean)); for (let i = 0; i + 1 < R.length; i++) { const a = R[i], b = R[i + 1]; if (a.length >= 3 && a.length === b.length && b.slice(1).every(c => /^\d+(?:\.\d+)?$/.test(c)) && a.slice(1).every(c => !/^\d+(?:\.\d+)?$/.test(c))) best = a.slice(1).map((n, j) => ({ n, v: +b[j + 1], u: '' })); } }
   // a list without any mark between name and number: «يناير 12 ، فبراير 15 ، مارس 21»
-  if (best.length < 2) { let run = []; const end = () => { if (run.length >= 3 && run.length > best.length) best = run; run = []; }; t.split(/[،,؛;\n:]|\.(?!\d)|\s(?:and|et|y|e)\s/).forEach(c => { if (!c.trim()) return; const m = /^\s*(?:و\s?(?=[\u0621-\u064A]{3}))?([A-Za-zÀ-ÿ\u0621-\u064A]{2,16}(?: [A-Za-zÀ-ÿ\u0621-\u064A]{2,16})?) (\d+(?:\.\d+)?)\s*$/.exec(c); if (m) run.push({ n: m[1], v: +m[2], u: '' }); else end(); }); end(); }
+  if (best.length < 2) { let run = []; const end = () => { if (run.length >= 3 && run.length > best.length) best = run; run = []; }; t.split(/[،,؛;\n:]|\.(?!\d)|\s(?:and|et|y|e)\s/).forEach(c => { if (!c.trim()) return; const m = /^\s*(?:و\s?(?=[\u0621-\u064A]{3}))?([A-Za-zÀ-ÿ\u0621-\u064A]{2,16}(?: [A-Za-zÀ-ÿ\u0621-\u064A]{2,16})?) (\d+(?:\.\d+)?)\s*[%٪]?\s*$/.exec(c); if (m) run.push({ n: m[1], v: +m[2], u: '' }); else end(); }); end(); }
+  // «50% للطعام و 30% للسكن»: the shares of one whole
+  if (best.length < 2) { const S = [...t.matchAll(/(\d+(?:\.\d+)?)\s*[%٪]\s*(?:منها\s+|منه\s+|of (?:it|them)\s+)?(لل|ل|علي\s+|على\s+|في\s+|(?:is\s+)?(?:spent\s+)?(?:for|on)\s+|pour\s+|para\s+)([A-Za-zÀ-ÿ\u0621-\u064A]{3,18})/g)].map(m => ({ n: (m[2] === 'لل' ? 'ال' : '') + m[3], v: +m[1], u: '%' })); if (Math.abs(S.reduce((s, p) => s + p.v, 0) - 100) < .6) best = S; }
   const seen = new Set(); return best.length >= 2 && best.every(p => !seen.has(p.n) && seen.add(p.n)) ? best : [];
 }
 /* A(2, 3) · أ(٢ ، ٣) */
@@ -124,7 +126,9 @@ export function demand(t, whole, after) {
   if (fam === 'array') { const q = w.replace(/^\s*\(?\d{1,2}\s?[).\-](?=\s)/gm, ' '), m = /(\d+)\s*(?:صفوف|صف|rows)[^\d.]{0,40}?(?:في كل صف|بكل صف|of|with|each row (?:has|with)|in each row)\D{0,12}(\d+)/.exec(q) || /(\d+) rows[^\d]{0,30}(\d+) \S+ in each/.exec(q); if (m && numbers(q).length === 2) d.a = [+m[1], +m[2]]; }
   if (fam === 'groups') { const g = shares(whole); if (g) d.g = g; }
   if (fam === 'numline' || fam === 'fraction' || fam === 'place') d.vals = numbers(t.replace(/خط (?:ال)?اعداد/g, ''));
-  if (fam === 'transform') { const P = points(whole); if (P.length) d.pts = P; }
+  if (fam === 'polygon' && /(?:^|\s)و?صورت(?:ه|ها)(?![\u0621-\u064A])|\bits image\b/.test(t) && points(whole).length && move(whole)) d.fam = 'transform'; // «ارسم المثلث وصورته»
+  if (d.fam === 'any' && graphs(t).length && !/مساح|حجم|سطح|[عz]\s*=|ثلاثي|3d|space/.test(t)) d.fam = 'graph'; // «Sketch y = |x² − 4|»
+  if (d.fam === 'transform') { const P = points(whole); if (P.length) d.pts = P; }
   return d;
 }
 /* ---------- a plan on squared paper (Walid, 2027-01-01): a rectangle from any data that fix it (sides, area, perimeter, ratio, difference), cut into the parts of the problem. One structured plan, worked out before anything is drawn: { L, W, u, parts: [{ t, f: [p, q], a }] } ---------- */
@@ -577,11 +581,11 @@ function curveFault(d, K) {
   return C.some(l => fits([l])) || fits(C) /* the graphs cross inside: one piece on each side of the crossing */ ? '' : `The shaded region has to lie between the graphs from x = ${+z.a.toFixed(3)} to x = ${+z.b.toFixed(3)}.`;
 }
 /* what one order of a graph has to show: the graphs it names, and the region with its limits. null = one plain curve, or something that is not read for certain */
-export function curveOf(w, problem, text, several) {
-  const G = graphs(problem); if (!G.length || G[0].piece) return null; const t = w.t + ' ' + (w.more || ''), zone = w.shade || /المنطقه|المحصور|\bregion\b|\bbounded\b|\benclosed\b/.test(flat(t)) ? regionBetween(problem, text) : null; if (w.shade && !zone) return null;
+export function curveOf(w, problem, text) {
+  const G = graphs(problem); if (!G.length || G[0].piece && (G.length > 1 || !onPart('', problem) || (west3(problem).match(/عندما|when|\bif\b/g) || []).length > 1 || /غير ذلك|otherwise|\{/.test(problem))) return null; /* «y = sin x for 0 ≤ x ≤ π» is one graph on a part of the line */ const t = w.t + ' ' + (w.more || ''), zone = w.shade || /المنطقه|المحصور|\bregion\b|\bbounded\b|\benclosed\b/.test(flat(t)) ? regionBetween(problem, text) : null; if (w.shade && !zone) return null;
   const many = /منحنيين|منحنيي|منحنيات|دالتين|دالتي|الدوال|كل من|curves|functions|graphs|courbes|fonctions|curvas|funciones|funções/.test(t), here = graphs(t).map(g => G.find(x => sameRule(x.f, g.f)) || g), main = /منحني|داله|بياني|curve|graph|function|courbe|fonction|curva|funci|funç|gr[áa]fic/.test(t) ? many ? G : [G[0]] : [], F = []; for (const g of [...main, ...here, ...(zone ? [zone.top, zone.low].filter(g => g.n !== 'axis') : [])]) if (!F.some(x => sameRule(x.f, g.f))) F.push(g);
   const on = zone ? null : onPart(t, problem), born = zone ? null : bornOf(G[0], t, problem + '\n' + (text || '')); if (born === false) return null; /* it is ordered and the solution does not give it */ if (born) { if (born.alone) F.length = 0; born.fns.forEach(g => { if (!F.some(x => sameRule(x.f, g.f))) F.push(g); }); }
-  if (F.length > 4 || !F.length || F.length < 2 && !zone && !on && !born && !several && !/tan\(/.test(F[0].e) || F.some(g => g.e.length > 80)) return null; const line = g => { const a = g.f(1), b = g.f(2), c = g.f(5), m = g.f(-3); return [a, b, c, m].every(Number.isFinite) && Math.abs(c - a - 4 * (b - a)) < 1e-9 * (1 + Math.abs(c)) && Math.abs(a - m - 4 * (b - a)) < 1e-9 * (1 + Math.abs(a)); };
+  if (F.length > 4 || !F.length || F.some(g => g.e.length > 80)) return null; const line = g => { const a = g.f(1), b = g.f(2), c = g.f(5), m = g.f(-3); return [a, b, c, m].every(Number.isFinite) && Math.abs(c - a - 4 * (b - a)) < 1e-9 * (1 + Math.abs(c)) && Math.abs(a - m - 4 * (b - a)) < 1e-9 * (1 + Math.abs(a)); };
   return { fns: F.map(g => ({ ...g, straight: line(g) })), zone, on };
 }
 /* a drawing of another kind may still be right (the list of kinds is a rule of thumb); one that is measured and does not fit is wrong */
@@ -975,7 +979,7 @@ function addLines(w, d) {
 export function chosen(W0, problem, text) {
   if (W0.some(w => w.fam === 'plan')) W0 = W0.map(w => { if (w.fam !== 'plan') return w; const { plan, ...r } = w, p = planOf(problem, text); return p ? { ...r, plan: p } : text ? r : w; });
   // the graphs and the region, the solid of revolution: worked out from the problem, its limits proved by the area, the volume or the integral of the solution
-  if (W0.some(w => /^(?:graph|revolve)$/.test(w.fam))) { const S = W0.some(w => w.fam === 'revolve') ? solid(problem, text) : null; W0 = W0.map(w => { if (w.fam === 'revolve') return S ? { ...w, solid9: S } : w; const K = w.fam === 'graph' && curveOf(w, problem, text, W0.filter(x => x.fam === 'graph').length > 1); return K ? { ...w, curve: K } : w; }); }
+  if (W0.some(w => /^(?:graph|revolve)$/.test(w.fam))) { const S = W0.some(w => w.fam === 'revolve') ? solid(problem, text) : null; W0 = W0.map(w => { if (w.fam === 'revolve') return S ? { ...w, solid9: S } : w; if (w.fam === 'graph' && !w.shade) { const F = figureOf(w, problem, text); if (F && F.k === 'conic') return { ...w, made: F }; } /* y² = 8x is a conic with its focus and directrix, not two graphs */ const K = w.fam === 'graph' && curveOf(w, problem, text); return K ? { ...w, curve: K } : w; }); }
   // everything else that follows from the equations and the numbers alone (figure.js)
   W0 = W0.map(w => { if (w.curve || w.plan || w.comp || w.cut || w.n > 1 || w.fam === 'solid' && boxScene(problem, text) || /^(?:graph|any|circle|lines)$/.test(w.fam) && scene(problem, text)) return w; const F = figureOf(w, problem, text); return F ? { ...w, made: F } : w; });
   // the tree and the law that the story and the solution give: the drawing is measured against them, whoever made it
@@ -997,7 +1001,7 @@ function stands(d, f) {
    [name, the words, is it there? (D = the drawings, c = what they hold together)] */
 const ONVIEW = [
   ['vector', /متجه|\bvectors?\b/, (D, c) => c.arrows > 0],
-  ['image', /انعكاس|(?:^|\s)و?صورت(?:ه|ها)(?!\S)|صوره (?:ال)?(?:مثلث|شكل|مربع|مضلع|نقطه)|بازاحه|بدوران|بتكبير|بتصغير|\b(?:reflect|rotat|translat|dilat)|\bits image\b/, (D, c) => c.closed > 1 || !c.closed && c.pts > 1],
+  ['image', /انعكاس|(?:^|\s)و?صورت(?:ه|ها)(?![\u0621-\u064A])|صوره (?:ال)?(?:مثلث|شكل|مربع|مضلع|نقطه)|بازاحه|بدوران|بتكبير|بتصغير|\b(?:reflect|rotat|translat|dilat)|\bits image\b/, (D, c) => c.closed > 1 || !c.closed && c.pts > 1],
   ['the circle', /دائر[هة]\s+(?:[\u0621-\u064A]ـ?(?!\S)|تمس|مركزها|التي)|\bcircle\s+(?:[A-Z]\b|with|touch|tangent|cent)/, (D, c) => c.circles > 0 || !D.some(d => d.kind === 'plane') || D.some(d => (d.fns || []).some(f => /sqrt/.test(f.e)))], // a graph without the circle that the problem draws beside it is half a drawing
   ['line in the circle', /(?=.*(?:دائر|circle))(?=.*(?:(?:^|\s)(?:و|ال|وال)?وتر(?:ا)?(?!\S)|مماس|(?<!ت)قاطع|عمود|\bchord|\btangent|\bsecant|\bperpendicular))/s, (D, c, t) => c.open >= [/(?:^|\s)(?:و|ال|وال)?وتر(?:ا)?(?!\S)|\bchord/, /مماس|\btangent/, /(?<!ت)قاطع|\bsecant/, /عمود|\bperpendicular/].filter(r => r.test(t)).length],
   ['exterior angle', /زاوي\S* (?:ال)?خارج|(?:^|\s)(?:و)?(?:مد|امتداد) |exterior|extend(?:ed)? (?:one|the|a) side/, (D, c) => c.open > 0],
