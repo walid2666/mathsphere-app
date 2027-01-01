@@ -4,6 +4,7 @@
 
 import { chanceTree, rowsOf, treeOf, treeFault, sameTree, leaves, pathText, share, lawOf, classes, five } from './chance.js';
 import { rule, graphs, sameRule, regionBetween, border, solid, solidFault, turnAxis, crossings } from './curve.js';
+import { figureOf } from './figure.js';
 /* ---------- text ---------- */
 const AR = '\\u0621-\\u064A';
 export const dig = s => String(s == null ? '' : s).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g, '.').replace(/[−–]/g, '-').replace(/[\u200e\u200f\u2066-\u2069\u0640]/g, '');
@@ -503,7 +504,7 @@ export function shows(svg, fam) {
 }
 
 /* ---------- is this drawing the one that is asked for? Measured on its data, never believed from its words ---------- */
-const KINDS = { table: /^table$/, bars: /^(?:bars|chart)$/, hist: /^hist$/, pie: /^pie$/, box: /^box$/, scatter: /^plane$/, dots: /^dots$/, linegraph: /^(?:plane|bars)$/, venn: /^venn$/, tree: /^tree$/, numline: /^(?:line|interval)$/, solid: /^(?:shape|solid)$/, forces: /^figure$/, vector: /^(?:figure|plane)$/, transform: /^(?:plane|figure)$/, lines: /^(?:figure|plane)$/, polygon: /^(?:figure|shape|plane|compose)$/, angle: /^(?:angle|figure|turn)$/, circle: /^(?:figure|shape|plane|compose)$/, graph: /^(?:plane|grid)$/, clock: /^clock$/, fraction: /^(?:fraction|line|equal|parts|figure)$/, array: /^(?:array|groups|figure)$/, groups: /^(?:groups|figure|count)$/, place: /^place$/, revolve: /^revolve$/, plan: /^(?:plan|figure|plane|compose)$/, compose: /^(?:compose|figure)$/ };
+const KINDS = { table: /^table$/, bars: /^(?:bars|chart)$/, hist: /^hist$/, pie: /^pie$/, box: /^box$/, scatter: /^plane$/, dots: /^dots$/, linegraph: /^(?:plane|bars)$/, venn: /^venn$/, tree: /^tree$/, numline: /^(?:line|interval)$/, solid: /^(?:shape|solid|body)$/, forces: /^figure$/, vector: /^(?:figure|plane|body)$/, transform: /^(?:plane|figure)$/, lines: /^(?:figure|plane)$/, polygon: /^(?:figure|shape|plane|compose)$/, angle: /^(?:angle|figure|turn)$/, circle: /^(?:figure|shape|plane|compose)$/, graph: /^(?:plane|grid|body)$/, clock: /^clock$/, fraction: /^(?:fraction|line|equal|parts|figure)$/, array: /^(?:array|groups|figure)$/, groups: /^(?:groups|figure|count)$/, place: /^place$/, revolve: /^revolve$/, plan: /^(?:plan|figure|plane|compose)$/, compose: /^(?:compose|figure)$/ };
 /* a named chart, tree, Venn diagram or clock is that and nothing else, and none of them stands for a figure of geometry */
 const APART = /^(?:table|bars|chart|hist|pie|box|scatter|dots|linegraph|venn|tree|clock|revolve)$/, GEO = /^(?:lines|compose|polygon|angle|circle|graph|vector|transform|forces|solid|numline)$/;
 const near = (a, b) => Math.abs(a - b) < 1e-6 * (1 + Math.abs(a)), name = s => dig(s).replace(/[\u064B-\u0652\u0305\s⃗ـ]/g, '').toUpperCase(), word = s => flat(s).replace(/[^\u0621-\u064Aa-zà-ÿ0-9]/g, '').replace(/^ال/, '');
@@ -533,6 +534,8 @@ function lawFault(d, L) {
 export function unmet(d, w) {
   if (w.fam === 'revolve') return d.kind !== 'revolve' || d.role !== w.role ? `The drawing has to be the ${w.role === 'solid' ? 'solid of revolution' : 'cross-section of the solid'}.` : solidFault(d, w.solid9);
   if (d.kind === 'revolve') return 'A solid of revolution shows something else.';
+  if (w.made && d.made === w.made.k) return ''; if (w.made && w.fam === 'solid' && /^(?:shape|solid)$/.test(d.kind)) return 'The lengths of the solid are not on the drawing.';
+  if (d.kind === 'body' && !/^(?:solid|vector|any|graph|lines)$/.test(w.fam)) return 'A figure in space shows something else.';
   if (w.curve && d.kind === 'plane') { const u = curveFault(d, w.curve); if (u) return u; }
   if (w.cut) { const u = wears(d, w.cut); if (u) return u; } if (w.need) { const u = lacking(d, w.need); if (u) return u; } if (w.fam === 'any' || w.fam === 'solid' && d.box) return ''; const K = KINDS[w.fam]; if (!K.test(d.kind)) return APART.test(w.fam) || APART.test(d.kind) && GEO.test(w.fam) ? `The drawing has to be: ${w.fam}. A "${d.kind}" shows something else.` : `The problem asks for ${w.fam}, this drawing is a "${d.kind}".`;
   if (w.fam === 'compose') { const S = regionsOf(d), K = w.comp; if (d.kind === 'compose' || S.length > 1) { const f = composeFault({ shapes: S }); if (f && d.kind === 'compose') return 'The figure is wrong: ' + f + '.'; } if (K) { if (S.length < K.shapes.length) return `The figure has ${K.shapes.length} regions, the drawing has ${S.length}.`; const left = S.map(areaIn); for (const [i, v] of K.shapes.map(areaIn).entries()) { const j = left.findIndex(x => Math.abs(x - v) < .01 * v); if (j < 0) return `The region ${K.shapes[i].t || K.shapes[i].k} with the area ${+v.toFixed(2)} is not on the drawing.`; left.splice(j, 1); } } return ''; }
@@ -590,6 +593,7 @@ export function cover(W, D) {
     if (w.n > 1 && /^(?:polygon|angle)$/.test(w.fam)) { // several figures may stand on one drawing or on several
       const F = D.map((d, i) => ({ d, i })).filter(({ d }) => /^(?:figure|angle)$/.test(d.kind) && (w.fam === 'angle' || (d.lines || []).some(l => l.close))), all = { kind: w.fam === 'angle' && F.every(f => f.d.kind === 'angle') ? 'angle' : 'figure', values: F.flatMap(f => f.d.values || []), labels: [], rows: [], lines: F.flatMap((f, k) => (f.d.lines || []).map(l => ({ ...l, p: l.p.map((v, z) => z % 2 ? v : v + 1000 * k) }))), pts: F.flatMap((f, k) => (f.d.pts || []).map(p => ({ ...p, x: p.x + 1000 * k }))), ang: F.flatMap((f, k) => (f.d.ang || []).map(g => ({ ...g, p: g.p.map((v, z) => z % 2 ? v : v + 1000 * k) }))), circ: [] };
       if (F.length && fits(all, w)) on = F.map(f => f.i);
+    } else if (w.made && w.made.draws.length > 1) { const F = D.map((d, i) => i).filter(i => D[i].made === w.made.k && !taken.has(i)); if (F.length >= w.made.draws.length) on = F.slice(0, w.made.draws.length); else why = 'It has not been drawn.'; // a solid and its section are one order
     } else { const mine = free(w), i = D.findIndex((d, k) => !taken.has(k) && fits(d, w)), j = i >= 0 ? i : D.findIndex((d, k) => mine(k) && fits(d, w)); if (j >= 0) on = [j]; else if (!why && D.length) why = 'The drawing that is there belongs to another request.'; }
     if (on.length) { by[w.id || 'd1'] = on; on.forEach(i => taken.set(i, [...(taken.get(i) || []), w])); } else open.push({ ...w, why: why || 'It has not been drawn.' });
   }
@@ -970,6 +974,8 @@ export function chosen(W0, problem, text) {
   if (W0.some(w => w.fam === 'plan')) W0 = W0.map(w => { if (w.fam !== 'plan') return w; const { plan, ...r } = w, p = planOf(problem, text); return p ? { ...r, plan: p } : text ? r : w; });
   // the graphs and the region, the solid of revolution: worked out from the problem, its limits proved by the area, the volume or the integral of the solution
   if (W0.some(w => /^(?:graph|revolve)$/.test(w.fam))) { const S = W0.some(w => w.fam === 'revolve') ? solid(problem, text) : null; W0 = W0.map(w => { if (w.fam === 'revolve') return S ? { ...w, solid9: S } : w; const K = w.fam === 'graph' && curveOf(w, problem, text); return K ? { ...w, curve: K } : w; }); }
+  // everything else that follows from the equations and the numbers alone (figure.js)
+  W0 = W0.map(w => { if (w.curve || w.plan || w.comp || w.cut || w.n > 1 || w.fam === 'solid' && boxScene(problem, text) || /^(?:graph|any|circle|lines)$/.test(w.fam) && scene(problem, text)) return w; const F = figureOf(w, problem, text); return F ? { ...w, made: F } : w; });
   // the tree and the law that the story and the solution give: the drawing is measured against them, whoever made it
   if (W0.some(w => /^(?:tree|table|bars)$/.test(w.fam))) { const T = chanceTree(problem, text), L = LAW.test(flat(problem)) ? lawOf(problem, text) : null; W0 = W0.map(w => w.fam === 'tree' && T ? { ...w, tree: T } : L && w.n < 2 && (w.fam === 'table' || w.fam === 'bars' && !w.data) ? { ...w, law: L } : w); }
   // «ارسم لوح الشوكولاتة المستطيل»: the shape is a quality of the thing that is cut, not a figure of geometry of its own
@@ -1091,12 +1097,13 @@ function boxDraws(S, mk, li) {
   if (S.real) F.say += ' ' + SAY.boxreal[li]; return [F];
 }
 export const special = t => ONVIEW.filter(([n, rx]) => n !== 'angle' && rx.test(flat(t))).map(m => m[0]);
-export function build(w, problem, sol, lang) { const D = built(w, problem, sol, lang); return D && (w.fam === 'revolve' || D[0].exact) ? D : D && !unseen(D, w.part ? w.t + ' ' + (w.more || '') : problem) ? D : null; }
+export function build(w, problem, sol, lang) { const D = built(w, problem, sol, lang); return D && (w.fam === 'revolve' || D[0].exact || D[0].made) ? D : D && !unseen(D, w.part ? w.t + ' ' + (w.more || '') : problem) ? D : null; }
 function built(w0, problem, sol, lang) {
   let w = w0.fig || w0.cut ? w0 : chosen([w0], problem, sol && sol.text)[0];
   const li = Math.max(0, LANGS.indexOf(lang)), mk = (kind, o, k) => ({ ...BASE(), kind, say: SAY[k || w.fam][li], ...o }), t = w.t || '', q = flat(problem), D = [];
   const TITLES = () => { const a = said(sol, /عنوان|title|titre|titulo|título/), x = said(sol, /افقي|horizontal/), y = said(sol, /راسي(?!ه)|vertical/); return a && x && y ? [[a, x, y]] : null; };
   if (w.fam === 'revolve') { const S = w.solid9, n = 96, r6 = v => +v.toFixed(6); if (!S) return null; const U = Array.from({ length: n + 1 }, (_, i) => S.a + (S.b - S.a) * i / n); return [mk('revolve', { role: w.role, solid9: { axis: S.axis, at: S.at, side: S.side, a: S.a, b: S.b, out: U.map(u => r6(S.out(u))), in: U.map(u => r6(S.in(u))), cut: S.cut, ring: S.ring, vol: S.vol }, top: S.zone.top.t, low: S.zone.low.t }, w.role === 'solid' ? 'solid9' : 'section9')]; }
+  if (w.made) return w.made.draws.map(d => mk(d.kind, { ...d, say: d.say[li], made: w.made.k }, w.fam));
   if (w.fam === 'graph' && w.curve) return curveDraws(w.curve, mk, problem);
   if (/^(?:circle|graph|lines|polygon|any)$/.test(w.fam) && w.n < 2) { const S = scene(problem, sol && sol.text); if (S) return sceneDraws(S, mk, li); }
   if (w.fam === 'solid' && w.n < 2) { const S = boxScene(problem, sol && sol.text); if (S) return boxDraws(S, mk, li); }

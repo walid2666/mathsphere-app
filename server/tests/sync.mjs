@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import { join } from 'node:path'; import { faults } from './built.mjs';
 const R = join(import.meta.dirname, '../..'), read = f => fs.readFileSync(join(R, 'server', f), 'utf8'), src = read('plan.js'), out = join(R, 'www/svplan.js'), named = s => [...s.matchAll(/^export (?:const|function) (\w+)/gm)].map(m => m[1]), names = named(src);
 // a module that plan.js takes names from (chance.js) keeps its own names to itself
-const inner = f => { const s = read(f), n = named(s); names.push(...n); return `const { ${n.join(', ')} } = (function () {\n${s.replace(/^export /gm, '')}\nreturn { ${n.join(', ')} };\n})();\n`; };
+const inner = f => { const s = read(f), n = named(s); names.push(...n); return `const { ${n.join(', ')} } = (function () {\n${s.replace(/^import .*\n/gm, '').replace(/^export /gm, '')}\nreturn { ${n.join(', ')} };\n})();\n`; };
 const body = src.replace(/^import \{[^}]*\} from '\.\/([\w.]+)';\n/gm, (m, f) => inner(f)).replace(/^export \{[^}]*\} from .*\n/gm, '');
 export const text = '// Made from server/plan.js by server/tests/sync.mjs: change it there, never here.\n(function () {\n\'use strict\';\n' + body.replace(/^export /gm, '') + '\nwindow.MWPlan = { ' + names.join(', ') + ' };\n})();\n';
 // The check of a drawing is written once too, in server/worker.js; build.mjs of mathsphere-source puts it into www/kidask.js (see built.mjs).

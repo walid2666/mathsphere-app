@@ -4,17 +4,18 @@
    solid  = { zone, axis: 'x' | 'y', at, a, b, out(u), in(u), vol, cut: { u, R, r } }   the zone turned about a line; out and in = the radii of its cross-section
    The boundaries come from the problem, the limits are worked out here, and the area or the volume (or the limits) has to be the one of the solution, or there is no drawing.
    Nothing here knows a particular problem. Used by plan.js and the app (server/tests/sync.mjs). */
-const west3 = s => String(s == null ? '' : s).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g, '.').replace(/[−–]/g, '-').replace(/[\u200e\u200f\u2066-\u2069\u0640\u064B-\u0652]/g, '');
 const UP = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9, '⁻': '-' };
 const CALL = { sin: Math.sin, cos: Math.cos, tan: Math.tan, ln: Math.log, log: Math.log10, exp: Math.exp, sqrt: Math.sqrt, abs: Math.abs }, ARAB = { 'جتا': 'cos', 'جا': 'sin', 'ظا': 'tan', 'لو': 'log' };
 
 /* ---------- an expression ---------- */
-export function rule(text) {
-  const s = west3(text).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, m => '^(' + [...m].map(c => UP[c]).join('') + ')').replace(/لو(?:_?\(?ه\)?)(?=\s*[(|س])/g, 'ln').replace(/جتا|جا|ظا|لو/g, m => ' ' + ARAB[m]).replace(/[×·⋅]/g, '*').replace(/÷/g, '/').replace(/π|\bpi\b/gi, 'π').replace(/س/g, 'x').replace(/\[/g, '(').replace(/\]/g, ')').trim();
+export const west3 = s => String(s == null ? '' : s).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g, '.').replace(/[−–]/g, '-').replace(/[\u200e\u200f\u2066-\u2069\u0640\u064B-\u0652]/g, '');
+/* more = 1: the letters y and z (ص, ع) are variables too; then f takes (x, y, z) and vars names the letters that stand in the text */
+export function rule(text, more) {
+  let yv = 0, zv = 0; const vars = new Set(), s = west3(text).replace(/log[_ ]?\(?([₂₃₅]|(?<=_\(?)\d+)\)?/g, (m, b) => 'log#' + ('₂₃₅'.includes(b) ? { '₂': 2, '₃': 3, '₅': 5 }[b] : b) + '#').replace(/[صع]/g, c => more ? (c === 'ص' ? 'y' : 'z') : c).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, m => '^(' + [...m].map(c => UP[c]).join('') + ')').replace(/لو(?:_?\(?ه\)?)(?=\s*[(|س])/g, 'ln').replace(/جتا|جا|ظا|لو/g, m => ' ' + ARAB[m]).replace(/[×·⋅]/g, '*').replace(/÷/g, '/').replace(/π|\bpi\b/gi, 'π').replace(/س/g, 'x').replace(/\[/g, '(').replace(/\]/g, ')').trim();
   if (!s || s.length > 120) return null; let i = 0, vary = false; const skip = () => { while (s[i] === ' ') i++; }, peek = () => { skip(); return s[i] || ''; };
   const node = (f, e, k) => ({ f, e, k }), wrap = (n, k) => n.k < k ? `(${n.e})` : n.e; // k: 1 a sum, 2 a product, 3 a power, 4 an atom
   const sum = () => { let a = product(); for (;;) { const c = peek(); if (c !== '+' && c !== '-') return a; i++; const l = a, r = product(); a = node(c === '+' ? x => l.f(x) + r.f(x) : x => l.f(x) - r.f(x), `${l.e}${c}${wrap(r, 2)}`, 1); } };
-  const product = () => { let a = sign(); for (;;) { const c = peek(), l = a; if (c === '*' || c === '/') { i++; const r = sign(); a = node(c === '*' ? x => l.f(x) * r.f(x) : x => l.f(x) / r.f(x), `${wrap(l, 2)}${c}${wrap(r, 3)}`, 2); } else if (/[\dxeπ√(a-z]/i.test(c)) { const r = power(); a = node(x => l.f(x) * r.f(x), `${wrap(l, 2)}*${wrap(r, 3)}`, 2); } else return a; } };
+  const product = () => { let a = sign(); for (;;) { const c = peek(), l = a; if (c === '*' || c === '/') { i++; const r = sign(); a = node(c === '*' ? x => l.f(x) * r.f(x) : x => l.f(x) / r.f(x), `${wrap(l, 2)}${c}${wrap(r, 3)}`, 2); } else if (/[\dxeπ√(a-z]/i.test(c) && c !== '#') { const r = power(); a = node(x => l.f(x) * r.f(x), `${wrap(l, 2)}*${wrap(r, 3)}`, 2); } else return a; } };
   const sign = () => { const c = peek(); if (c === '-') { i++; const r = sign(); return node(x => -r.f(x), `-${wrap(r, 2)}`, 1); } if (c === '+') { i++; return sign(); } return power(); };
   const power = () => { const a = atom(); if (peek() !== '^') return a; i++; const r = sign(); return node(x => Math.pow(a.f(x), r.f(x)), `${wrap(a, 4)}^${/^\d+$/.test(r.e) ? r.e : `(${r.e})`}`, 3); };
   const inside = close => { const a = sum(); if (peek() !== close) throw 0; i++; return a; };
@@ -25,10 +26,11 @@ export function rule(text) {
   const atom = () => {
     const c = peek(), m = /^\d+(?:\.\d+)?/.exec(s.slice(i)); if (m) { i += m[0].length; const v = +m[0]; return node(() => v, m[0], 4); }
     if (c === '(') { i++; const a = inside(')'); return node(a.f, `(${a.e})`, 4); } if (c === '|') { i++; const a = inside('|'); return node(x => Math.abs(a.f(x)), `abs(${a.e})`, 4); } if (c === '√') { i++; const a = argument(); return node(x => Math.sqrt(a.f(x)), `sqrt(${a.e})`, 4); } if (c === 'π') { i++; return node(() => Math.PI, 'pi', 4); }
+    const lg = /^log#(\d+)#/.exec(s.slice(i)); if (lg) { i += lg[0].length; const a = argument(), b = +lg[1]; return node(x => Math.log(a.f(x)) / Math.log(b), `(ln(${a.e})/ln(${b}))`, 4); } if (more && /[yzYZ]/.test(c) && !/[a-wyz]/i.test(s[i + 1] || '')) { i++; const k = c.toLowerCase(); vars.add(k); return node(() => k === 'y' ? yv : zv, k, 4); }
     const w = /^(?:sin|cos|tan|ln|log|exp|sqrt|abs)(?![a-z]{2})/i.exec(s.slice(i)); if (w) { i += w[0].length; return call(w[0].toLowerCase()); }
-    if (/[xX]/.test(c) && !/[a-wyz]/i.test(s[i + 1] || '')) { i++; vary = true; return node(x => x, 'x', 4); } if (c === 'e' && !/[a-wyz]/i.test(s[i + 1] || '')) { i++; return node(() => Math.E, 'e', 4); } throw 0;
+    if (/[xX]/.test(c) && !/[a-wyz]/i.test(s[i + 1] || '')) { i++; vary = true; vars.add('x'); return node(x => x, 'x', 4); } if (c === 'e' && !/[a-wyz]/i.test(s[i + 1] || '')) { i++; return node(() => Math.E, 'e', 4); } throw 0;
   };
-  try { const a = sum(); if (peek()) return null; const e = a.e.replace(/\(\(([^()]*)\)\)/g, '($1)'); return { f: a.f, e, v: vary, c: vary ? NaN : a.f(0) }; } catch { return null; }
+  try { const a = sum(); if (peek()) return null; const e = a.e.replace(/\(\(([^()]*)\)\)/g, '($1)'); return { f: more ? (x, y = 0, z = 0) => { yv = y; zv = z; return a.f(x); } : a.f, e, v: vary, vars, c: vary || vars.size ? NaN : a.f(0) }; } catch { return null; }
 }
 /* the longest beginning of a text that is an expression: «x² − 4 and the line …» gives x² − 4 */
 function reads(t) { t = t.split(/\n|[،؛;:؟?]|,(?!\d)|\.(?!\d)|=|≤|≥|<|>/)[0].slice(0, 90); const ends = [...t.matchAll(/(?=\s)|$/g)].map(m => m.index).filter(Boolean).reverse(); for (const n of ends) { const s = t.slice(0, n).trim().replace(/[+\-*/^(]+$/, '').replace(/\s+(?:و|a|y|e|et)$/, ''), r = s && rule(s); if (r) return { ...r, t: s }; } return null; }
