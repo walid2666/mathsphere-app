@@ -283,12 +283,13 @@ function testPaper({ test }, id) {
     ].filter(Boolean),
   };
 }
-const testItem = ({ q, t, ch, ok, a, why, marks, steps, fig, level }, n) => ({
+const testItem = ({ q, t, ch, ok, a, why, marks, steps, fig, level, tier }, n) => ({
   n,
   marks: marks || 1,
   q: t || q,
   ...(fig ? { fig } : {}),
   ...(level ? { level } : {}),
+  ...(tier ? { tier } : {}),
   ...(ch
     ? { type: "mcq", choices: ch, answer: ok, why }
     : { type: "essay", steps: stepMarks(steps || [], marks || 1), answer: a }),
@@ -300,11 +301,12 @@ export const quizItems = (quiz) =>
     ? quiz
     : quiz.parts.flatMap((part) =>
         part.items.map(
-          ({ type, q, choices, answer, why, steps, fig, level }) => ({
+          ({ type, q, choices, answer, why, steps, fig, level, tier }) => ({
             k: type === "mcq" ? "mcq" : "solve",
             t: q,
             ...(fig ? { fig } : {}),
             ...(level ? { level } : {}),
+            ...(tier ? { tier } : {}),
             ...(type === "mcq"
               ? { ch: choices, ok: answer, a: choices[answer], why }
               : { steps: steps || [], a: answer }),
