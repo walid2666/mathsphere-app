@@ -2347,6 +2347,10 @@ body[data-theme=light] .sv-c9h{background:#fff6cf}body[data-theme=light] .sv-c9h
 .sv-talk-end{margin-top:12px;padding:12px;border-radius:14px;border:1.5px solid var(--mw-acc,#d9b46a);text-align:center;line-height:1.7}.sv-talk-end p{margin:4px 0 0}
 body[data-theme=light] .sv-talk{background:#fff;border-color:#dfe5ee;color:#1b2433}body[data-theme=light] .sv-talk textarea{background:#f6f8fb}body[data-theme=light] .sv-talk-a{border-color:#dfe5ee}body[data-theme=light] .sv-talk-k.fixed{color:#a85300}body[data-theme=light] .sv-talk-k.right{color:#17703c}
 .sv-day{border:1.5px solid var(--mw-acc,#d9b46a)}
+.sv-day-pick{display:grid;gap:4px;margin:10px 0 4px;text-align:center;font-size:14.5px;line-height:1.7}.sv-day-pick.more{padding:10px 12px;border-radius:12px;border:1.5px solid var(--mw-acc,#d9b46a);text-align:start}.sv-cf-tag.say{font-weight:700;color:var(--mw-acc,#d9b46a)}body[data-theme=light] .sv-cf-tag.say{color:#8a5a00}
+.sv-cf-row.shut .sv-cf-cb{appearance:none;-webkit-appearance:none;display:grid;place-items:center;font-size:18px;background:none;border:0}.sv-cf-row.shut .sv-cf-cb::before{content:"🔒"}.sv-cf-row.shut .sv-cf-t,.sv-cf-row.shut .sv-cf-lb{opacity:.6}
+.sv-cf-row:has(.sv-cf-tag){flex-wrap:wrap}.sv-cf-tag{flex:1 0 100%;padding:0 6px 4px;font-size:13.5px;line-height:1.6}
+.sv-rest{display:grid;gap:10px;border:1.5px solid var(--mw-acc,#d9b46a)}.sv-rest p{margin:0;line-height:1.7}.sv-rest ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}.sv-rest li{display:flex;gap:8px;min-width:0;opacity:.85}.sv-rest li i{flex:none;min-width:1.6em;font-style:normal;font-weight:700}.sv-rest li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mx-in.sol .mx-w.tm{margin-block:.12em}
 
 /* the owner's list of ratings (svrates.js) */
