@@ -28,7 +28,7 @@
     if (!t) { const o = window.MWTools && MWTools.T[id.slice(3)]; if (!o) return null; ic = o.ic; t = o.name(); }
     return { id, ic, t, d: X(r[2]), who: r[3] };
   };
-  const forMe = id => { if ((id === 'photo' || id === 'homework' || id === 'widget' || id === 'talk') && window.MWPhoto && !MWPhoto()) return false; if (id === 'widget' && !(window.AndroidApp && AndroidApp.pinWidget)) return false; if (id === 'studywidget' && !window.MWStudy) return false; const w = (D.items[id] || [])[3]; return !w || (w === 'k') === isKid(); };
+  const forMe = id => { if ((id === 'photo' || id === 'daypick' || id === 'homework' || id === 'widget' || id === 'talk') && window.MWPhoto && !MWPhoto()) return false; if (id === 'widget' && !(window.AndroidApp && AndroidApp.pinWidget)) return false; if (id === 'studywidget' && !window.MWStudy) return false; const w = (D.items[id] || [])[3]; return !w || (w === 'k') === isKid(); };
 
   // ---------- 1. where is each thing on the screen
   const homeB = c => () => inn('home', c);
