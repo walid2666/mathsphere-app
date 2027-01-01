@@ -1,4 +1,4 @@
-// EVERY KIND OF ORDERED DRAWING (Walid, 2027-01-01: at least 100 varied problems): 112 problems with their own numbers, from the class and for the best pupils, each in the real app,
+// EVERY KIND OF ORDERED DRAWING (Walid, 2027-01-01: at least 100 varied problems): problems with their own numbers, from the class and for the best pupils (one list, ordered.json), each in the real app,
 // while the server refuses every request for a drawing. A drawing has to come from the equations and numbers of the problem, stand in its own part, be counted once, and go into the pages.
 // Then the second reader (witness in server/figure.js) is shown pictures that are WRONG on purpose: it has to refuse every one of them.
 //   node server/tests/ordered.cjs [www] [pictures folder] [numbers, as 3,15,60]      free: nothing leaves the computer

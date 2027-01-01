@@ -1,5 +1,5 @@
 // Hand-written cases for the engine: each kind of state, each kind of request, and lines of steps that are right or wrong. `node tests/cases.mjs`
-import { judge, audit, model, unused } from '../engine.js'; import { integrals, measured } from '../curve.js';
+import { judge, audit, model, unused } from '../engine.js'; import { integrals, measured } from '../sums.js';
 const miss = []; let n = 0;
 const J = (name, vs, given, want, exp) => { n++; const r = judge({ vars: Object.entries(vs).map(([v, is]) => ({ v, is })), given, want: want.map((w, i) => ({ ref: String(i + 1), e: w[0], v: w[1] })) }), got = r.state + ':' + r.want.map(w => w.k).join(','); if (got !== exp) miss.push(`${name}: ${got}, expected ${exp}`); };
 // "check" as the real model wrote it on 2026-12-31 (90 problems): joined lines, missing "let", pairs, names of events. Read rightly, and a wrong value in the same words is never called right

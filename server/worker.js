@@ -5,7 +5,8 @@
 
 import { dig, drawOnly, composeFault, placed, regionsOf, foreign, demands, chosen, cover, unmet, hard, refill, due, shown, register, lettered, place, only } from './plan.js';
 import { treeWrong } from './chance.js';
-import { integrals, measured, stated } from './curve.js';
+import { integrals, measured } from './sums.js';
+import { stated } from './curve.js';
 import { audit, judge, model, points, unused, owes, branch, plain as worth, orders } from './engine.js';
 const VERSION = 'engine-1';
 const HAIKU = 'claude-haiku-5-5', SONNET = 'claude-sonnet-5-6', OPUS = 'claude-opus-5-6';

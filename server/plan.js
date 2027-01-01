@@ -563,7 +563,7 @@ export function unmet(d, w) {
   }
   if (w.fam === 'polygon' && d.kind === 'shape' && (w.n > 1 || w.shape && !(IS[w.shape] || []).includes({ rectangle: 'rect', square: 'square' }[d.labels[0]]))) return 'This drawing does not show the figure that is asked for.';
   if (w.fam === 'angle' && w.deg && w.deg.length) { const V = d.kind === 'figure' ? (d.ang || []).map(g => { const [a, b, x, y, c, e] = g.p; return Math.abs(((Math.atan2(e - y, c - x) - Math.atan2(b - y, a - x)) * 180 / Math.PI + 540) % 360 - 180); }) : d.values.slice(); if ((w.el || []).some(e => e.k === 'bisector')) V.push(...V.map(v => 2 * v)); for (const v of w.deg) if (!V.some(z => Math.abs(z - v) < .6 || Math.abs(360 - z - v) < .6)) return `There is no angle of ${v}°.`; }
-  if (w.fam === 'solid' && w.solid && d.labels[0].replace(/\d$/, '') !== w.solid) return `The problem asks for a ${w.solid}.`;
+  if (w.fam === 'solid' && w.solid && String((d.labels || [])[0] || '').replace(/\d$/, '') !== w.solid) return `The problem asks for a ${w.solid}.`;
   if (w.fam === 'graph' && w.pts && d.kind === 'plane' && !(d.fns || []).length) for (const p of w.pts) if (!(d.pts || []).some(q => near(q.x, p.x) && near(q.y, p.y)) && !(d.lines || []).some(l => { for (let i = 0; i < l.p.length; i += 2) if (near(l.p[i], p.x) && near(l.p[i + 1], p.y)) return true; return false; })) return `The point ${p.t} is not on the drawing.`;
   if (w.c && d.kind === 'venn' && !(d.rule === 'count' && w.c.v.every((v, i) => d.values[i] === v))) return `The parts have to hold ${w.c.v.join(', ')}.`;
   for (const e of w.el || []) if (!element(d, e)) return `The ${e.k}${e.n ? ' ' + e.n : ''} that the problem orders is missing or wrong.`;

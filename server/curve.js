@@ -60,7 +60,9 @@ export function crossings(f, g, a = -20, b = 20) {
   return Z.sort((u, v) => u - v);
 }
 /* every number that the solution states: «= 15/2 − 8 ln 2 ≈ 1.955» gives both */
-const piOf = t => String(t).replace(/(?<![\u0621-\u064A])ط(?![\u0621-\u064A²٢])/g, 'π'); // «٩ط»: the school letter for π
+export const asksRegion = q => ZONE.test(q);
+export const asksTurn = q => TURN.test(q);
+export const piOf = t => String(t).replace(/(?<![\u0621-\u064A])ط(?![\u0621-\u064A²٢])/g, 'π'); // «٩ط»: the school letter for π
 export function stated(text) { const o = []; for (const l of west3(piOf(text)).split('\n')) for (const p of l.split(/[=≈≃]|→|:/).slice(0, 12)) { const t = p.replace(/[\u0621-\u064A]{2,}.*$|(?:cubic|square|units?|cm|سم)\b.*$/g, '').replace(/[،,؛;.]\s*$/, '').trim(); if (!/[\dπe]/.test(t) || t.length > 60) continue; const r = rule(t); if (r && !r.v && Number.isFinite(r.c)) o.push(Math.abs(r.c)); } return o; }
 const AXIS = '(?:محور (?:ال)?(?:سينات|سيني|س(?![\\u0621-\\u064A])|x)|(?:the )?x[- ]axis|(?:axe des (?:abscisses|x)|eje (?:de las? )?x|eixo (?:dos? )?x|eixo das abcissas))', AXISY = '(?:محور (?:ال)?(?:صادات|صادي|ص(?![\\u0621-\\u064A])|y)|(?:the )?y[- ]axis|(?:axe des (?:ordonnées|y)|eje (?:de las? )?y|eixo (?:dos? )?y))';
 const TURN = /دوران|يدور|دار[تن]?\s|دُوّر|دو?رت|تدور|revol|rotat|turned about|tourn|rotación|rotação|gir[ao]/i;
@@ -83,20 +85,6 @@ export function bornOf(g, t, text) {
 }
 /* where a function touches 0 without crossing it */
 const low = h => { const Z = []; for (let i = -2000; i <= 2000; i++) { const x = i / 100, v = Math.abs(h(x)); if (v <= Math.abs(h(x - .01)) && v <= Math.abs(h(x + .01)) && v < .01) { let a = x - .01, b = x + .01; for (let k = 0; k < 60; k++) { const p = a + (b - a) / 3, q = b - (b - a) / 3; if (Math.abs(h(p)) < Math.abs(h(q))) b = q; else a = p; } const z = neat((a + b) / 2); if (!Z.some(w => Math.abs(w - z) < 1e-3)) Z.push(Math.abs(z - Math.round(z * 12) / 12) < 1e-4 ? Math.round(z * 12) / 12 : z); } } return Z; };
-
-/* ---------- the second look at the numbers: every definite integral that is written with its value is worked out again ---------- */
-const SUBS = '₀₁₂₃₄₅₆₇₈₉₋', SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹⁻', BOUND = '(?:\\{([^{}]*)\\}|\\(([^()]*)\\)|(e|[-−]?(?:\\d+(?:\\.\\d+)?)?π?(?:/\\d+)?))';
-export function integralOf(part) { // «π ∫_0^4 x dx» → its value, null when it cannot be read
-  const t = west3(part).replace(/^[\s∴∵]+/, '').replace(new RegExp(`∫\\s*([${SUBS}]+)\\s*([${SUPS}]+)`, 'g'), (m, a, b) => `∫_{${[...a].map(c => '0123456789-'[SUBS.indexOf(c)]).join('')}}^{${[...b].map(c => '0123456789-'[SUPS.indexOf(c)]).join('')}}`);
-  if ((t.match(/∫/g) || []).length !== 1) return null; const m = new RegExp(`^([^∫]*)∫\\s*_\\s*${BOUND}\\s*\\^\\s*${BOUND}([\\s\\S]*?)\\s*[dء]\\s?([xytuθرسص])\\s*([)\\]}]?)\\s*$`).exec(t); if (!m) return null;
-  const v = s => { const r = s && rule(s); return r && !r.v ? r.c : NaN; }, a = v(m[2] ?? m[3] ?? m[4]), b = v(m[5] ?? m[6] ?? m[7]), pre = m[1].replace(/[×·*\s([{]+$/, ''), k = pre ? v(pre) : 1, body = m[8].trim() || '1', x = m[9], f = rule(x === 'x' ? body : body.replace(new RegExp(`(?<![A-Za-z\u0621-\u064A])${x}(?![a-z\u0621-\u064A])`, 'g'), 'x')); if (!f || ![a, b, k].every(Number.isFinite) || Math.abs(b - a) > 200 || a === b) return null;
-  for (let i = 1; i < 60; i++) { const q = f.f(a + (b - a) * i / 60); if (!Number.isFinite(q) || Math.abs(q) > 1e7) return null; } const one = integral(f.f, a, b), two = integral(f.f, a, (a + b) / 2) + integral(f.f, (a + b) / 2, b); return Number.isFinite(one) && Math.abs(one - two) < 1e-5 * (1 + Math.abs(one)) ? k * two : null;
-}
-export function integrals(steps) { const bad = []; let n = 0, open = null; (steps || []).forEach((st, i) => piOf(st && st.m || '').split('\n').forEach(line => {
-  const P = line.split(/([=≈≃])/), go = /^[\s∴∵]*$/.test(P[0]) && P.length > 1; if (!go) open = null; for (let k = 0; k < P.length; k += 2) { const s = P[k].trim(); if (!s) continue; if (/∫/.test(s)) { const v = integralOf(s); open = v === null ? null : { v, s }; continue; } if (!open) continue;
-    const near = k && P[k - 1] !== '=', bare = west3(s).replace(/\s*(?:وحد|unit|unidad|sq|cubic|مربع|مكعب|سم|cm|m[²³]?$)[\s\S]*$/i, '').trim(), r = bare && !/[\[\]|]/.test(bare) ? rule(bare) : null; if (!r || r.v) continue; if (near && !/\./.test(bare)) continue; n++; const dec = (/\.(\d+)$/.exec(bare) || [, ''])[1].length, tol = Math.max(2e-5 * (1 + Math.abs(open.v)), dec ? .51 * 10 ** -dec : 0, near ? 6e-3 * Math.abs(open.v) : 0); if (Math.abs(r.c - open.v) > tol) bad.push({ i, line: line.trim().slice(0, 200), a: open.s, b: s, want: +open.v.toPrecision(10), got: +r.c.toPrecision(10) }); } })); return { n, bad }; }
-/* the area and the volume of a region that the problem fixes without doubt, from the problem alone */
-export function measured(problem) { const q = west3(problem); if (!ZONE.test(q) || onPart('', problem) && !graphs(problem).length) return null; const z = regionBetween(problem, ''), s = TURN.test(q) ? solid(problem, '') : null; return z && { area: z.area, vol: s ? s.vol : 0, wantsArea: /مساح|\barea|\baire|área/i.test(q), wantsVol: !!s && /حجم|volume|volumen/i.test(q) }; }
 
 /* ---------- the region ---------- */
 export function regionBetween(problem, text) {
