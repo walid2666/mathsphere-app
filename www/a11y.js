@@ -37,6 +37,6 @@
   }
   let T1 = 0, T2 = 0; const soon = () => { clearTimeout(T1); clearTimeout(T2); T1 = setTimeout(run, 80); T2 = setTimeout(run, 900); };
   document.addEventListener('click', soon, true);
-  const show0 = App.show; App.show = function (...a) { const r = show0.apply(this, a); soon(); return r; };
+  App.on('show', soon);
   soon();
 })();

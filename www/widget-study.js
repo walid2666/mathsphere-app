@@ -38,10 +38,9 @@
   Adv.on('go', (t, a) => {
     if (pid()) { if (t === 'learn' && same(a)) opened({ a: JSON.parse(JSON.stringify(a)) }, () => Adv.body && Adv.body.querySelector('.ls .adv-title, .ls h2')); else { keep(); cur = null; } }
   });
-  const kid0 = App.kidLessons; if (kid0) App.kidLessons = function (year, id) {
-    const r = kid0.apply(this, arguments); if (pid() && id) opened({ kid: [year, id] }, () => document.querySelector('.kl-ov .kl-lesson .kl-h')); else { keep(); cur = null; }
-    return r;
-  };
+  App.on('kidLessons', (year, id) => {
+    if (pid() && id) opened({ kid: [year, id] }, () => document.querySelector('.kl-ov .kl-lesson .kl-h')); else { keep(); cur = null; }
+  });
   function back(c, y) { // to the place where the pupil stopped, unless the pupil has already moved
     let n = 0, mine = 0; const put1 = () => { const b = boxOf(c); if (cur !== c || !b || mine && Math.abs(b.scrollTop - mine) > 4) return; b.scrollTop = y * (b.scrollHeight - b.clientHeight); mine = b.scrollTop; if (++n < 4) setTimeout(put1, 350); };
     (function wait() { if (cur !== c || ++n > 60) return; if (!c.t) return setTimeout(wait, 100); n = 0; if (y > .01) setTimeout(put1, 150); })();
@@ -49,7 +48,7 @@
   function lesson() {
     keep(); // the place on the screen now is newer than the one that was written down
     const L = get('mwk.last.' + pid());
-    const list = () => { if (isKid() && kid0) App.kidLessons(); else { App.homeReturn = true; Adv.open('learn'); } };
+    const list = () => { if (isKid()) App.kidLessons(); else { App.homeReturn = true; Adv.open('learn'); } };
     if (!L || !L.a && !L.kid) return list();
     if (cur && cur.t === L.t && boxOf(cur)) return; // it is on the screen already
     if (L.kid) App.kidLessons(...L.kid);
@@ -83,10 +82,12 @@
   }
   function exam() { const x = get('mwk.xday.' + pid()), n = x && x.d ? left(x.d) : -1; if (n === 0 || n === 1) { if (isKid()) sheet(); else night(); } else { if (n > 1) exams(); sheet(); } }
 
-  { const u0 = App.usePlayer; App.usePlayer = function () { keep(); cur = null; const r = u0.apply(this, arguments); setTimeout(push, 0); return r; }; }
-  { const s0 = App.setLang; if (s0) App.setLang = function () { const r = s0.apply(this, arguments); push(); return r; }; }
-  { // a study plan made before this widget existed gives the day too
-    const p0 = App.usePlayer; App.usePlayer = function () { const r = p0.apply(this, arguments), id = pid(), p = id && !get('mwk.xday.' + id) && get('mwk.plan.' + id); if (p && p.exam && left(p.exam) >= 0) put('mwk.xday.' + id, { d: p.exam, n: p.name || '' }); return r; }; }
-  { const b0 = App.back; if (b0) App.back = function () { const s = document.querySelector('.xd-ov'); if (s) { s.remove(); return true; } return b0.apply(this, arguments); }; }
+  App.on('switch', () => { keep(); cur = null; });
+  App.on('player', () => { // a study plan made before this widget existed gives the day too
+    const id = pid(), p = id && !get('mwk.xday.' + id) && get('mwk.plan.' + id); if (p && p.exam && left(p.exam) >= 0) put('mwk.xday.' + id, { d: p.exam, n: p.name || '' });
+    setTimeout(push, 0);
+  });
+  App.on('language', push);
+  App.onBack(() => { const s = document.querySelector('.xd-ov'); if (s) { s.remove(); return true; } });
   window.MWStudy = { open: k => k === 'lesson' ? lesson() : exam(), sheet, push };
 })();

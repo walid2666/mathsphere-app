@@ -43,5 +43,5 @@
   ['pointerup', 'pointercancel'].forEach(k => addEventListener(k, () => { if (d && moved) save(); d = null; })); addEventListener('resize', place);
   bar.addEventListener('click', e => { e.stopPropagation(); if (moved) { moved = false; return; } const was = bar.classList.contains('shut'); open(); if (was) return; const b = e.target.closest('button'); if (b === Z) M.reset(); else if (b) set(b === B); });
   const start = () => { paint(); document.body.append(bar); open(); }; if (document.body) start(); else addEventListener('DOMContentLoaded', start);
-  if (window.App) { const p = App.applyLang; if (p) App.applyLang = function () { const x = p.apply(this, arguments); paint(); return x; }; } addEventListener('load', () => { paint(); if (window.App && App.applyLang && !App.applyLang._m) { const p = App.applyLang, q = function () { const x = p.apply(this, arguments); paint(); return x; }; q._m = 1; App.applyLang = q; } });
+  addEventListener('load', () => { paint(); App.on('language', paint); });
 })();

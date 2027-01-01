@@ -11,7 +11,7 @@
   try { A.photoOn(on()); } catch (e) {} // lets the phone list the widget, and the next tap open the camera at once
 
   // the student who used the app last is the one who gets the photo; with several profiles and none known, the app asks as usual
-  const use0 = App.usePlayer; App.usePlayer = function (p) { try { localStorage.setItem(LAST, JSON.stringify(p.id)); } catch (e) {} return use0.apply(this, arguments); };
+  App.on('switch', p => { try { localStorage.setItem(LAST, JSON.stringify(p.id)); } catch (e) {} });
   const who = () => { const L = App.profiles || []; if (L.length === 1) return L[0]; let id = null; try { id = JSON.parse(localStorage.getItem(LAST)); } catch (e) {} return L.find(p => p.id === id) || null; };
 
   // an update must not reload the page under a photo that is on its way or being solved (upd.js)
@@ -65,9 +65,8 @@
   const row = (pic, name, w, b) => { const im = el('img', 'mw-wdg-p'), r = el('div', 'mw-wdg-r'); im.src = 'widgets/' + pic + '.webp'; im.alt = name; im.width = w; im.loading = 'lazy'; r.append(im, b); return r; };
   const rows = (g, L) => L.forEach(([i, k, n, w, ar]) => g.appendChild(row(k + (ar && App.lang === 'ar' ? '-ar' : ''), T(...n), w, add(() => A.pinWidget(i), T(...n), byHand))));
   const note = t => el('small', 'mw-set-n', t);
-  const set0 = App.showSettings;
-  App.showSettings = function (...a) {
-    const r = set0.apply(this, a), help = $('#screen-settings .gd-row'), body = $('#screen-settings .mw-body'), study = !!window.MWStudy, photo = on(); if (!photo && !study || !A.pinWidget || !body) return r;
+  App.on('settings', () => {
+    const help = $('#screen-settings .gd-row'), body = $('#screen-settings .mw-body'), study = !!window.MWStudy, photo = on(); if (!photo && !study || !A.pinWidget || !body) return;
     const g = el('div', 'mw-group mw-wdg'), h = el('h3', 'mw-h', T('الويدجت على الشاشة الرئيسية', 'Home screen widgets', 'Widgets de l’écran d’accueil', 'Widgets de la pantalla de inicio', 'Widgets do ecrã principal') + ' ');
     if (window.MWNew) { h.appendChild(MWNew.badge(study ? 'widget2' : 'widget')); g.addEventListener('click', e => { if (e.target.closest('button')) MWNew.seen(study ? 'widget2' : 'widget'); }); }
     if (study) {
@@ -81,6 +80,5 @@
       if (A.addTile) { const nm = T('زر في لوحة الإعدادات السريعة', 'Quick Settings button', 'Bouton des réglages rapides', 'Botón de ajustes rápidos', 'Botão das definições rápidas'), w = el('div', 'mw-wdg-t'); w.append(el('b', '', nm), el('small', '', T('بجانب Wi-Fi والمصباح: صوّر المسألة من أي مكان.', 'Next to Wi-Fi and the torch: photograph a problem from anywhere.', 'À côté du Wi-Fi et de la lampe : photographie un problème de n’importe où.', 'Junto al Wi-Fi y la linterna: fotografía un problema desde cualquier sitio.', 'Ao lado do Wi-Fi e da lanterna: fotografa um problema de qualquer lugar.'))); const r1 = el('div', 'mw-wdg-r'); r1.append(w, add(() => A.addTile(), nm, tileByHand)); g.appendChild(r1); }
     }
     if (help && help.parentNode === body) help.after(h, g); else body.prepend(h, g);
-    return r;
-  };
+  });
 })();

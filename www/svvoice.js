@@ -113,6 +113,5 @@
   S.closeVoice = close;
   S.voiceOpen = () => !!P;
   // back button closes the player first (one step back)
-  const hook = () => { const A = window.App; if (!A || !A.back || A.back._sv) return; const ob = A.back; A.back = function () { if (P) { close(); return true; } return ob.apply(this, arguments); }; A.back._sv = 1; };
-  if (document.readyState === 'complete') hook(); else window.addEventListener('load', hook);
+  window.addEventListener('load', () => App.onBack(() => { if (P) { close(); return true; } }));
 })();

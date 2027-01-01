@@ -71,33 +71,31 @@
   });
   addEventListener('online', () => { if ((st.q || []).length) later(5000); });
 
-  // what is opened. Each wrapper only adds one to a counter in memory.
+  // what is opened: each only adds one to a counter in memory
   const wrap = (o, k, f) => { const g = o && o[k]; if (typeof g !== 'function') return; o[k] = function () { try { f.apply(this, arguments); } catch (e) {} return g.apply(this, arguments); }; };
-  wrap(App, 'showHome', () => { if (!st.off) setTimeout(visit, 0); });
+  App.on('home', () => { if (!st.off) setTimeout(visit, 0); });
   let part = '';
   const opened = k => { if (k !== part) { part = k; add('part:' + k); } };
-  wrap(App, 'show', n => { if (n === 'solver') opened('solve'); else if (n === 'home') part = ''; });
-  wrap(App, 'openFarm', () => add('part:story')); wrap(App, 'kidLessons', (y, id) => { if (!id) opened('learn'); });
+  App.on('show', n => { if (n === 'solver') opened('solve'); else if (n === 'home') part = ''; });
+  App.on('kidLessons', (y, id) => { if (!id) opened('learn'); });
   Adv.on('go', t => { if (/^(learn|practice|cards|daily|duel|mist|plan|exam|me)$/.test(t)) opened(t); });
   let last = '', sol = null;
   wrap(window.Adv, 'richLesson', L => { const t = L && L.title && (typeof L.title === 'string' ? L.title : L.title.ar || L.title.en); if (!t || t === last) return; last = t; add('lesson:' + String(t).replace(/\s+/g, ' ').trim().slice(0, 70)); });
-  wrap(window.Adv, 'egxResult', function () { if (this.egx && !this.egx.saved) add('exam'); }); wrap(window.Adv, 'finishExam', function () { if (this.ex && !this.ex.done) add('mock'); });
+  Adv.on('paper', add);
   Solver.on('solved', function () { if (this.last && this.last !== sol && !this.redrawing) add('solve'); sol = this.last; });
   Solver.on('photo', () => add('photo')); Solver.on('board', () => add('part:board'));
-  wrap(window.MWTools, 'open', k => add(k ? 'tool:' + k : 'part:tools')); wrap(window.MWGames, 'open', k => add(k ? 'game:' + k : 'part:games'));
-  wrap(window.MWSims, 'open', () => add('part:sim')); wrap(window.MWKAR, 'open', () => add('part:ar'));
+  App.on('part', (p, which) => add(which ? { tools: 'tool:', games: 'game:' }[p] + which : 'part:' + p));
 
   // the switch in Settings (parents): off = nothing is counted or sent, and what was waiting on the phone is deleted
   const T = (...a) => a[Math.max(0, ['ar', 'en', 'fr', 'es', 'pt'].indexOf(App.lang))] || a[1], el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
-  const set0 = App.showSettings; App.showSettings = function () {
-    const r = set0.apply(this, arguments), body = document.querySelector('#screen-settings .mw-body'), first = body && body.querySelector('.mw-btn.danger'), g = first && first.parentNode; if (!g || g.querySelector('.us-row')) return r;
+  App.on('settings', () => {
+    const body = document.querySelector('#screen-settings .mw-body'), first = body && body.querySelector('.mw-btn.danger'), g = first && first.parentNode; if (!g || g.querySelector('.us-row')) return;
     const row = el('div', 'mw-set us-row'), name = T('إحصاءات الاستخدام بلا أسماء', 'Usage statistics without names', 'Statistiques d’utilisation sans noms', 'Estadísticas de uso sin nombres', 'Estatísticas de utilização sem nomes'), l = el('span', '', name + ' '), b = el('button', 'mw-switch');
     if (window.MWNew) l.append(MWNew.badge('usage')); b.type = 'button'; b.append(el('i')); b.setAttribute('role', 'switch'); b.setAttribute('aria-label', name);
     const paint = () => { b.classList.toggle('on', !st.off); b.setAttribute('aria-checked', String(!st.off)); }; paint();
     b.onclick = () => { if (window.MWNew) MWNew.seen('usage'); clearTimeout(timer); st = st.off ? {} : { off: 1 }; save(); paint(); if (!st.off) visit(); };
     row.append(l, b); g.insertBefore(row, first);
     g.insertBefore(el('small', 'mw-set-n', T('نعدّ فقط: السنة الدراسية، والدولة والمحافظة تقريبًا، ونوع الهاتف، وما يُفتح من أقسام. لا اسم ولا صورة ولا مدرسة.', 'We only count: the school year, the approximate country and region, the kind of phone, and which parts are opened. No name, photo or school.', 'Nous comptons seulement : la classe, le pays et la région approximatifs, le type de téléphone et les parties ouvertes. Ni nom, ni photo, ni école.', 'Solo contamos: el curso, el país y la región aproximados, el tipo de teléfono y las partes que se abren. Sin nombre, foto ni colegio.', 'Contamos apenas: o ano escolar, o país e a região aproximados, o tipo de telemóvel e as partes abertas. Sem nome, fotografia nem escola.')), first);
-    return r;
-  };
+  });
   window.MWUsage = { state: () => st, send, visit, count: k => add(k) };
 })();

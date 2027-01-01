@@ -73,10 +73,9 @@
   }
 
   // Back: closes an open document or the gate first; on the terms it leaves the app, on the newsletter it means "Not now"
-  const back0 = App.back; App.back = function () {
+  App.onBack(() => {
     if (ov && gate.classList.contains('hidden') && !document.querySelector('.kl-ov')) { if (!accepted()) return false; if (!get('news')) put('news', { t: Date.now() }); close(); return true; }
-    return back0.call(this);
-  };
+  });
   const accepted = () => { const t = get('terms'); return !!t && t.v >= VER; };
   if (newsOn() && window.MWGuideText) {
     MWGuideText.items.news = ['✉️', ['النشرة البريدية', 'Newsletter', 'Lettre d’information', 'Boletín por correo', 'Newsletter'], ['لأولياء الأمور ومن بلغ 18 سنة: اشترك من الإعدادات لتصلك أخبار التحديثات والعروض. ولإلغاء الاشتراك اضغط الرابط الموجود في أي رسالة.', 'For parents and users aged 18 or over: subscribe in Settings to get news about updates and offers. To stop, tap the link in any message.', 'Pour les parents et les 18 ans ou plus : abonnement dans les Réglages. Pour arrêter, touche le lien dans un message.', 'Para padres y mayores de 18 años: suscripción en Ajustes. Para darse de baja, pulsa el enlace de cualquier mensaje.', 'Para pais e maiores de 18 anos: subscrição em Definições. Para cancelar, toca no link de qualquer mensagem.'], ''];

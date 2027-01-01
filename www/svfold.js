@@ -1,5 +1,5 @@
 /* Everything under a solution stands in closed blocks (Walid 2026-12-31): a tap opens what is in the block right under it, another tap closes it.
-   The boxes themselves (svtutor.js, svtalk.js, kidask.js, svrate.js, the last action bar) stay where they were, direct children of the page: only a heading is put before each one.
+   The boxes themselves (svtutor.js, kidask.js, svrate.js, the last action bar) stay where they were, direct children of the page: only a heading is put before each one.
    Read last (tutor-load.js), so that its actionBar runs after all the others. A new box under the solution: add a line in list(). */
 (() => {
   const S = window.Solver; if (!S || !S.actionBar || S._fold) return; S._fold = 1;

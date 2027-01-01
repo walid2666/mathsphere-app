@@ -449,19 +449,18 @@
   if (!S || !S._render) return;
 
   /* ---------- on the solution page ---------- */
-  const age = () => { try { return +(window.App && App.profile && App.profile.age) || 0; } catch (e) { return 0; } }, base = S._render;
+  const age = () => { try { return +(window.App && App.profile && App.profile.age) || 0; } catch (e) { return 0; } };
   // the solution's own cards, drawn by the solver itself, for a solution whose calculations we do not draw
-  function cards(e) { const out = S.out, h = S.hand, last = S.last, w = el('div'); S.out = w; S.hand = false; try { S._pv = 1; base.call(S, e); steps9(e, w); } catch (x) { w.textContent = ''; } finally { S._pv = 0; S.out = out; S.hand = h; S.last = last; } return [...w.children].filter(c => /sv-card|sv-answer/.test(c.className) && !/sv-photo-q|sv-check/.test(c.className)); }
+  function cards(e) { const out = S.out, h = S.hand, last = S.last, w = el('div'); S.out = w; S.hand = false; try { S._pv = 1; S.drawSolution(e); steps9(e, w); } catch (x) { w.textContent = ''; } finally { S._pv = 0; S.out = out; S.hand = h; S.last = last; } return [...w.children].filter(c => /sv-card|sv-answer/.test(c.className) && !/sv-photo-q|sv-check/.test(c.className)); }
   // the drawings inside the steps (kidstep.js)
   function steps9(e, box) { const k = lang; try { window.MWKidStep && MWKidStep.onPage(window.MWNt && MWNt.sol ? MWNt.sol(e, S.sl()) || e : e, box); } catch (x) { window.console && console.warn('step drawings', x); } lang = k; }
-  S._render = function (e) {
-    if (!this._pv && this.out === this.mainOut) this.out.classList.remove('kd-on'); // the writing style is for the written solution, not for the pictures
-    const r = base.apply(this, arguments); if (this._pv || !e || e.multi) return r; steps9(e, this.out); if (window.MWKidAsk && MWKidAsk.only(e)) return r; // the ordered drawing in its step is the explanation
+  S.on('page', function (e) {
+    if (e.multi) return; steps9(e, this.out); if (window.MWKidAsk && MWKidAsk.only(e)) return; // the ordered drawing in its step is the explanation
     try {
       const lg = this.sl(), v = window.MWNt && MWNt.sol ? MWNt.sol(e, lg) || e : e, out = this.out, cur = window.MWCur ? MWCur() : null; lang = lg;
       let M = read(v, lg); if (!M && v !== e) M = read(e, lg); const yr = yearOf(cur, age());
       if (!M && yr && yr.l < 3 && window.MWKidPics) { M = read(v, lg, 1) || read(e, lg, 1); if (M) { build(M, level(M, cur, age()), cur); if (!M.pics) M = null; } }
-      if (!M) return r; const lv = level(M, cur, age()); if (lv && !M.photo && !M.ops.length && !M.hard) build(M, lv, cur); if (!M.photo && !M.ops.length && !M.pics) return r; if (!lv && !(childlike(M) && (M.ops.length || M.count || M.shape || M.cmp))) return r;
+      if (!M) return; const lv = level(M, cur, age()); if (lv && !M.photo && !M.ops.length && !M.hard) build(M, lv, cur); if (!M.photo && !M.ops.length && !M.pics) return; if (!lv && !(childlike(M) && (M.ops.length || M.count || M.shape || M.cmp))) return;
       const rest = [...out.children].filter(c => !c.matches('.sv-photo-q,.sv-check.warn')), pq = out.querySelector('.sv-photo-q');
       const back = el('button', 'kd-open', '🧩 ' + L('شرح بالصور للأطفال', 'Explain with pictures for children', 'Explication en images pour enfants', 'Explicación con dibujos para niños', 'Explicação com imagens para crianças')); back.type = 'button'; let box = null;
       const full = on => { rest.forEach(c => c.classList.toggle('kd-hid', !on)); if (box) box.classList.toggle('kd-hid', on); back.classList.toggle('kd-hid', !on); if (out === this.mainOut) out.classList.toggle('kd-on', !on); if (on && this.hand) this.fit(out); };
@@ -469,6 +468,5 @@
       out.append(back); back.onclick = x => { x.stopPropagation(); show(lv || { l: Math.max(1, M.need), g: M.need > 1 ? 5 : 2 }); box.scrollIntoView({ block: 'start' }); };
       if (lv) show(lv); else full(true);
     } catch (x) { try { this.out.querySelectorAll('.kd,.kd-open').forEach(n => n.remove()); this.out.querySelectorAll('.kd-hid').forEach(n => n.classList.remove('kd-hid')); } catch (_) {} window.console && console.warn('kid page', x); }
-    return r;
-  };
+  });
 })();

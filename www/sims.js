@@ -859,6 +859,7 @@
 
   // ---------- the player UI
   function open(key, opt = {}) {
+    App.tell('part', 'sim');
     if (!window.THREE) return false;
     const sim = SIMS[key]; if (!sim) return false;
     THREE = window.THREE; LANG = opt.lang || (window.App && App.lang) || 'en'; mats();

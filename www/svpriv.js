@@ -51,8 +51,11 @@
     };
     im.src = url;
   });
-  const first = (o, k) => { const f = o && o[k]; if (f) o[k] = async function (x, ...a) { if (x instanceof File && x.name !== 'board.jpg' && on() && !done.has(x)) { let y; try { y = await cover(x); } catch (e) { y = x; } if (!y) return; done.add(y); x = y; } return f.call(this, x, ...a); }; };
-  first(S, 'solvePhoto'); first(window.Adv, 'homeworkRun');
-  const src = S.chooseSource; if (src) S.chooseSource = function () { const r = src.apply(this, arguments), all = [...document.querySelectorAll('.ms-src .ms-src-all')].pop(); if (all) all.after(row()); return r; };
-  window.MWPriv = { text, note, data, cover };
+  // the photo as it may leave the phone: covered first when the switch is on; null = the pupil went back
+  async function ready(x) {
+    if (!(x instanceof File) || x.name === 'board.jpg' || !on() || done.has(x)) return x;
+    let y; try { y = await cover(x); } catch (e) { y = x; }
+    if (y) done.add(y); return y;
+  }
+  window.MWPriv = { text, note, data, cover, ready, row };
 })();

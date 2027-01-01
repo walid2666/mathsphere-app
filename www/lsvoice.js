@@ -108,6 +108,5 @@
     return r;
   };
   window.MWLsVoice = { parts, close, isOpen: () => !!P };
-  const hook = () => { const App = window.App; if (!App || !App.back || App.back._lsv) return; const ob = App.back; App.back = function () { if (P) { close(); return true; } return ob.apply(this, arguments); }; App.back._lsv = 1; if (ob._sv) App.back._sv = 1; };
-  if (document.readyState === 'complete') hook(); else window.addEventListener('load', hook);
+  window.addEventListener('load', () => App.onBack(() => { if (P) { close(); return true; } }));
 })();

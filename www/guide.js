@@ -133,8 +133,9 @@
   let T = 0, T2 = 0;
   const soon = () => { if (G && !G.ov.isConnected) end(); marks(); clearTimeout(T); clearTimeout(T2); T = setTimeout(marks, 60); T2 = setTimeout(marks, 700); };
   document.addEventListener('click', e => { if (!G && !(e.target.closest && e.target.closest('.gd-ov'))) soon(); }, true);
-  const show0 = App.show; App.show = function (...a) { if (G && a[0] !== this.screen) end(); const r = show0.apply(this, a); soon(); return r; };
-  const back0 = App.back; App.back = function () { if (G && G.ov.isConnected) { if (G.i > 0) move(-1); else end(); return true; } return back0.call(this); };
+  App.on('leave', function (name) { if (G && name !== this.screen) end(); });
+  App.on('show', soon);
+  App.onBack(() => { if (G && G.ov.isConnected) { if (G.i > 0) move(-1); else end(); return true; } });
   document.addEventListener('keydown', e => { if (G && e.key === 'Escape') { e.preventDefault(); end(); } });
 
   // ---------- 4. Settings › Help
@@ -179,14 +180,12 @@
     let t = 0; inp.oninput = () => { clearTimeout(t); t = setTimeout(draw, 180); }; draw();
   }
   // the Help row is the first thing in Settings
-  const set0 = App.showSettings;
-  App.showSettings = function (...a) {
-    const r = set0.apply(this, a), body = inn('settings', '.mw-body');
+  App.on('settings', () => {
+    const body = inn('settings', '.mw-body');
     if (body && !body.querySelector('.gd-row')) {
       const b = btn('gd-row', '', () => help()), tx = el('span', 'gd-row-t'); tx.append(el('b', '', u('help')), el('small', '', u('helpS'))); b.append(el('span', 'gd-row-ic', rtl() ? '؟' : '?'), tx);
       if (window.MWNew) b.appendChild(MWNew.badge('guide')); b.appendChild(el('span', 'gd-row-go', rtl() ? '‹' : '›')); body.prepend(b);
     }
-    return r;
-  };
+  });
   window.MWGuide = { help, start, marks: soon, where };
 })();
