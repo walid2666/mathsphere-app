@@ -1,4 +1,4 @@
-/* PROBABILITY TREES AND LAWS (Walid, 2027-01-01): a tree is data first and a picture afterwards.
+/* PROBABILITY TREES, LAWS AND THE CHARTS OF DATA (Walid, 2027-01-01): a tree is data first and a picture afterwards.
    node = { id, up: id of the one it grows from, stage: 1, 2, …, ev: event, t: the branch as it is written, p: [n, d] on the branch, path: [n, d] from the start to here, end: a leaf }
    tree = { nodes, stages }. Exact fractions: the branches of every point add up to 1 and so do the ends of all paths, or there is no tree.
    Sources: the conditional probabilities of the solution, and the story itself (boxes, draws with and without replacement, coins). Where both speak they have to agree.
@@ -61,14 +61,14 @@ export function solvedTree(text) {
 }
 
 /* ---------- from the story: boxes, draws, coins ---------- */
-const KIND = [['حمر(?:اء|اوان|اوين|اوتان)?|احمر', 'حمراء', 'red'], ['زرق(?:اء|اوان|اوين)?|ازرق', 'زرقاء', 'blue'], ['بيض(?:اء|اوان|اوين)?|ابيض', 'بيضاء', 'white'], ['سود(?:اء|اوان|اوين)?|اسود', 'سوداء', 'black'], ['خضر(?:اء|اوان|اوين)?|اخضر', 'خضراء', 'green'], ['صفر(?:اء|اوان|اوين)|اصفر', 'صفراء', 'yellow'], ['تالف(?:ه|تان|تين)?|معيب(?:ه|تان|تين)?', 'معيبة', 'defective'], ['سليم(?:ه|تان|تين)?|صالح(?:ه|تان|تين)?', 'سليمة', 'good|working']];
+const KIND = [['حمر(?:اء|اوان|اوين|اوتان)?|احمر', 'حمراء', 'red'], ['زرق(?:اء|اوان|اوين)?|ازرق', 'زرقاء', 'blue'], ['بيض(?:اء|اوان|اوين)?|ابيض', 'بيضاء', 'white'], ['سود(?:اء|اوان|اوين)?|اسود', 'سوداء', 'black'], ['خضر(?:اء|اوان|اوين)?|اخضر', 'خضراء', 'green'], ['صفر(?:اء|اوان|اوين)|اصفر', 'صفراء', 'yellow'], ['تالف(?:ه|تان|تين)?', 'تالفة', 'defective'], ['معيب(?:ه|تان|تين)?', 'معيبة', 'faulty'], ['سليم(?:ه|تان|تين)?', 'سليمة', 'good|working'], ['صالح(?:ه|تان|تين)?', 'صالحة', 'sound']];
 const NUMBER = { 'واحده': 1, 'كرتان': 2, 'كرتين': 2, 'اثنتان': 2, 'اثنتين': 2, 'ثلاث': 3, 'ثلاثه': 3, 'اربع': 4, 'اربعه': 4, 'خمس': 5, 'خمسه': 5, 'ست': 6, 'سته': 6, 'سبع': 7, 'سبعه': 7, 'ثمان': 8, 'ثماني': 8, 'تسع': 9, 'تسعه': 9, 'عشر': 10, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 const THING = '(?:كرات|كره|بطاقات|بطاقه|مصابيح|مصباح|قطع|قطعه|balls?|marbles?|counters?|beads?|cards?|bulbs?|discs?|sweets?)', HOW = '(\\d+|' + Object.keys(NUMBER).join('|') + ')', num = w => NUMBER[w] || +w;
 const BOX = '(?:صندوق|صناديق|كيس|اكياس|وعاء|اوعيه|حقيبه|سله|box(?:es)?|bags?|urns?|jars?)';
 /* what lies in one box: [{ ev, n, ar, en }] */
 function inside(t) {
   const O = []; for (const [ar, word, en] of KIND) { const m = new RegExp('(?:^|[^\\u0621-\\u064Aa-z\\d])و?' + HOW + '\\s+(?:' + THING + '\\s+)?(?:' + ar + '|' + en + ')(?![\\u0621-\\u064Aa-z])(?:\\s+' + THING + ')?(?:\\s*\\(\\s*([A-Za-z\\u0621-\\u064A])\\s*\\))?', 'i').exec(t); if (m) O.push({ n: num(m[1].toLowerCase()), sym: m[2], word, en: en.split('|')[0], at: m.index }); else if (new RegExp('(?:^|\\s)و?(?:كره|a|one)\\s+(?:' + ar + '|' + en + ')(?![\\u0621-\\u064Aa-z])', 'i').test(t) && !/(?:نسحب|سحب|احتمال|probability|drawn?)/i.test(t)) O.push({ n: 1, sym: (new RegExp('(?:' + ar + '|' + en + ')\\s*\\(\\s*([A-Za-z\\u0621-\\u064A])\\s*\\)', 'i').exec(t) || [])[1], word, en: en.split('|')[0], at: t.search(new RegExp('(?:كره|a|one)\\s+(?:' + ar + '|' + en + ')', 'i')) }); }
-  const of = O.length === 1 && new RegExp(HOW + '\\s+(?:' + THING + ')[^.\\d]{0,20}(?:منها|بينها|من بينها|of which|of them|including)[^\\d]{0,12}$', 'i').exec(t.slice(0, O[0].at + 1)), bad = of && /معيبة/.test(O[0].word); if (of && num(of[1].toLowerCase()) > O[0].n) O.push({ n: num(of[1].toLowerCase()) - O[0].n, word: bad ? 'سليمة' : 'غير ' + O[0].word, en: bad ? 'good' : 'not ' + O[0].en, at: 1e9 });
+  const of = O.length === 1 && new RegExp(HOW + '\\s+(?:' + THING + ')[^.\\d]{0,20}(?:منها|بينها|من بينها|of which|of them|including)[^\\d]{0,12}$', 'i').exec(t.slice(0, O[0].at + 1)), bad = of && /معيبة|تالفة/.test(O[0].word); if (of && num(of[1].toLowerCase()) > O[0].n) O.push({ n: num(of[1].toLowerCase()) - O[0].n, word: bad ? 'سليمة' : 'غير ' + O[0].word, en: bad ? 'good' : 'not ' + O[0].en, at: 1e9 });
   return O.sort((a, b) => a.at - b.at);
 }
 const ORDER = { 'الاول': 'الأول', 'الثاني': 'الثاني', 'الثالث': 'الثالث', 'الرابع': 'الرابع' }, DRAW = /(?:^|[^\u0621-\u064A])[وف]?(?:[نيت]?سحب|اختير)|\bdrawn?\b|\bpicked\b|\btaken\b|\bchosen\b/i, SUB = '₁₂₃₄₅₆';
@@ -118,3 +118,17 @@ export function countLaw(problem, T) {
 }
 /* the law that the table and the bars are drawn from: the written one, compared with the tree when there is one */
 export function lawOf(problem, text) { const W = law(text) || law(problem), C = countLaw(problem, chanceTree(problem, text)); if (W && C) { const z = new Map(C.x.map((k, i) => [+k, C.v[i]])); return W.x.every((k, i) => Math.abs((z.get(+k) || 0) - W.v[i]) < .006) ? W : null; } return W || C; }
+
+/* ---------- the data of a histogram and of a box plot ---------- */
+/* «from 0 to less than 10: 6, from 10 to less than 20: 12»: classes of one width without a gap. { edges, f } or null */
+export function classes(problem) {
+  const t = plain1(problem), L = [...t.matchAll(/(?:من\s+)?(\d+(?:\.\d+)?)\s*(?:الي|ل|-|to|≤\s*[a-zسص]\s*<)\s*(?:(?:اقل من|less than|under|below)\s*)?(\d+(?:\.\d+)?)\s*(?:[:：=]|تكرارها|,? frequency)\s*(\d+)(?![\d.])/gi)].map(m => [+m[1], +m[2], +m[3]]);
+  const w = L.length && L[0][1] - L[0][0]; return L.length > 1 && L.length < 13 && w > 0 && L.every(([a, b], i) => Math.abs(b - a - w) < 1e-9 && (!i || a === L[i - 1][1])) ? { edges: [L[0][0], ...L.map(x => x[1])], f: L.map(x => x[2]) } : null;
+}
+/* least, quartiles and greatest of a list of data. The solution decides how the quartiles are taken; where it names none they are the medians of the two halves */
+export function five(problem, text) {
+  const t = plain1(problem), run = [...t.matchAll(/\d+(?:\.\d+)?(?:\s*[،,؛;]\s*(?:و\s*)?\d+(?:\.\d+)?){4,}/g)].map(m => m[0].match(/\d+(?:\.\d+)?/g).map(Number)).sort((a, b) => b.length - a.length); if (!run.length || run[1] && run[1].length === run[0].length) return null;
+  const V = run[0].slice().sort((a, b) => a - b), n = V.length, mid = l => l.length % 2 ? l[(l.length - 1) / 2] : (l[l.length / 2 - 1] + l[l.length / 2]) / 2, s = plain1(text), said = rx => { const m = new RegExp('(?:' + rx + ')[^\\n]*').exec(s); if (!m) return null; const line = m[0] + (s.slice(m.index + m[0].length).split('\n')[1] && !/\d/.test(m[0].replace(/[QRر][₁₂₃123]/g, '')) ? ' ' + s.slice(m.index + m[0].length).split('\n')[1] : ''), N = line.replace(/[QRر][₁₂₃123]/g, '').split(/[،,؛;]/)[0].match(/\d+(?:\.\d+)?/g); return N ? +N[N.length - 1] : null; };
+  const m = mid(V), q1 = said('الربيع (?:الاول|الادني)|Q[1₁]|lower quartile|first quartile'), q3 = said('الربيع (?:الثالث|الاعلي)|Q[3₃]|upper quartile|third quartile'), a = q1 === null ? mid(V.slice(0, Math.floor(n / 2))) : q1, b = q3 === null ? mid(V.slice(Math.ceil(n / 2))) : q3, sm = said('(?<!اولا )(?:الوسيط|[Mm]edian)');
+  return sm !== null && sm !== m || !(V[0] <= a && a <= m && m <= b && b <= V[n - 1]) || V[0] === V[n - 1] ? null : [V[0], a, m, b, V[n - 1]];
+}

@@ -2526,3 +2526,4 @@ body[data-theme=light] .fd-h{background:#fff;color:#1b2433}body[data-theme=light
 .mw-sch-x-s{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--mw-line);font-size:13.5px}
 .mw-sch-x-s small{flex:1 1 100%;color:var(--mw-mut);line-height:1.5}
 .mw-sch-x-s .mw-btn{margin-inline-start:auto}
+.sv-grid{background:#fff;border-radius:12px;padding:6px;margin-top:8px;max-width:460px}.sv-grid svg{display:block;width:100%;height:auto}
