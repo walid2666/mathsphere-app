@@ -228,7 +228,6 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .adv-top .icon-btn{background:var(--a-card)}
 .adv-who{flex:1;display:flex;flex-direction:column;line-height:1.2;cursor:pointer}
 .adv-who b{font-size:17px}.adv-lv{font-size:12px;color:var(--a-acc2);font-weight:600}
-.adv-kids{height:34px;padding:0 12px;border-radius:17px;background:var(--a-card);color:var(--a-mut);font-size:13px;font-weight:600}
 .adv-body{flex:1;overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
 .adv-nav{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--a-line);background:var(--a-panel);padding-bottom:env(safe-area-inset-bottom)}
 .adv-tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 8px;color:var(--a-mut);font-size:11px}
@@ -1379,7 +1378,6 @@ body.mw-tabs #screen-adv .adv-nav,body.mw-tabs #screen-adv .adv-solve{display:no
 /* web 208: school suggestions sit in the page flow (they no longer cover the button below) and can be closed */
 .mw-sch-list{position:static;margin-top:6px}
 .mw-sch-list .mw-sch-x{position:sticky;top:0;z-index:1;background:#1a1f28;color:#d9b46a;font-weight:700;text-align:center}
-.adv-kids[hidden]{display:none!important}
 /* curriculum search (web 211) */
 .cs-box{position:relative;margin:4px 0 12px}
 .cs-in{width:100%;box-sizing:border-box;padding:13px 44px 13px 14px;border-radius:14px;border:1px solid rgba(217,180,106,.5);background:var(--mw-bg2,#12161d);color:inherit;font:inherit;font-size:16px}
