@@ -80,23 +80,21 @@
       Adv.go('learn'); findRow(a);
     });
   }
-  const go0 = Adv.go; Adv.go = function (t, a) {
-    const was = this._curArg, away = t === 'learn' && !a && isLesson(was) && moved && !this._gsArg && !this._search && !this._showSaved;
-    if (away) this._listY = null; if (!(t === 'learn' && isLesson(a) && isLesson(was))) moved = false;
-    const r = go0.apply(this, arguments); if (away) findRow(was); return r;
-  };
+  let left = null; // the lesson he goes back to the list from
+  Adv.on('leave', function (t, a) {
+    const was = this._curArg; left = t === 'learn' && !a && isLesson(was) && moved && !this._gsArg && !this._search && !this._showSaved ? was : null;
+    if (left) this._listY = null; if (!(t === 'learn' && isLesson(a) && isLesson(was))) moved = false;
+  });
+  Adv.on('go', () => { if (left) findRow(left); left = null; });
 
   const plan = (a, D) => ({ D, at: a, X: namer(langOf(a, D)), close: () => closeLesson(a),
     open: x => { const n = a.eg ? { eg: a.eg } : { c: a.c, k: a.k }; n.ti = x.ti; n.ui = x.ui; n.li = x.li; mark(n); moved = true; Adv.go('learn', n); } });
-  ['egLesson', 'cLesson'].forEach(k => {
-    const f0 = Adv[k]; if (typeof f0 !== 'function') return;
-    Adv[k] = function (a) {
-      const exam = !!this.egxBack, r = f0.apply(this, arguments), bar = this.body.querySelector('.ls-bar'), ls = this.body.querySelector('.ls');
-      if (exam || !bar || !ls || !isLesson(a)) return r;
-      const save = bar.querySelector('.ls-save'), tools = this.body.querySelector('.ls-tools'); if (save && tools) tools.prepend(save); if (tools) this.body.querySelector('.ls-top').after(tools); // one slim row stays; saving and files scroll away with the page
-      bar.classList.add('ln-bar'); bar.append(listBtn(() => load(a).then(D => { if (D && D.terms && ls.isConnected) sheet(plan(a, D)); })), closeBtn(() => closeLesson(a)));
-      load(a).then(D => { if (D && D.terms && ls.isConnected) ls.after(foot(plan(a, D))); }); return r;
-    };
+  Adv.on('lesson', function (a, exam) {
+    const bar = this.body.querySelector('.ls-bar'), ls = this.body.querySelector('.ls');
+    if (exam || !bar || !ls || !isLesson(a)) return;
+    const save = bar.querySelector('.ls-save'), tools = this.body.querySelector('.ls-tools'); if (save && tools) tools.prepend(save); if (tools) this.body.querySelector('.ls-top').after(tools); // one slim row stays; saving and files scroll away with the page
+    bar.classList.add('ln-bar'); bar.append(listBtn(() => load(a).then(D => { if (D && D.terms && ls.isConnected) sheet(plan(a, D)); })), closeBtn(() => closeLesson(a)));
+    load(a).then(D => { if (D && D.terms && ls.isConnected) ls.after(foot(plan(a, D))); });
   });
 
   // ---------- 2. the kids' lesson pages

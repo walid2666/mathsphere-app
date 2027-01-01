@@ -850,7 +850,7 @@
     const f = App[fn]; if (typeof f !== 'function') return;
     App[fn] = function (...a) { const r = f.apply(this, a); navPush({ key, fn, args: a }); return r; };
   });
-  if (window.Adv && Adv.open) { const ao = Adv.open; Adv.open = function (...a) { delete advStash[advGroup(a[0] || this.tab)]; const r = ao.apply(this, a); navPush({ key: 'adv:' + advGroup(this.tab), tab: this.tab }); return r; }; }
+  if (window.Adv) Adv.on('open', function (t) { delete advStash[advGroup(t || this.tab)]; navPush({ key: 'adv:' + advGroup(this.tab), tab: this.tab }); });
   App.navBack = function () {
     if (yrsBack()) return true; // an open school stage goes back to the four stages first
     if (this.nav.length < 2) return false;
@@ -926,17 +926,14 @@
     tabbar.innerHTML = '';
     list.forEach(([k, ic, lb]) => { const b = btn('mw-tab' + (k === cur ? ' on' : ''), '', () => App.goTab(k)); b.append(icon(ic, 'mw-tab-ic'), el('span', 'mw-tab-l', lb)); tabbar.appendChild(b); });
   };
-  if (window.Adv && Adv.go) { const ag = Adv.go; Adv.go = function (...a) { const r = ag.apply(this, a); if (App.screen === 'adv') App.paintTabs(); return r; }; }
+  if (window.Adv) Adv.on('go', () => { if (App.screen === 'adv') App.paintTabs(); });
   // the phone keyboard needs the room: the bar hides while typing
   document.addEventListener('focusin', e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) document.body.classList.add('mw-typing'); });
   document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA)$/.test(a.tagName)) document.body.classList.remove('mw-typing'); }, 80));
   window.appBack = () => App.back();
   const sb = $('settings-btn'); if (sb) { sb.onclick = () => App.showHome(); sb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'; }
-  // the solver's back arrow and the advanced mode's back arrow
+  // the solver's back arrow
   if (window.Solver) { const ob = Solver.onBack; Solver.onBack = () => { if (App.navBack()) return; if (App.solverReturn === 'home') { App.solverReturn = null; App.showHome(); } else ob && ob(); }; if (Solver.backBtn) Solver.backBtn.onclick = () => Solver.onBack(); }
-  const advMount = window.Adv && Adv.mount;
-  if (advMount) Adv.mount = function (host) { advMount.call(this, host); this.backB.onclick = () => { if (this.focusBlocked && this.focusBlocked()) return; if (this.back && this.back()) return; if (App.navBack()) return; App.showHome(); }; this.kidsB.textContent = ''; this.kidsB.onclick = () => { if (this.focusBlocked && this.focusBlocked()) return; App.showHome(); }; };
-  if (window.Adv) { const pt = Adv.paintTop; Adv.paintTop = function () { pt.call(this); this.kidsB.textContent = '⌂ ' + T('الرئيسية', 'Home', 'Accueil', 'Inicio', 'Início'); this.kidsB.hidden = true; /* the bottom tab bar has Home */ }; }
 
   // ---------- 4. profile page
   // the page has no save button: every choice says «تم الحفظ» (Walid 2026-12-31; opening a stage is no choice), after reading it back from the phone's storage

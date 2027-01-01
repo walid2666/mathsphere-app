@@ -35,11 +35,9 @@
     (function look() { if (cur !== c) return; const h = title(); if (h && h.textContent.trim()) { c.t = h.textContent.trim().replace(/\s+/g, ' ').slice(0, 90); keep(); push(); } else if (++n < 40) setTimeout(look, 150); })();
   }
   const same = a => a && typeof a === 'object' && (a.eg || a.egp || a.c) && (a.li != null || a.id != null);
-  const go0 = Adv.go; Adv.go = function (t, a) {
-    const r = go0.apply(this, arguments);
+  Adv.on('go', (t, a) => {
     if (pid()) { if (t === 'learn' && same(a)) opened({ a: JSON.parse(JSON.stringify(a)) }, () => Adv.body && Adv.body.querySelector('.ls .adv-title, .ls h2')); else { keep(); cur = null; } }
-    return r;
-  };
+  });
   const kid0 = App.kidLessons; if (kid0) App.kidLessons = function (year, id) {
     const r = kid0.apply(this, arguments); if (pid() && id) opened({ kid: [year, id] }, () => document.querySelector('.kl-ov .kl-lesson .kl-h')); else { keep(); cur = null; }
     return r;
@@ -60,7 +58,7 @@
   }
 
   // ---- the exam: its day is asked once, or comes from the study plan
-  const plan0 = Adv.planSet; if (plan0) Adv.planSet = function (p) { const r = plan0.apply(this, arguments); if (pid() && p && p.exam && !p.edit) { put('mwk.xday.' + pid(), { d: p.exam, n: p.name || '' }); push(); } return r; };
+  Adv.on('plan', p => { if (pid() && p && p.exam && !p.edit) { put('mwk.xday.' + pid(), { d: p.exam, n: p.name || '' }); push(); } });
   function exams() { if (isKid()) return; App.homeReturn = true; const asked = Adv.schoolAsked; Adv.schoolAsked = true; Adv.open('exam'); Adv.schoolAsked = asked; }
   function night() { // the last evening: the exam night page of this term, where the year has one
     exams(); if (isKid()) return; let n = 0; const m = new Date().getMonth(), t2 = m >= 1 && m <= 6;

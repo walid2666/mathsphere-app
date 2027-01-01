@@ -78,8 +78,7 @@
   const opened = k => { if (k !== part) { part = k; add('part:' + k); } };
   wrap(App, 'show', n => { if (n === 'solver') opened('solve'); else if (n === 'home') part = ''; });
   wrap(App, 'openFarm', () => add('part:story')); wrap(App, 'kidLessons', (y, id) => { if (!id) opened('learn'); });
-  wrap(window.Adv, 'go', t => { if (/^(learn|practice|cards|daily|duel|mist|plan|exam|me)$/.test(t)) opened(t); });
-  wrap(window.Adv, 'open', t => { if (/^(learn|practice|cards|daily|duel|mist|plan|exam|me)$/.test(t)) opened(t); });
+  Adv.on('go', t => { if (/^(learn|practice|cards|daily|duel|mist|plan|exam|me)$/.test(t)) opened(t); });
   let last = '', sol = null;
   wrap(window.Adv, 'richLesson', L => { const t = L && L.title && (typeof L.title === 'string' ? L.title : L.title.ar || L.title.en); if (!t || t === last) return; last = t; add('lesson:' + String(t).replace(/\s+/g, ' ').trim().slice(0, 70)); });
   wrap(window.Adv, 'egxResult', function () { if (this.egx && !this.egx.saved) add('exam'); }); wrap(window.Adv, 'finishExam', function () { if (this.ex && !this.ex.done) add('mock'); });
