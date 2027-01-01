@@ -650,7 +650,7 @@ function isolate(a, b) {
 }
 /* the end of a step that the next step says again, title and line: it stays once, in the step of its own */
 function once(S) {
-  return (S || []).map((s, i) => { const n = S[i + 1]; if (!s || !s.m || !n || !n.m || !n.t) return s; const L = String(s.m).split('\n'), N = [n.t, ...String(n.m).split('\n')].map(cl), k = L.length - N.length; return k > 0 && N.every((x, j) => x && x === cl(L[k + j])) ? { ...s, m: L.slice(0, k).join('\n') } : s; });
+  let ch = 0; const o = (S || []).map((s, i) => { const n = S[i + 1]; if (!s || !s.m || !n || !n.m || !n.t) return s; const L = String(s.m).split('\n'), N = [n.t, ...String(n.m).split('\n')].map(cl), k = L.length - N.length; return k > 0 && N.every((x, j) => x && x === cl(L[k + j])) ? (ch = 1, { ...s, m: L.slice(0, k).join('\n') }) : s; }); return ch ? o : S;
 }
 function bridge(S) { S = once(S); let prev = ''; const o = (S || []).map(s => { if (!s || !s.m) return s; const L = String(s.m).split('\n'); let ch = 0; for (let i = 0; i < L.length; i++) { if (!i && prev && /بطرح|بجمع|بنقل|subtract|adding|soustra|restamos|subtra/i.test(s.t || '')) { prev = L[i]; continue; } const b = prev ? isolate(prev, L[i]) : L[i]; if (b !== L[i]) { L[i] = b; ch = 1; } prev = L[i]; } return ch ? { ...s, m: L.join('\n') } : s; }); return o.some((s, i) => s !== S[i]) ? o : S; }
 
