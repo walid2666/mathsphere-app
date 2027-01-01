@@ -48,8 +48,11 @@
       else return m;
       return b + (hd && f ? hd : hd) + f(pn + N.join(' '), sl, pd + D.join(' ')) + tl; }); };
   // ---------- reader: one expression → nodes (see svmath.js for the kinds)
+  // «د⃡هـ⃡»: the sign of a line on each letter is the sign over both; the letters of the page have no picture for it
+  const over2 = t => /\u20e1/.test(t) ? t.replace(/([\u0621-\u064A]ـ?|[A-Z])\u20e1(ـ?)[\s\u00a0]?([\u0621-\u064A]ـ?|[A-Z])\u20e1(ـ?)/g, (m, a, b, c, d) => a + b + (/[A-Z]/.test(a) ? '' : ' ') + c + d + '↔').replace(/(?<![A-Za-z\u0621-\u0652ـ])([\u0621-\u064A]ـ?|[A-Z])[\s\u00a0]?([\u0621-\u064A]ـ?|[A-Z])\u20e1(ـ?)/g, (m, a, b, c) => a + (/[A-Z]/.test(a) ? '' : ' ') + b + c + '↔').replace(/\u20e1/g, '') : t;
+  const LINE = /^((?:[\u0621-\u064A]ـ?\s?){2}|[A-Z]{2})(?<!\s)\s?↔/;
   function read(src, o) { // o.r: right to left, o.ind: ٣٢١ digits
-    src = String(src).replace(/ ~ /g, ' ∼ ');
+    src = over2(String(src)).replace(/ ~ /g, ' ∼ ');
     const s = src, r = o.r; let i = 0;
     const dg = x => o.ind ? ad(x) : x, dg2 = x => dg(num(x)), one1 = x => ({ k: 't', t: x });
     const close = a => { let n = 0; for (let j = a; j < s.length; j++) { if (OPEN.indexOf(s[j]) >= 0) n++; else if (CLOSE.indexOf(s[j]) >= 0 && !--n) return j; } return -1; };
@@ -85,6 +88,7 @@
     const brace2 = () => { const v = []; while (s[i] === '{' && v.length < 2) { const e = close(i); if (e < 0) break; v.push(sub(s.slice(i + 1, e))); i = e + 1; } return v; };
     function one() {
       const c = s[i], z = s.slice(i); let n, m;
+      if ((m = LINE.exec(z)) && !RX('[A-Za-z' + A + H + ']$').test(s.slice(0, i))) { i += m[0].length; return [{ k: 'o', lr: 1, x: [T(m[1].replace(/\s+/g, '\u00a0'))] }]; } // «أ جـ↔»: the line through two points, as in svmath.js
       if ((c === '^' || c === '_') && s[i + 1] === '{' || SUB.indexOf(c) >= 0) { // ^{n}C_{r}, ₅C₂ : marks before the letter
         const g = marks(); if (g.u || g.l) return [{ k: 'u', u: g.u, l: g.l, pre: 1 }]; i++; return [T(c)];
       }
