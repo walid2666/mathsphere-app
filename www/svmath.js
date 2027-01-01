@@ -475,7 +475,11 @@
   const arno1 = e => e && (e._arx || e._ar) ? !!(e._arx || e._ar).d : !(e && e.photo && Array.isArray(e.steps)) ? /[٠-٩]/.test(e ? e.answer + every(e).map(x => x.m).join('') : '') : indOf(e) || !/[0-9]/.test(itemNo(nobr(e.problem || '')));
   // a steep curve (a fifth power, an exponential) would squash everything near the marked points flat: then the graph shows what happens there
   window.MWYR = (c, p, v, x) => { let a = 0, b = 0; (p.length ? p : [0]).forEach(q => { for (let i = -10; i <= 10; i++) c.forEach(A => { const y = A.fx(q + i / 10); if (isFinite(y)) { a = Math.min(a, y); b = Math.max(b, y); } }); }); return b - a > 0 && x - v > 60 * (b - a) ? [a - (b - a) * .35, b + (b - a) * .35] : null; };
-  window.MWMx = { put(l, box, r, i) { const o = ind; ind = !!i; try { put(l, box, r); } finally { ind = o; } }, num, ord, arno, latin, dom, lines, covers, draw, fix, copy, page, lang, plain, of, parse, rtl, rows, answers, steps, whole: prep,
+  window.MWMx = { put(l, box, r, i) { const o = ind; ind = !!i; try { put(l, box, r); } finally { ind = o; } }, num, ord, arno, latin, dom, covers, fix, copy, page, lang, plain, of, parse, rtl, rows, answers, whole: prep,
+    // what the files and the copied text are made from: the drawings of the steps (kidstep.js) stand in it as marks
+    steps(e) { const r = steps(e), K = window.MWKidStep; return K ? K.withPictures(e, r) : r; },
+    lines(c, b, max) { const K = window.MWKidStep; return K && K.isPicture(b) ? K.pictureLines(c, b, max, lines) : lines(c, b, max); },
+    draw(c, L, x, y, right) { return L.ks ? window.MWKidStep.drawPicture(c, L, x, y, right, draw) : draw(c, L, x, y, right); },
     // the solver draws a result inside this: `draw` gets it as it is shown, and every formula written meanwhile follows its signs.
     // The pages of hints go on writing after they are drawn (stays).
     during(e, stays, draw) { e = stays ? prep(e) : steps(e); const old = cur; cur = of(e); hold = stays ? cur : null; try { draw(e); } finally { cur = old; } },

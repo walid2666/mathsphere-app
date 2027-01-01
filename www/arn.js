@@ -121,19 +121,22 @@
   }
   // Numbers on the graph axes: the canvas text call is wrapped for this one drawing; a minus goes to the right of its number.
   window.MWNt.ctx = function (u) {
-    if (!cur || !u || u._nt) return; u._nt = 1;
-    var ft = u.fillText;
+    if (!cur && !typed || !u || u._nt) return; u._nt = 1;
+    var ft = u.fillText, own = typed;
     u.fillText = function (t, x, y, m) {
-      t = String(t); if (/^-?[0-9.]+$/.test(t)) t = dig(t.replace(/^-/, "")) + (t[0] === "-" ? "−" : "");
+      t = String(t); if (own) t = window.MWArk.axis(t); else if (/^-?[0-9.]+$/.test(t)) t = dig(t.replace(/^-/, "")) + (t[0] === "-" ? "−" : "");
       return m === undefined ? ft.call(u, t, x, y) : ft.call(u, t, x, y, m);
     };
   };
   window.MWNt.step = function () { next = on; };
   // Copy, share and file export use the same rewritten result, without changing what is on the screen.
-  window.MWNt.exp = function (e, lang) { var c = cur, r = window.MWNt.sol(e, lang); cur = c; return r; };
+  window.MWNt.exp = function (e, lang) { var c = cur, d = typed, r = window.MWNt.sol(e, lang); cur = c; typed = d; return r; };
   window.MWNt.solver = function () { sol = next; next = false; };
+  // the solution as it is shown: a problem typed in Arabic signs (e._ar, svar.js) in the same signs, one opened from a lesson in the signs of its book
+  var typed = false; // the page is written in the digits the pupil typed
   window.MWNt.sol = function (e, lang) {
-    cur = false;
+    cur = typed = false;
+    if (e && (e._ar || e._arx)) { if (lang !== "ar" || e.error || e.kind === "error") return e; typed = !!(e._ar || e._arx).d; return window.MWArk.show(e); }
     if (!sol || lang !== "ar" || !e || e.error || e.kind === "error") return e;
     if (Array.isArray(e.multi)) { var mh = memo.get(e); if (!mh) { mh = Object.assign({}, e, { multi: e.multi.map(function (x) { return window.MWNt.sol(x, lang); }) }); memo.set(e, mh); } return mh; }
     if (!Array.isArray(e.steps)) return e;
