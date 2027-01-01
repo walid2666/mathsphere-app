@@ -30,7 +30,7 @@ const K = {
 const nums = s => (s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').match(/\d+(?:\.\d+)?/g) || []).map(Number);
 const cx = s => [...s.matchAll(/<(?:path|polygon|polyline)[^>]*(?:points|d)="([^"]+)"/g)].map(m => (m[1].match(/-?\d+(?:\.\d+)?/g) || []).map(Number));
 for (const [k, g] of Object.entries(K)) for (let i = 0; i < N; i++) {
-  let [kind, q, a, sym] = g(); const sol = x => ({ problem: q, answer: String(x), steps: [] }), m = D.model(q, sol(a)); if (!m) { drawn[k + ' none'] = (drawn[k + ' none'] || 0) + 1; continue; } drawn[k] = (drawn[k] || 0) + 1;
+  let [kind, q, a, sym] = g(); const sol = x => ({ problem: q, answer: String(x), steps: [] }), m = D.model(q, sol(a)); if (!m) { drawn[k + ' none'] = (drawn[k + ' none'] || 0) + 1; say(false, k, 'no drawing', q, a); continue; } /* a kind that the program knows and does not draw is a failure, not a case to leave out */ drawn[k] = (drawn[k] || 0) + 1;
   say(m.kind === kind, k, 'kind', m.kind, q); say(!/NaN|undefined|Infinity/.test(m.svg), k, 'broken', q);
   // the marked result is the answer
   if (!sym) { const A = nums(String(a)), F = nums(m.facts.filter(f => f.from === 'a').map(f => f.v).join(' ')); say(A.every(x => F.some(y => Math.abs(x - y) <= .051 + .006 * x)), k, 'result differs', q, a, JSON.stringify(m.facts)); }
