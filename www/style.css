@@ -615,6 +615,17 @@ body:not([data-theme=emerald]):not([data-theme=light]) .sv-input{background:rgba
 .sv-cf-x{flex:none;background:none;border:0;color:inherit;opacity:.6;font-size:18px;padding:8px 6px}
 .sv-cf-acts{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
 .sv-confirm .pbtn-exp.main{width:100%}
+/* a photographed page that explains a lesson (explained-page.js) */
+.sv-pg-name{margin:2px 0 0;font-size:17px;line-height:1.6;opacity:.85}
+.sv-pg-acts{display:flex;flex-direction:column;gap:10px;margin-top:14px}.sv-pg-acts:empty{display:none}
+.sv-pg-acts .pbtn-exp{position:relative;width:100%;min-height:52px;line-height:1.5}.sv-pg-acts small{display:block;margin-top:2px;font-size:14px;font-weight:500;opacity:.85;text-wrap:balance}
+.sv-pg .sv-cf-acts{margin:14px 0 0}
+.sv-pgx{display:flex;flex-direction:column;gap:10px}.sv-pgx>*{margin:0}
+.sv-pgx-h{padding:4px 2px;font-size:22px;line-height:1.5;color:var(--mw-acc,#d9b46a)}
+.sv-pgx h4{margin:0 0 6px;font-size:18px;line-height:1.5;color:var(--mw-acc,#d9b46a)}
+.sv-pgx .sv-tt{margin:8px 0 0;font-size:17px;line-height:1.85}.sv-pgx .sv-m{margin-top:8px;text-align:start}
+.sv-pgx-r{border:1.5px solid var(--mw-acc,#d9b46a)}
+body[data-theme=light] .sv-pgx-h,body[data-theme=light] .sv-pgx h4{color:#1c4f9c}
 .sv-check{margin:6px 0 10px;padding:8px 12px;border-radius:12px;font-size:14px;font-weight:600;position:relative;z-index:1}
 .sv-check.ok{background:rgba(62,207,142,.16);color:#3ecf8e;border:1px solid rgba(62,207,142,.4)}
 .sv-check.fixed{background:rgba(124,197,255,.15);color:#7cc5ff;border:1px solid rgba(124,197,255,.4)}
