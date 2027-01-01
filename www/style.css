@@ -2519,8 +2519,9 @@ body[data-theme=light] .fd-h{background:#fff;color:#1b2433}body[data-theme=light
 .x-tracks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
 .x-track,.x-card{position:relative;border-radius:16px;border:1px solid var(--a-line);background:var(--a-panel);color:var(--a-ink);font-family:inherit;cursor:pointer}
 .x-track{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:84px;padding:12px 8px;text-align:center}
-.x-track b{font-size:14px;line-height:1.35}
+.x-track b{font-size:16px;line-height:1.35}
 .x-track .mw-new{position:absolute;top:-8px;inset-inline-end:8px;margin:0}
+.x-track small{font-size:11.5px;line-height:1.5;color:var(--a-mut)}.mw-two button small{display:block;margin-top:4px;font-size:11.5px;line-height:1.5;font-weight:400;opacity:.75}
 .x-track.on,.x-card.on{border-color:var(--a-acc);background:linear-gradient(180deg,rgba(217,180,106,.16),rgba(217,180,106,.04));box-shadow:0 0 0 1px var(--a-acc) inset}
 .x-track.on b{color:var(--a-acc2)}
 .x-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 14px}

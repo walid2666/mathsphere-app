@@ -1,0 +1,10 @@
+Source: Programme de mathématiques du cycle 4 (BO n° 31 du 30 juillet 2020), en vigueur en 3e jusqu’à la rentrée 2028 ; DNB à compter de la session 2027 (note de service du 11 septembre 2026). Progression par trimestre : la nôtre.
+Nombres et calculs: Multiples, diviseurs et nombres premiers; Fractions : rendre irréductible et calculer; Puissances et notation scientifique; Racine carrée
+Calcul littéral et équations: Développer : simple et double distributivité; Factoriser; Équations du premier degré et problèmes; Équation produit nul et x² = a
+Fonctions et proportionnalité: Notion de fonction : image et antécédent; Fonctions linéaires et pourcentages; Fonctions affines et droites; Proportionnalité, vitesse et grandeurs composées
+Pythagore, Thalès et trigonométrie: Théorème de Pythagore et réciproque; Théorème de Thalès et réciproque; Triangles semblables; Trigonométrie dans le triangle rectangle
+Statistiques et probabilités: Moyenne, médiane, étendue; Fréquences, diagrammes et histogrammes; Probabilités : événements et événement contraire; Expériences à deux épreuves, fréquences et probabilités
+Transformations, solides et repérage: Transformations et homothétie; Volume de la boule et sections de solides; Agrandissement et réduction : aires et volumes; Se repérer dans l’espace et sur la Terre; Représenter un solide : perspective, vues et patrons
+Algorithmique et programmation: Variables, programmes de calcul et conditions; Boucles et tracé de figures; Événements, blocs personnalisés et simulation
+Earlier years (4e) are known.
+Pas encore au programme : la résolution générale d’une équation du second degré (discriminant) ; les identités (a + b)² et (a − b)² apprises par cœur (on développe par double distributivité) ; les vecteurs et les équations de droites par vecteur directeur ; les lois des sinus et des cosinus ; les dérivées, les logarithmes, l’exponentielle, les nombres complexes, les intégrales.

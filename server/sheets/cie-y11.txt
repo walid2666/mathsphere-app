@@ -1,0 +1,9 @@
+Source: Cambridge IGCSE Mathematics 0580, syllabus 2025-2027 (version 3). Order of topics over the two years: ours.
+Quadratics and further algebra: Solving quadratic equations (Extended); Completing the square (Extended); Algebraic fractions and their equations (Extended); Harder formulas and non-linear simultaneous equations (Extended); Direct and inverse proportion in algebra (Extended); Exponential growth and decay (Extended)
+Graphs, functions and differentiation: Graphs in practical situations; Graphs of functions and solving equations graphically; Sketching curves; Functions, inverse and composite (Extended); Differentiation and the gradient of a curve (Extended); Turning points and uses of differentiation (Extended)
+Similarity, circles and solids: Similarity: lengths, areas and volumes; Angles in circles; Chords and tangents (Extended); Surface area and volume
+Trigonometry for any triangle: The sine rule (Extended); The cosine rule (Extended); Trigonometric graphs and equations (Extended); Pythagoras and trigonometry in 3D (Extended)
+Transformations and vectors: Transformations; Vectors and their magnitude (Extended); Geometry with vectors (Extended)
+Further probability and statistics: Combined events and tree diagrams; Conditional probability (Extended); Cumulative frequency and quartiles (Extended); Histograms and frequency density (Extended)
+Earlier years (y10) are known.
+NOT taught up to the end of this year: logarithms, radians, trigonometric identities, integration, the chain rule, complex numbers, matrices.

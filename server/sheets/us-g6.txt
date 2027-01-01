@@ -1,0 +1,9 @@
+Source: Common Core State Standards for Mathematics, Grade 6 (6.RP, 6.NS, 6.EE, 6.G, 6.SP)
+Ratios and rates: Understanding ratios and equivalent ratios; Unit rates and unit price; Using ratios to convert units; Percents: a rate per 100
+Dividing fractions and computing with decimals: Dividing fractions by fractions; Dividing multi-digit numbers; Operations with decimals; Greatest common factor and least common multiple
+Rational numbers and the coordinate plane: Integers and the number line; Absolute value and comparing; The coordinate plane
+Expressions: Exponents and order of operations; Writing and evaluating expressions; Equivalent expressions
+Equations and inequalities: Solving one-step equations; Writing, graphing and solving inequalities; Dependent and independent variables
+Area, surface area and volume: Area of parallelograms and triangles; Area of polygons and trapezoids; Nets and surface area; Volume of right prisms with fractional edges
+Statistics: Statistical questions and displaying data; Mean, median and mean absolute deviation; Quartiles, IQR and box plots
+NOT taught up to the end of this year: adding, subtracting, multiplying and dividing negative numbers; proportions y = kx; two-step equations and inequalities; circumference and area of a circle; probability; square roots and cube roots; scientific notation; equations with the letter on both sides; slope and y = mx + b; functions; systems of equations; the Pythagorean theorem; volume of cylinders, cones and spheres; function notation; absolute value equations; rational exponents and simplified radicals; multiplying polynomials and factoring; completing the square, the quadratic formula and the discriminant; arithmetic and geometric sequences; standard deviation; two-column and coordinate proofs; congruent and similar triangles in a proof; or anything more advanced.

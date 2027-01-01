@@ -177,7 +177,7 @@
   const yName = y => { const n = y.name || {}; return T(n.ar, n.en, n.fr || n.en, n.es || n.en, n.pt || n.en); };
   const pickYear = (p, sys, y, auto) => {
     const a = advOf(p), g0 = a.grade != null ? a.grade : 0, nm = { ar: y.name.ar, en: y.name.en };
-    if (sys === 'xe') { const x = MWIntl.find(y.key); setAdv(p, { sys, xs: x.system.id, grade: g0, ck: y.key, ckn: MWIntl.label(x), eg: null, yset: 1 }); }
+    if (sys === 'xe') { const x = MWIntl.find(y.key); setAdv(p, { sys, xs: x.system.id, grade: g0, ck: y.key, ckn: MWIntl.label(x), eg: null, yset: 1 }); if (p === App.profile) spelling(p); }
     else if (y.key) setAdv(p, isEgSys(sys) ? { sys, grade: y.g != null ? y.g : g0, eg: y.key, ck: null, ckn: nm } : { sys, grade: g0, ck: y.key, ckn: nm, eg: null });
     else setAdv(p, Object.assign({ sys, grade: y.grade, ck: null, ckn: null }, auto ? {} : { yset: 1 }, a.eg === EG_STAT[0] || EG_LOW.some(e => e[0] === a.eg) ? { eg: null } : {}));
   };
@@ -426,14 +426,15 @@
   const cityField = (o, save) => { const w = el('div', 'mw-field'); w.appendChild(el('span', '', T('المدينة', 'City', 'Ville', 'Ciudad', 'Cidade'))); const cc = ccOf(o);
     const b = btn('mw-select mw-city-b', o.city || (cc ? T('اختر المدينة', 'Choose the city', 'Choisis la ville', 'Elige la ciudad', 'Escolhe a cidade') : T('اختر منهج الدولة أولًا', 'Choose the country first', "Choisis d'abord le pays", 'Elige primero el país', 'Escolhe primeiro o país')), () => { if (cc) citySheet(cc, (v, c) => { o.city = v; if (c && c.rg) o.region = c.rg; save(); }); });
     if (!o.city) b.classList.add('empty'); b.disabled = !cc; w.appendChild(b); return w; };
-  // Egypt has two tracks: Egyptian education, and the international systems taught inside Egypt (shown once one of them has reviewed lessons)
-  const choice = (title, cls, list, badge) => { const f = el('div', 'mw-field'), h = el('span', '', title), g = el('div', cls); if (badge) h.append(' ', MWNew.badge(badge)); list.forEach(([name, on, pick]) => { const b = btn(on ? 'on' : '', '', pick), t = el('b', '', name); t.dir = 'auto'; b.appendChild(t); b.setAttribute('aria-pressed', String(!!on)); g.appendChild(b); }); f.append(h, g); return f; };
+  // Egypt has two sections: government schools (the Egyptian curriculum), and the international systems taught inside Egypt (shown once one of them has reviewed lessons)
+  const choice = (title, cls, list, badge) => { const f = el('div', 'mw-field'), h = el('span', '', title), g = el('div', cls); if (badge) h.append(' ', MWNew.badge(badge)); list.forEach(([name, on, pick, note]) => { const b = btn(on ? 'on' : '', '', pick), t = el('b', '', name); t.dir = 'auto'; b.appendChild(t); if (note) b.appendChild(el('small', '', note)); b.setAttribute('aria-pressed', String(!!on)); g.appendChild(b); }); f.append(h, g); return f; };
   const useSystem = (p, xs) => { MWNew.seen('intl'); const a = { xs }, L = intlYears(a), age = p.age || 8; pickYear(p, 'xe', L.find(y => age >= y.lo && age < y.hi) || (age < L[0].lo ? L[0] : L[L.length - 1])); };
   const intlFields = (p, repaint) => {
     const a = advOf(p), intl = a.sys === 'xe', S = MWIntl.systems();
-    const F = [choice(T('المسار التعليمي', 'Education track', 'Parcours', 'Itinerario educativo', 'Percurso de ensino'), 'mw-seg wrap mw-long mw-two', [
-      [T('التعليم المصري', 'Egyptian education', 'Enseignement égyptien', 'Educación egipcia', 'Ensino egípcio'), !intl, () => { if (intl) setAdv(p, { sys: 'gov', grade: Adv.CURR.ageToGrade(p.age), yset: null }); repaint(); }],
-      [T('التعليم الدولي داخل مصر', 'International education in Egypt', 'Enseignement international en Égypte', 'Educación internacional en Egipto', 'Ensino internacional no Egito'), intl, () => { if (!intl) useSystem(p, S[0].id); repaint(); }]], 'intl')];
+    const [eg, xe] = Adv.xSections(); // named in the solver source: learn/intl-view.js
+    const F = [choice(T('المدرسة حكومية أم دولية؟', 'Government or international school?', 'École publique ou internationale ?', '¿Colegio público o internacional?', 'Escola pública ou internacional?'), 'mw-seg wrap mw-long mw-two', [
+      [eg.name, !intl, () => { if (intl) setAdv(p, { sys: 'gov', grade: Adv.CURR.ageToGrade(p.age), yset: null }); repaint(); }, eg.note],
+      [xe.name, intl, () => { if (!intl) useSystem(p, S[0].id); repaint(); }, xe.note]], 'intl')];
     if (intl) F.push(choice(T('نظام التعليم', 'Education system', "Système d'enseignement", 'Sistema educativo', 'Sistema de ensino'), 'mw-seg wrap mw-long', S.map(s => [s.flag + ' ' + yName(s), s.id === a.xs, () => { if (s.id !== a.xs) useSystem(p, s.id); repaint(); }])));
     return F;
   };
@@ -625,11 +626,13 @@
     this.show('pform'); if (keepY) { scr.scrollTop = keepY[0]; body.scrollTop = keepY[1]; window.scrollTo(0, keepY[2]); } else { scr.scrollTop = 0; window.scrollTo(0, 0); }
   };
 
+  // American or British English: what the profile picked, else the way of the pupil's own international system, also for English solutions in an Arabic app
+  const spelling = p => { const school = (window.MWCur() || {}).c, intl = /^(us|cie|edx)$/.test(school); if (p.lang === 'en' || intl) EnVar.set(p.enVar || (school === 'us' ? 'us' : EnVar.of(p))); };
   // ---------- 3. after picking: the home screen of the tier
   App.usePlayer = function (p) { this.tell('switch', p); takePlayer.call(this, p); this.tell('player', p); };
   function takePlayer(p) {
     this.profile = p; this.age = p.age; window.Sound && Sound.digit(p.age % 10); this.resetCalc && this.resetCalc();
-    const ev = EnVar.of(p), evCh = p.lang === 'en' && ev !== (EnVar.us ? 'us' : 'gb'); if (p.lang === 'en') EnVar.set(ev);
+    const was = EnVar.us; spelling(p); const evCh = p.lang === 'en' && was !== EnVar.us;
     if ((p.lang && p.lang !== App.lang) || evCh) { App.lang = p.lang || App.lang; store.set('lang', App.lang); App.putWords(); }
     if (!p.placed) return this.showPlace();
     this.showHome();
@@ -678,7 +681,7 @@
       }
       { // the curriculum (Walid 2026-12-21): two blocks side by side: his own year (highlighted) + every year of his registered country
         const a0 = advOf(p), own = a0.sys ? (['exp', 'azhar', 'nat'].includes(a0.sys) ? 'gov' : a0.sys) : null;
-        const CN = { xe: ['التعليم الدولي في مصر', 'international education in Egypt', "l'enseignement international en Égypte", 'la educación internacional en Egipto', 'o ensino internacional no Egito'], gov: ['مصر', 'Egypt', 'Égypte', 'Egipto', 'Egito'], sa: ['السعودية', 'Saudi Arabia', 'Arabie saoudite', 'Arabia Saudí', 'Arábia Saudita'], kw: ['الكويت', 'Kuwait', 'Koweït', 'Kuwait', 'Kuwait'], ae: ['الإمارات', 'the UAE', 'Émirats arabes unis', 'Emiratos Árabes Unidos', 'Emirados Árabes Unidos'], qa: ['قطر', 'Qatar', 'Qatar', 'Catar', 'Catar'], ib: ['IB', 'IB', 'IB', 'IB', 'IB'], igcse: ['بريطانيا', 'the UK', 'Royaume-Uni', 'Reino Unido', 'Reino Unido'], us: ['الولايات المتحدة', 'the USA', 'États-Unis', 'EE. UU.', 'EUA'], fr: ['فرنسا', 'France', 'France', 'Francia', 'França'], es: ['إسبانيا', 'Spain', 'Espagne', 'España', 'Espanha'], pt: ['البرتغال', 'Portugal', 'Portugal', 'Portugal', 'Portugal'] }[own];
+        const CN = { xe: ['المدارس الدولية في مصر', 'international schools in Egypt', 'les écoles internationales en Égypte', 'los colegios internacionales en Egipto', 'as escolas internacionais no Egito'], gov: ['مصر', 'Egypt', 'Égypte', 'Egipto', 'Egito'], sa: ['السعودية', 'Saudi Arabia', 'Arabie saoudite', 'Arabia Saudí', 'Arábia Saudita'], kw: ['الكويت', 'Kuwait', 'Koweït', 'Kuwait', 'Kuwait'], ae: ['الإمارات', 'the UAE', 'Émirats arabes unis', 'Emiratos Árabes Unidos', 'Emirados Árabes Unidos'], qa: ['قطر', 'Qatar', 'Qatar', 'Catar', 'Catar'], ib: ['IB', 'IB', 'IB', 'IB', 'IB'], igcse: ['بريطانيا', 'the UK', 'Royaume-Uni', 'Reino Unido', 'Reino Unido'], us: ['الولايات المتحدة', 'the USA', 'États-Unis', 'EE. UU.', 'EUA'], fr: ['فرنسا', 'France', 'France', 'Francia', 'França'], es: ['إسبانيا', 'Spain', 'Espagne', 'España', 'Espanha'], pt: ['البرتغال', 'Portugal', 'Portugal', 'Portugal', 'Portugal'] }[own];
         const gname = yearLabel(a0);
         const openCur = mode => go(() => { App.homeReturn = true; Adv.curMode = mode; Adv.egKey = null; Adv.cOpen = null; Adv.cKey = null; if (mode === 'all') MWNew.seen('allyrs'); Adv.open('learn'); });
         if (CN && gname) {

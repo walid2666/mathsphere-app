@@ -1,0 +1,8 @@
+Source: Cambridge IGCSE Mathematics 0580, syllabus 2025-2027 (version 3). Order of topics over the two years: ours.
+Number: Types of number and prime factors; Sets and Venn diagrams; The four operations, powers and roots; Fractions, decimals and percentages; Indices and standard form; Surds (Extended); Rounding, estimation and limits of accuracy
+Expressions, equations and sequences: Substituting, simplifying and expanding; Factorising; Laws of indices in algebra; Linear equations and formulas; Sequences and the nth term
+Ratio, rates and percentages: Ratio and proportion; Time, speed, density and other rates; Percentages: change and the original amount; Simple and compound interest
+Angles, measures and right-angled triangles: Angles, parallel lines and polygons; Symmetry, constructions, scale drawings and bearings; Units, perimeter and area; Circles, arcs and sectors; Pythagoras' theorem; Trigonometry in right-angled triangles
+Straight lines, simultaneous equations and inequalities: Gradient and equation of a straight line; Length, midpoint, parallel and perpendicular lines; Simultaneous linear equations; Inequalities and regions
+Statistics and probability: Collecting and displaying data; Mean, median, mode and range; Scatter diagrams and correlation; Introducing probability
+NOT taught up to the end of this year: the quadratic formula and completing the square (Extended); algebraic fractions (Extended); inverse and composite functions (Extended); differentiation of powers of x (Extended); angles in circles; the sine rule and the cosine rule (Extended); vectors; tree diagrams; histograms with frequency density (Extended); logarithms, radians, trigonometric identities, integration, the chain rule, complex numbers, matrices.
