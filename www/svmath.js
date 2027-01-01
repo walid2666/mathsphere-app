@@ -234,7 +234,8 @@
   }
   // the answer as every view shows it: all components in their order, the letter of a choice apart from the number of the question (final() in server/plan.js)
   const ends = new WeakMap();
-  function prep(e0) { const e = prep0(e0); if (!e || !window.MWPlan || !e.photo || e.multi || e.proof || !Array.isArray(e.steps)) return e; let f = ends.get(e); if (!f) { try { f = MWPlan.final(e, inAr(e) ? 'ar' : S ? S.sl() : 'en'); } catch (x) { f = e; } ends.set(e, f); ends.set(f, f); if (f !== e) mended.add(f); } return f; }
+  const gapped = new WeakMap();
+  function prep(e0) { let e = prep0(e0); if (e && e.items && e.warn && window.MWPlan && MWPlan.oneGap) { const I = MWPlan.oneGap(e.items); if (I !== e.items) { if (!gapped.has(e)) gapped.set(e, Object.assign({}, e, { items: I })); e = gapped.get(e); } } if (!e || !window.MWPlan || !e.photo || e.multi || e.proof || !Array.isArray(e.steps)) return e; let f = ends.get(e); if (!f) { try { f = MWPlan.final(e, inAr(e) ? 'ar' : S ? S.sl() : 'en'); } catch (x) { f = e; } ends.set(e, f); ends.set(f, f); if (f !== e) mended.add(f); } return f; }
   function prep0(e) { // saved solutions too
     if (!e || !e.photo || e.multi) return e;
     { const a = apart(e); if (a !== e) e = a; }
