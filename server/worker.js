@@ -150,7 +150,18 @@ ${RTL}
 CROSSED OUT. Writing that is struck through or scribbled over is deleted: leave it out completely, with its unit and its comma, and put no □ for it; if a correction stands beside or above it, take the correction. Only when the problem cannot be solved without it write what can still be read, with □ for the rest.
 MISSING PARTS. If a letter, number or sign is not on the page, is cut off or cannot be read, write □ in its place. Never guess it, never close the gap silently, never change a sign into another one. Leave the dots of a blank that the student has to fill in as they are. An order to draw ("ارسم الشكل هنا", "draw it here"), also beside an empty box or grid, belongs to the text of the problem.
 TWO READINGS. "doubts" is [] for a clear problem. When a sign that changes the problem (a digit, a letter, an exponent, a minus, a root index, a comma) can honestly be read in two ways, write the likelier one in "text" and add one entry: "at" = the piece of "text" with that sign and a few signs round it, copied exactly from "text" and found in it only once, "a" = that piece as you wrote it (the same as "at"), "b" = the same piece with the other reading, "why" = "" or, when the rest of the page settles it (the same number stands again in the drawing, in a table, in another part), in at most ten words in the language of the page what settles it. Never a percentage or a word like "sure". Do not doubt what is clear.
+THE PAGE. "page" says what the photo shows as a whole; it never changes "problems". "kind": "problems" = there is at least one question for the student to answer, or an example whose question you listed, also when the page explains something as well; "lesson" = the list is empty, but the page explains, sums up or shows maths that can be read (rules, definitions, the steps of a method, a table, figures that explain); "unclear" = there may be maths, but the photo is too dark, blurred or cut off to read it; "none" = no maths. For "lesson" copy from the page "title" = the title of the lesson without the word lesson and its number, or when none is printed the subject in two to six words in the language of the page; "unit" = the name of the unit or chapter and "year" = the school year, each only when it is printed on the page (often in the line at the foot or the head), else "". For the other kinds all three are "".
 ${GUARD}`,
+  explain: c => `The photo shows a page of a maths book or a teacher's sheet that explains a lesson; there is no problem to solve on it. Explain to the student what stands on THIS page, as a good teacher does with the page open between them (school ages 4 to 18: take the age from the page, and speak to that age).
+- Write in the language of the page; Arabic is correct Modern Standard Arabic (فصحى), never dialect. Simple words, short sentences, no greeting, no praise, no mention of a photo or of yourself.
+- Follow the page from top to bottom and leave nothing of it out: every rule, step, row of a table and figure. "parts" = 2 to 7 parts with a short heading "h" each. "rows": "t" = one or two sentences that say what it means, why it is so and how it is used; "m" = the formula, condition or worked line that belongs to them, alone, or "" when there is none. Never the same thing in "t" and "m".
+- Say what each letter and sign stands for the first time it comes. Describe a figure by what the student should see in it and read from it.
+- Where a rule is hard to grasp without numbers, one part may hold ONE small example of your own, worked out, and its heading says that it is an example. Check its numbers before you write.
+- Only what the page says and what is needed to understand it: no other lesson. If the page has a plain mistake, give the right rule and say so in one sentence. If a part cannot be read, say that this part is not clear instead of guessing.
+- "title" = the title of the lesson in two to eight words. "recap" = what to remember, in one or two sentences.
+- Maths in plain text with symbols like × ÷ − √ ² ³ π ∫ ∠ △ ≤ ≥ ∞ (no LaTeX, no markdown, no HTML). Keep the page's own letters, signs and digits: س ص د جا جتا ٠١٢٣٤٥٦٧٨٩ stay Arabic, x y f sin cos 0123456789 stay Latin. Fractions as (س² − ٩)/(س + ١), roots as √(س + ١), powers as س^(ن + ١), derivatives as د′(س) and د″(س), limits as نهـا(س ← ٠) or lim(x → 0).
+${RTL}
+${c ? `The student follows the ${c.name} curriculum; the words and signs of the page come first.\n` : ''}${GUARD} If the page holds no maths that can be read, return an empty list of parts.`,
   solve: (l, c, sheet) => `You are the top student in the class writing a model exam answer (ages 6 to 18, any curriculum: Egyptian, Gulf, British, American, IB, French, Spanish, Portuguese).
 You get problems as a JSON list. Solve ALL of them in the given order and copy each "id" unchanged. Solve the text exactly as it is given: when an unknown (an exponent, a coefficient, a number of terms) has to be found first, the first steps start from the problem's own expression with the unknown in it, find its value from the data and only then put it in. If a photo is attached, use it for the drawing, graph or table of a problem (which region is shaded, what is marked). The written data comes first: where a careless drawing disagrees with it, follow the words and say so in "warn". If a solution is printed in the photo, do not copy it, work out your own. If a problem refers to a GIVEN drawing that shows data ("in the figure", "the graph above") and no photo is attached, or the drawing is not in it, do not guess: say so in "warn" and in "answer", ask for a photo with the drawing, and write one step that names what is missing. A drawing that the problem tells the student to MAKE (draw, sketch, graph, plot, shade, represent) is a part of the answer and never missing data: solve the problem from its words, and a program adds the drawing.
 "question" is the number that is printed beside the problem. "apart" lists other questions of the page under the same instruction, which are solved on their own: look at the drawing with the number "question" only, and never solve, name or repeat the others. A solution never begins with its question number.
@@ -292,7 +303,8 @@ const SCHEMA = {
   draw: obj({ draws: arr(obj({ step: I, kind: of1('parts', 'compare', 'equal', 'area', 'plan', 'compose', 'fraction', 'line', 'table', 'chart', 'dots', 'box', 'clock', 'shape', 'angle', 'turn', 'grid', 'count', 'place', 'flow', 'along', 'groups', 'array', 'hist', 'pie', 'interval', 'tree', 'plane', 'figure', 'venn', 'bars', 'solid'), values: arr(NUM), labels: arr(S), rows: arr(arr(S)), axis: arr(NUM), op: of1('', '+', '-'), rule: S, example: B, say: S, fns: arr(obj({ e: S, t: S, on: arr(NUM) })), pts: arr(obj({ x: NUM, y: NUM, t: S })), lines: arr(obj({ p: arr(NUM), t: S, dash: B, arrow: B, close: B, fill: FILL })), circ: arr(obj({ x: NUM, y: NUM, r: NUM, t: S, a: arr(NUM), fill: FILL })), case: I, unit: S, total: NUM, ang: arr(obj({ p: arr(NUM), t: S })) })) }),
   drawlook: obj({ seen: S, right: B, why: S }),
   drawcheck: obj({ checks: arr(obj({ n: I, why: S, right: B })), miss: S, all: B }),
-  read: obj({ arabic_digits: B, problems: arr(obj({ label: S, sec: S, maths: B, text: S, fig: B, shape: S, doubts: arr(obj({ at: S, a: S, b: S, why: S })) })) }),
+  read: obj({ arabic_digits: B, problems: arr(obj({ label: S, sec: S, maths: B, text: S, fig: B, shape: S, doubts: arr(obj({ at: S, a: S, b: S, why: S })) })), page: obj({ kind: of1('problems', 'lesson', 'unclear', 'none'), title: S, unit: S, year: S }) }),
+  explain: obj({ title: S, parts: arr(obj({ h: S, rows: arr(step) })), recap: S }),
   solve: obj({ problems: arr(obj({ id: I, type: of1('solve', 'proof'), given: S, required: S, construction: S, region: REGION, warn: WARN, asks: arr(obj({ ref: S, part: S, n: S })), requiresDiagram: B, stage: of1('kg', 'low', 'mid', 'later'), steps: arr(step), cases: casesOf(RES), results: arr(RES), check: S, answer: S })) }),
   translate: obj({ items: arr(obj({ id: I, problem: S, given: S, required: S, construction: S, answer: S, steps: arr(step) })) }),
   translateCases: obj({ items: arr(obj({ id: I, problem: S, given: S, required: S, construction: S, answer: S, warn: WARN, steps: arr(step), cases: CASES, items: ITEMS })) }),
@@ -826,7 +838,16 @@ async function run(q, env, ctx, bank, who, spent, live) {
     const kept = got.problems.filter(p => p.maths !== false).map(({ maths, ...p }) => { const { doubts, ...o } = p, text = joined(p.text), D = (Array.isArray(doubts) ? doubts : []).slice(0, 4).map(d => ({ at: oneLine(str(d && d.at, 80)).trim(), b: oneLine(str(d && d.b, 80)).trim(), why: str(d && d.why, 160).trim() })).filter(d => d.at && d.b && d.at !== d.b && text.split(d.at).length === 2); return { ...o, text, ...(D.length ? { doubts: D } : {}) }; });
     sections(kept);
     const problems = lettered(register(kept).map(({ sid, ...p }) => p)); // every printed number once
-    return { ...got, problems, other: got.problems.length - kept.length };
+    const g = got.page || {}, line = k => oneLine(str(g[k], 120)).replace(PRIVATE, '').trim(), page = { kind: problems.length ? 'problems' : str(g.kind, 10) || 'none', ...(!problems.length && g.kind === 'lesson' ? { title: line('title'), unit: line('unit'), year: line('year') } : {}) };
+    return { ...got, problems, other: got.problems.length - kept.length, page };
+  }
+  // Walid, 2027-01-01: a page that explains a lesson and holds no problem is explained when the pupil asks for it; it counts as a photo
+  if (q.task === 'explain') {
+    const img = image(q.images, true); await take(1, 0, 0);
+    const o = await call({ model: SONNET, effort: 'low', system: P.explain(cur), content: [img, text('Explain this page.')], schema: SCHEMA.explain }, x => Array.isArray(x.parts));
+    const parts = o.parts.slice(0, 10).map(p => ({ h: oneLine(str(p && p.h, 160)).trim(), rows: steps(p && p.rows).map(r => ({ t: oneLine(r.t).trim(), m: joined(r.m).trim() })).filter(r => r.t || r.m) })).filter(p => p.rows.length);
+    if (!parts.length) throw new Stop(422, 'no_page');
+    return { title: oneLine(str(o.title, 160)).trim(), parts, recap: oneLine(str(o.recap, 600)).trim() };
   }
   if (q.task === 'homework') {
     const img = image(q.images, true), topics = (Array.isArray(d.topics) ? d.topics : []).filter(t => /^[\w-]{1,24}$/.test(t)).slice(0, 60);
@@ -1022,7 +1043,7 @@ async function stats(req, env, url) {
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, x-device, x-trial, authorization', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-max-age': '86400' };
 const reply = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
-let rulesOf = ''; const RULES = () => rulesOf ||= VERSION + '|' + [P.read, P.solve, P.final, P.mark, vet, look, isHard].map(f => { let h = 5381; for (const c of String(f)) h = Math.imul(h, 33) ^ c.codePointAt(0); return (h >>> 0).toString(36); }).join('.'); // changes by itself with every change of the rules
+let rulesOf = ''; const RULES = () => rulesOf ||= VERSION + '|' + [P.read, P.explain, P.solve, P.final, P.mark, vet, look, isHard].map(f => { let h = 5381; for (const c of String(f)) h = Math.imul(h, 33) ^ c.codePointAt(0); return (h >>> 0).toString(36); }).join('.'); // changes by itself with every change of the rules
 const same = async (a, b) => await hash('=' + a) === await hash('=' + b);
 
 export default {
@@ -1046,7 +1067,7 @@ export default {
       const who = { dev, ip: await hash((env.TRIAL_CODE || '') + bankDay() + (req.headers.get('cf-connecting-ip') || '')), trial };
       if (trial && /^s\d{1,6}$/.test(q.view)) { who.trial = false; who.dev += '.' + q.view; who.ip += q.view; } // the owner looks at the app as a student: a student's limits, on a count of its own
       // a photo or a solve with a number of its own goes on when the phone leaves the app, and the phone can come back for it
-      if (/^[\w-]{16,40}$/.test(q.job) && (q.look || ['read', 'solve', 'talk', 'draw'].includes(q.task))) {
+      if (/^[\w-]{16,40}$/.test(q.job) && (q.look || ['read', 'explain', 'solve', 'talk', 'draw'].includes(q.task))) {
         who.job = q.job; who.got = (Array.isArray(q.got) ? q.got : []).filter(x => /^[\w-]{16,40}$/.test(x)).slice(0, 20);
         const out = await env.BANK.get(env.BANK.idFromName('job:' + await hash(dev + ':' + q.job))).work(q.look ? null : q, who);
         return out ? new Response(out, { headers: { ...CORS, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store, no-transform' } }) : reply({ none: true });
@@ -1106,7 +1127,7 @@ export class Bank extends DurableObject {
     const end = (async () => {
       let o, twin = null; const t0 = Date.now(); let t1 = 0; const tell = x => { if (!t1 && 'm' in x) t1 = Date.now(); say(x); };
       try {
-        twin = ['read', 'solve'].includes(q.task) ? this.env.BANK.get(this.env.BANK.idFromName('same:' + await hash(JSON.stringify([who.dev, RULES(), q.task, q.v, q.lang, !!q.us, q.cur, q.data, q.images])))) : null;
+        twin = ['read', 'explain', 'solve'].includes(q.task) ? this.env.BANK.get(this.env.BANK.idFromName('same:' + await hash(JSON.stringify([who.dev, RULES(), q.task, q.v, q.lang, !!q.us, q.cur, q.data, q.images])))) : null;
         let out = twin && await twin.claim(); const again = !!out; if (!out) { out = await run(q, this.env, this.ctx, main, who, spent, tell); if (twin) await twin.done(out.failed ? null : out).catch(() => {}); }
         const S = spent.list || [], k = q.task + (S.length === 1 ? ':' + S[0].b : S.length ? ':page' : ''); // a page of several problems is a kind of its own
         await main.note([again ? { k: k + ':same' } : { k, ms: Date.now() - t0, first: t1 && t1 - t0, look: spent.look, usd: spent.usd, calls: spent.calls, again: spent.again, problems: S.length, found: S.filter(x => x.first).length, fixed: S.filter(x => x.fixed).length, left: S.filter(x => x.left).length, sure: S.filter(x => x.sure).length, ...Object.fromEntries(['if', 'calc', 'none', 'impossible', 'lack'].map(s => ['st_' + s, S.filter(x => x.st === s).length])) }, ...(spent.faults || []).slice(0, 6).map(f => ({ k: 'draw:no:' + f }))]).catch(() => {});
