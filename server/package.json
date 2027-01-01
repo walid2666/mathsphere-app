@@ -1,0 +1,14 @@
+{
+  "name": "mathsphere-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/gate.mjs",
+    "test:server": "node test.mjs",
+    "test:privacy": "node tests/priv.cjs ../www"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "wrangler": "4.177.0"
+  }
+}
