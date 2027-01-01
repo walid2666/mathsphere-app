@@ -16,7 +16,7 @@ A drawing is right when the pupil SEES the correct picture beside the right step
 | Helper figures worked out from the numbers | `www/svdraw.js` |
 | Primary: in the steps / ready pictures / the readers | `www/kidstep.js` / `www/kiddraw.js` / `www/kidpics.js` with the files named in `www/kidorder.js` |
 
-`www/svplan.js` and the check inside `www/kidask.js` are copies. Edit the server file, then `node server/tests/sync.mjs`.
+The `www/kid*.js` and `www/sv*.js` files are BUILT: edit `src/app/drawing`, `src/app/primary` or `src/app/page` in the private repository `mathsphere-source`, then `node build.mjs` there (skill `clean-code`). `www/svplan.js` is a copy of `server/plan.js` (`node server/tests/sync.mjs`); the check inside `www/kidask.js` comes from `server/worker.js` with the same `node build.mjs`.
 
 ## A fault
 1. Reproduce it with the same problem, language, year and screen. Reasons of each stage: `MWKidStep.log()` in the browser.
