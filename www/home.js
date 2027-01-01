@@ -1153,7 +1153,7 @@
       g.appendChild(ver);
       if (has) {
         const st = el('p', 'mw-upd-st'); const go = btn('mw-btn', '🔄 ' + T('التحقق من التحديثات', 'Check for updates', 'Rechercher des mises à jour', 'Buscar actualizaciones', 'Procurar atualizações'), () => { try { A.checkUpdate(); } catch (e) {} paint(); });
-        const now = btn('mw-btn gold', '✨ ' + T('تحديث الآن', 'Update now', 'Mettre à jour', 'Actualizar', 'Atualizar'), () => { try { A.applyUpdate(); } catch (e) {} }); now.style.display = 'none';
+        const now = btn('mw-btn gold', '✨ ' + T('تحديث الآن', 'Update now', 'Mettre à jour', 'Actualizar', 'Atualizar'), () => mwUpdateNow()); now.style.display = 'none';
         const inst = btn('mw-btn gold', '⬇ ' + T('تنزيل النسخة الجديدة وتثبيتها', 'Download and install the new version', 'Télécharger et installer la nouvelle version', 'Descargar e instalar la nueva versión', 'Transferir e instalar a nova versão'), () => { try { A.installUpdate(); } catch (e) {} }); inst.style.display = 'none';
         const paint = () => {
           if (!st.isConnected && st._t) { clearInterval(st._t); return; }

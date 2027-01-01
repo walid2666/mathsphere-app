@@ -1777,6 +1777,16 @@ body .sv-sheet.tutor .tu-row{background:var(--mw-bg2)}
 .mw-upd.big{top:auto;bottom:calc(84px + env(safe-area-inset-bottom));padding:18px 16px;border-width:2px;box-shadow:0 0 0 100vmax rgba(0,0,0,.55),0 10px 30px rgba(0,0,0,.6)}
 .mw-upd.big .mw-upd-t{font-size:17px;text-align:center;margin-bottom:14px}
 .mw-upd.big .mw-upd-b button{padding:13px;font-size:15.5px}
+.mw-upd.load,.mw-upd.done{bottom:calc(84px + env(safe-area-inset-bottom));pointer-events:none}
+.mw-upd.load .mw-upd-t,.mw-upd.done .mw-upd-t{margin:0;text-align:center}
+.mw-upd-line{height:6px;border-radius:6px;background:rgba(217,180,106,.2);overflow:hidden;margin-top:10px}
+.mw-upd-line i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#e7c987,#c79c4d)}
+.mw-upd.work{inset:0;border:0;border-radius:0;background:radial-gradient(circle at 50% 40%,#141922,#07090d 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px}
+.mw-upd.work .mw-upd-t{font-size:24px;color:#e7c987;margin-bottom:12px}
+.mw-upd-p{font-size:17px;line-height:1.8;max-width:420px}
+.mw-upd.work .mw-upd-line{width:min(260px,70vw);margin-top:26px}
+.mw-upd.work .mw-upd-line i{animation:mwUpdFill 3s ease-out forwards}
+@keyframes mwUpdFill{from{width:4%}to{width:100%}}
 .ls-cnt{font-style:normal;font:800 11.5px system-ui;letter-spacing:.2px;color:#ffc79a;background:rgba(255,106,0,.13);border:1px solid rgba(255,122,40,.6);border-radius:999px;padding:2px 10px;white-space:nowrap;align-self:center;flex:none}
 .cur-lt.has-cnt .mw-new{align-self:center;margin-inline-start:0}
 .cur-lt.has-cnt{flex-wrap:wrap;row-gap:6px}
@@ -1898,7 +1908,7 @@ html[dir=ltr] .ms-pine{left:auto;right:-8px;transform:scaleX(-1)}
 }
 /* battery (web 244): decorations stop moving after 15 s without a touch and behind full-screen overlays; spinners keep turning */
 body.mw-idle *,body.mw-idle *::before,body.mw-idle *::after,body.mw-ovl #app *,body.mw-ovl #app *::before,body.mw-ovl #app *::after{animation-play-state:paused!important}
-body.mw-idle .paper .write,body.mw-idle .spin,body.mw-idle .spin::after,body.mw-idle .loading span,body.mw-idle .mw-bar i,body.mw-idle .tu-mic.on{animation-play-state:running!important}
+body.mw-idle .paper .write,body.mw-idle .spin,body.mw-idle .spin::after,body.mw-idle .loading span,body.mw-idle .mw-bar i,body.mw-idle .mw-upd-line i,body.mw-idle .tu-mic.on{animation-play-state:running!important}
 
 /* web 247: set the school spot on the in-app map (pin stays in the middle, the map moves under it) */
 .mwm-pick{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;display:flex;flex-direction:column;gap:8px;align-items:stretch}
