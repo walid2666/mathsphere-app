@@ -471,18 +471,12 @@
   const arno1 = e => e && (e._arx || e._ar) ? !!(e._arx || e._ar).d : !(e && e.photo && Array.isArray(e.steps)) ? /[٠-٩]/.test(e ? e.answer + every(e).map(x => x.m).join('') : '') : indOf(e) || !/[0-9]/.test(itemNo(nobr(e.problem || '')));
   // a steep curve (a fifth power, an exponential) would squash everything near the marked points flat: then the graph shows what happens there
   window.MWYR = (c, p, v, x) => { let a = 0, b = 0; (p.length ? p : [0]).forEach(q => { for (let i = -10; i <= 10; i++) c.forEach(A => { const y = A.fx(q + i / 10); if (isFinite(y)) { a = Math.min(a, y); b = Math.max(b, y); } }); }); return b - a > 0 && x - v > 60 * (b - a) ? [a - (b - a) * .35, b + (b - a) * .35] : null; };
-  window.MWMx = { put(l, box, r, i) { const o = ind; ind = !!i; try { put(l, box, r); } finally { ind = o; } }, num, ord, arno, latin, dom, lines, covers, draw, fix, copy, page, lang, plain, of, parse, rtl, rows, answers, steps, whole: prep, show(n, t, e) { const old = cur; cur = of(e); n.classList.add('sv-tt'); try { return dom(n, t); } finally { cur = old; } }, mend, read };
+  window.MWMx = { put(l, box, r, i) { const o = ind; ind = !!i; try { put(l, box, r); } finally { ind = o; } }, num, ord, arno, latin, dom, lines, covers, draw, fix, copy, page, lang, plain, of, parse, rtl, rows, answers, steps, whole: prep,
+    // the solver draws a result inside this: `draw` gets it as it is shown, and every formula written meanwhile follows its signs.
+    // The pages of hints go on writing after they are drawn (stays).
+    during(e, stays, draw) { e = stays ? prep(e) : steps(e); const old = cur; cur = of(e); hold = stays ? cur : null; try { draw(e); } finally { cur = old; } },
+    // one line of a typed question with x, y maths, set in `n`
+    typed(n, t) { const old = cur; cur = { ind: false, r: false, eng: 1 }; try { if (!dom(n, t)) n.textContent = t; return n; } finally { cur = old; } },
+    show(n, t, e) { const old = cur; cur = of(e); n.classList.add('sv-tt'); try { return dom(n, t); } finally { cur = old; } }, mend, read };
   const S = window.Solver;
-  if (S) ['_render', 'renderHints'].forEach(k => { const f = S[k]; if (f) S[k] = function (e) { e = k === '_render' ? steps(e) : prep(e); arguments[0] = e; const old = cur; cur = of(e); hold = k === 'renderHints' ? cur : null; try { return f.apply(this, arguments); } finally { cur = old; } }; });
-  // a question that mixes Arabic words with x, y maths is unreadable in a plain text box: once solved it is shown typeset; a tap goes back to writing
-  if (S && S.wipeSee) {
-    let q = null; const off = () => { if (q) { q.remove(); q = null; S.input.classList.remove('sv-hid'); } };
-    const on = () => { const t = S.input, v = t && t.value.trim(); off(); if (!v || !t.parentNode || document.activeElement === t || !/[\u0621-\u064A]{3,}/.test(v) || !latin(v) || !/[=^/+*−-]/.test(v)) return;
-      q = el('sv-qv'); q.dir = 'rtl'; q._v = t.value; const c0 = cur; cur = { ind: false, r: false, eng: 1 }; try { window.MWQ.br(v).split('\n').forEach(x => { const d = document.createElement('div'); q.appendChild(d); if (!dom(d, x)) d.textContent = x; }); } finally { cur = c0; }
-      q.onclick = () => { off(); t.focus(); }; t.parentNode.insertBefore(q, t); t.classList.add('sv-hid'); };
-    const w0 = S.wipeSee, k0 = S.key, r0 = S.run; S.wipeSee = function () { if (q && q._v !== this.input.value) off(); return w0.apply(this, arguments); };
-    if (k0) S.key = function () { off(); return k0.apply(this, arguments); };
-    S.run = function () { off(); const r = r0.apply(this, arguments); setTimeout(on, 0); return r; };
-    document.addEventListener('focusin', e => { if (q && e.target === S.input) off(); });
-  }
 })();

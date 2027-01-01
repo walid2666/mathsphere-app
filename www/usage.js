@@ -72,7 +72,6 @@
   addEventListener('online', () => { if ((st.q || []).length) later(5000); });
 
   // what is opened: each only adds one to a counter in memory
-  const wrap = (o, k, f) => { const g = o && o[k]; if (typeof g !== 'function') return; o[k] = function () { try { f.apply(this, arguments); } catch (e) {} return g.apply(this, arguments); }; };
   App.on('home', () => { if (!st.off) setTimeout(visit, 0); });
   let part = '';
   const opened = k => { if (k !== part) { part = k; add('part:' + k); } };
@@ -80,7 +79,7 @@
   App.on('kidLessons', (y, id) => { if (!id) opened('learn'); });
   Adv.on('go', t => { if (/^(learn|practice|cards|daily|duel|mist|plan|exam|me)$/.test(t)) opened(t); });
   let last = '', sol = null;
-  wrap(window.Adv, 'richLesson', L => { const t = L && L.title && (typeof L.title === 'string' ? L.title : L.title.ar || L.title.en); if (!t || t === last) return; last = t; add('lesson:' + String(t).replace(/\s+/g, ' ').trim().slice(0, 70)); });
+  Adv.on('text', L => { const t = L && L.title && (typeof L.title === 'string' ? L.title : L.title.ar || L.title.en); if (!t || t === last) return; last = t; add('lesson:' + String(t).replace(/\s+/g, ' ').trim().slice(0, 70)); });
   Adv.on('paper', add);
   Solver.on('solved', function () { if (this.last && this.last !== sol && !this.redrawing) add('solve'); sol = this.last; });
   Solver.on('photo', () => add('photo')); Solver.on('board', () => add('part:board'));
