@@ -393,7 +393,7 @@
       }
       const O0 = out.length; let row = [], w = 0; const end = () => { if (row.length) out.push(line(row, w, R, gap)); row = []; w = 0; };
       W.forEach(u => { const add = (row.length && u.sp ? gap : 0) + u.b.w; if (row.length && u.sp && w + add > max) { let k = 0; row.forEach((q, i) => { if (q.cm) k = i + 1; }); const wd = l => l.reduce((t, q, i) => t + (i && q.sp ? gap : 0) + q.b.w, 0), T = u.q && k && k < row.length ? row.slice(k) : []; if (T.length && wd(T) < max * .3) { row = row.slice(0, k); w = wd(row); end(); row = T; w = wd(T) + gap + u.b.w; } else { end(); w = u.b.w; } } /* «د هـ» goes down with its «= ٢ سم» */ else w += add; row.push(u); }); end();
-      if (an && t.length < 60 && /:$/.test(t) && !/=/.test(t)) out.slice(N1).forEach(L => { L.rq = 1; }); // the name of a part stays with its results
+      if (an && t.length < 60 && /:$/.test(t) && !/=/.test(t)) out.slice(N1).forEach((L, i) => { L.rq = 1; if (!i) L.nm = t; }); // the name of a part stays with its results
       // no single short thing (60°) and no bare result (= 13 N) alone on the last line: what stands before it comes along
       if (out.length > O0 + 1) { const Z = out[out.length - 1], Y = out[out.length - 2]; const lone = Z.U[0].q && Z.U.length < 4 && Z.w < max * .3 && Y.U.length > 1 && Y.U[Y.U.length - 1].q && Y.U[Y.U.length - 1].b.w + gap + Z.w < max; if (lone || Z.U.length === 1 && Z.w < MX * .12 && Y.U.length > 3) { const u = Y.U[Y.U.length - 1], y = Y.U.slice(0, -1), wd = l => l.reduce((t, q, i) => t + (i && q.sp ? gap : 0) + q.b.w, 0); Z.U[0].sp = true; const z = [u, ...Z.U]; out.splice(-2, 2, line(y, wd(y), R, gap), line(z, wd(z), R, gap)); } }
     });

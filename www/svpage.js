@@ -5,7 +5,8 @@
    Called by Wi in solver.js. Must parse on Chromium 80. Tests: server/tests/pages.cjs */
 (function () {
   'use strict';
-  const PW = 1240, PH = 1754, TOP = 118, END = PH - 88, AR = /[\u0600-ۿ]/, PIC = /^\ue900/, BIG = .5; // BIG: a step higher than this part of the page may go on over the page end, if that saves a page
+  const PW = 1240, PH = 1754, FINE = 1.75, // the sheet on the screen; files are drawn FINE times larger, about 260 dots an inch
+     TOP = 118, END = PH - 88, AR = /[\u0600-ۿ]/, PIC = /^\ue900/, BIG = .5; // BIG: a step higher than this part of the page may go on over the page end, if that saves a page
   const AIR = [{ u: 58, g: 22, b: 20, s: 10, U: 64 }, { u: 54, g: 18, b: 18, s: 6, U: 60 }, { u: 50, g: 14, b: 16, s: 2, U: 56 }, { u: 47, g: 11, b: 14, s: 0, U: 54 }]; // u: height of a text line, g: room round a formula, b: in the answer box, s: before a step, U: ruled line of handwriting
   const TONE = { hyp: ['#eef4fc', '#3f6fb0', '#24528f', '#14263f'], none: ['#fdecea', '#d32f2f', '#8c1d18', '#b3261e'], warn: ['#fff0e6', '#e65100', '#a63a00', '#3b2a20'], ok: ['#fff176', '#f2a900', '#7a4b00', '#a3150d'] };
   const MORE = { ar: ' (تابع)', en: ' (continued)', fr: ' (suite)', es: ' (continuación)', pt: ' (continuação)' };
@@ -37,10 +38,12 @@
       } else {
         x.font = font(k); const rtl = k === 'm' || k === 'ans' ? AR.test(b.t) : ar, off = k === 'm' || k === 'ans' ? 30 : k === 'why' ? 40 : 0, max = PW - 240 - off - (k === 'ans' ? 40 : 0), L = window.MWMx && MWMx.lines(x, b, max), X0 = ar ? m.s - off : m.s + off;
         if (k === 'ans' || k === 'warn') {
-          const F0 = font(k), FL = `600 ${hand ? nas ? 42 : ar ? 40 : 44 : 34}px ${face}`, R = L ? L.map(q => ({ L: q, w: q.w * q.k, a: q.a * q.k, d: q.d * q.k, rq: q.rq })) : wrap(b.t, max).map(t => ({ t: fix(t), w: x.measureText(fix(t)).width, a: hand ? 40 : 34, d: hand ? 18 : 14 }));
-          x.font = FL; const wide = t => { const l = wrap(t, PW - 300); return { l, w: Math.max(...l.map(z => x.measureText(z).width)) }; }, H1 = wide(b.l || ''), H2 = wide((b.l || '') + (MORE[lang] || MORE.en)), LH = hand ? 52 : 44;
-          const B = { id: ++box, tone: TONE[k === 'warn' ? 'warn' : b.tone] || TONE.ok, warn: k === 'warn', F0, FL, H1, H2, LH, rtl, w: Math.max(H1.w, ...R.map(r => r.w)) + 64, head: z => (hand ? 64 : 54) + ((z ? H1 : H2).l.length - 1) * LH + 6, over: A => 10 + A.b * .5 };
-          R.forEach((r, n) => add({ box: B, n, row: r, h: A => r.a + r.d + A.b, tie: r.rq }));
+          const F0 = font(k), FL = `600 ${hand ? nas ? 42 : ar ? 40 : 44 : 34}px ${face}`, R = L ? L.map(q => ({ L: q, w: q.w * q.k, a: q.a * q.k, d: q.d * q.k, rq: q.rq, nm: q.nm })) : wrap(b.t, max).map(t => ({ t: fix(t), w: x.measureText(fix(t)).width, a: hand ? 40 : 34, d: hand ? 18 : 14 }));
+          x.font = FL; const wide = t => { x.font = FL; const l = wrap(t, PW - 300); return { l, w: Math.max(...l.map(z => x.measureText(z).width)) }; }, H1 = wide(b.l || ''), H2 = wide((b.l || '') + (MORE[lang] || MORE.en)), LH = hand ? 52 : 44;
+          const B = { id: ++box, tone: TONE[k === 'warn' ? 'warn' : b.tone] || TONE.ok, warn: k === 'warn', F0, FL, H1, H2, LH, rtl, w: Math.max(H1.w, ...R.map(r => r.w)) + 64, title: r => r.n === 0 ? H1 : r.part ? wide((b.l || '') + (MORE[lang] || MORE.en) + ' – ' + r.part) : H2, head: t => (hand ? 64 : 54) + (t.l.length - 1) * LH + 6, over: A => 10 + A.b * .5 };
+          // a long box goes on over the page end between two parts; inside a part only when the part is long itself, and then its name is said again
+          const tall = {}; let q = -1, part = ''; const W0 = R.map(r => { if (r.nm) { q++; part = r.nm; } return { q, part }; }); W0.forEach((w, n) => { tall[w.q] = (tall[w.q] || 0) + R[n].a + R[n].d + 20; });
+          R.forEach((r, n) => add({ box: B, n, row: r, h: A => r.a + r.d + A.b, tie: r.rq, part: r.rq ? '' : W0[n].part.replace(/:$/, ''), inside: q > 0 && !r.rq && tall[W0[n].q] < (END - TOP) * .5 }));
         } else if (L) L.forEach((q, n) => add({ pic: !!q.ks, tie: q.hd, top: A => k === 'sec' && !n ? A.u * .35 : 0, h: A => q.ks && !hand ? q.a + q.d + A.g * .6 : hand ? snap(q.a + q.d + 4, A) : Math.max(pitch(A) * (k === 'title' ? 1.15 : 1), q.a + q.d + A.g), draw(c, y, A) { const H = this.h(A); c.font = font(k); c.fillStyle = colour(k); MWMx.draw(c, q, X0, hand && H <= A.U ? y + H - A.U * .28 : y + (H - q.a - q.d) / 2 + q.a, ar); } }));
         else wrap(b.t, max).forEach((t, n) => add({ top: A => k === 'sec' && !n ? A.u * .35 : 0, h: A => hand ? A.U : A.u * (k === 'title' ? 1.15 : 1), draw(c, y, A) {
           const N = o.noise(t), T = v => (N() * 2 - 1) * v, Y = y + pitch(A) * .72; c.save(); c.font = font(k); c.direction = rtl ? 'rtl' : 'ltr'; c.textAlign = ar ? 'right' : 'left'; c.fillStyle = colour(k);
@@ -61,6 +64,7 @@
       else if (r.k === 'head') r.cut = at < 2 || count[r.i] - at < 2 ? null : 0; // a long problem text goes on, never one line alone
       else if (r.pic || r.k === 'why' || r.k === 'qed') r.cut = null; // a drawing and a reason stay with their line
       else if (p.k === 't') r.cut = null;
+      else if (r.inside) r.cut = null;
       else r.cut = size[r.unit] > BIG * (END - TOP) && !(r.box && (at < 2 || count[r.i] - at < 2)) ? 1 : null;
     });
     return { rows, m, hand, ar, H };
@@ -71,7 +75,7 @@
     const R = M.rows, snapTo = y => M.hand ? TOP + Math.ceil((y - TOP) / A.U - 1e-6) * A.U : y; let y = TOP, b = null;
     for (let j = i; j < R.length; j++) {
       const r = R[j]; let end;
-      if (r.box) { if (!b || b.B !== r.box) b = { B: r.box, y: y + (j > i ? 10 : 2), h: r.box.head(r.n === 0) + r.box.over(A), rows: [], first: r.n === 0 }; b.h += r.h(A); b.rows.push(r); b.last = r.n; end = b.y + b.h + 4; if (end > END) { if (b.rows.length === 1 && j === i) { /* higher than a page: nothing can be done */ } else return; } y = snapTo(end + 10); each(j, end, null, b); }
+      if (r.box) { if (!b || b.B !== r.box) b = { B: r.box, y: y + (j > i ? 10 : 2), t: r.box.title(r), rows: [] }; if (!b.h) b.h = r.box.head(b.t) + r.box.over(A); b.h += r.h(A); b.rows.push(r); b.last = r.n; end = b.y + b.h + 4; if (end > END) { if (b.rows.length === 1 && j === i) { /* higher than a page: nothing can be done */ } else return; } y = snapTo(end + 10); each(j, end, null, b); }
       else { b = null; const t = j > i ? r.top(A) : 0, a = M.hand ? snapTo(y + t) : y + t, h = r.h(A), need = a + Math.min(h, r.pic ? h : r.k === 'graph' ? h : h); if (need > END + 1 && j > i) return; y = a + h; each(j, y, a, null); }
     }
   }
@@ -100,8 +104,8 @@
   }
 
   // ---------- drawing
-  function paint(M, S, n, o, H) {
-    const c = document.createElement('canvas'), x = c.getContext('2d'), { hand, ar, m } = M, A = S.A, P = S.pages[n]; c.width = PW; c.height = H;
+  function paint(M, S, n, o, H, k) {
+    const c = document.createElement('canvas'), x = c.getContext('2d'), { hand, ar, m } = M, A = S.A, P = S.pages[n]; k = k || 1; c.width = Math.round(PW * k); c.height = Math.round(H * k); x.scale(k, k);
     x.fillStyle = hand ? '#fdfbf4' : '#ffffff'; x.fillRect(0, 0, PW, H);
     if (hand) { x.strokeStyle = 'rgba(80,130,200,.28)'; x.lineWidth = 2; for (let y = TOP + A.U * .72 + 12; y < H - 60; y += A.U) { x.beginPath(); x.moveTo(0, y); x.lineTo(PW, y); x.stroke(); } x.strokeStyle = 'rgba(220,70,70,.55)'; x.lineWidth = 3; const q = ar ? PW - 120 : 120; x.beginPath(); x.moveTo(q, 0); x.lineTo(q, H); x.stroke(); }
     x.textBaseline = 'alphabetic'; x.fillStyle = '#7a8496'; x.font = '400 26px "Segoe UI", Roboto, Arial, sans-serif'; x.direction = ar ? 'rtl' : 'ltr'; x.textAlign = 'start'; x.fillText(o.title || 'MathSphere', ar ? PW - 90 : 90, 70); x.textAlign = ar ? 'left' : 'right'; x.fillText(String(n + 1), ar ? 90 : PW - 90, H - 44);
@@ -113,8 +117,8 @@
       r.draw(x, a, A);
     });
     boxes.forEach(b => { // the frame is as high as the rows that stand in it
-      const B = b.B, T = B.tone, h = b.to, hd = b.first ? B.H1 : B.H2, W = Math.max(B.w, hd.w + 64), X = ar ? m.s - W + 20 : m.s - 20, Y = b.y, k = 22; x.save(); x.fillStyle = T[0]; x.strokeStyle = T[1]; x.lineWidth = 5; x.beginPath(); x.moveTo(X + k, Y); x.arcTo(X + W, Y, X + W, Y + h, k); x.arcTo(X + W, Y + h, X, Y + h, k); x.arcTo(X, Y + h, X, Y, k); x.arcTo(X, Y, X + W, Y, k); x.closePath(); x.fill(); x.stroke();
-      const q = ar ? X + W - 32 : X + 32; x.textAlign = ar ? 'right' : 'left'; x.direction = ar ? 'rtl' : 'ltr'; x.fillStyle = T[2]; x.font = B.FL; hd.l.forEach((t, i) => x.fillText(B.warn && !i ? '⚠ ' + t : t, q, Y + (hand ? 46 : 40) + i * B.LH)); let y = Y + B.head(b.first); x.fillStyle = T[3];
+      const B = b.B, T = B.tone, h = b.to, hd = b.t, W = Math.max(B.w, hd.w + 64), X = ar ? m.s - W + 20 : m.s - 20, Y = b.y, k = 22; x.save(); x.fillStyle = T[0]; x.strokeStyle = T[1]; x.lineWidth = 5; x.beginPath(); x.moveTo(X + k, Y); x.arcTo(X + W, Y, X + W, Y + h, k); x.arcTo(X + W, Y + h, X, Y + h, k); x.arcTo(X, Y + h, X, Y, k); x.arcTo(X, Y, X + W, Y, k); x.closePath(); x.fill(); x.stroke();
+      const q = ar ? X + W - 32 : X + 32; x.textAlign = ar ? 'right' : 'left'; x.direction = ar ? 'rtl' : 'ltr'; x.fillStyle = T[2]; x.font = B.FL; hd.l.forEach((t, i) => x.fillText(B.warn && !i ? '⚠ ' + t : t, q, Y + (hand ? 46 : 40) + i * B.LH)); let y = Y + B.head(hd); x.fillStyle = T[3];
       b.rows.slice(0, b.show).forEach(({ row: r }) => { y += r.a + A.b * .4; x.font = B.F0; if (r.L) MWMx.draw(x, r.L, q, y, ar); else { x.direction = B.rtl ? 'rtl' : 'ltr'; x.fillText(r.t, q, y); } y += r.d + A.b * .6; }); x.restore();
     });
     P.drawn = drawn; return c;
@@ -124,7 +128,8 @@
     await fonts(); const M = measure(items, o); if (!M.rows.length) M.rows.push({ unit: 0, k: 't', i: 0, cut: 0, top: () => 0, h: () => 0, draw() { } });
     const S = plan(M), out = S.pages.map((p, n) => paint(M, S, n, o, PH));
     // a picture of the last page ends where its content ends; PDF and print keep the whole A4 sheet
-    const z = S.pages.length - 1, h = Math.ceil(S.pages[z].y + 110); if (h < PH * .92) out[z].mwFit = () => paint(M, S, z, o, h);
+    const z = S.pages.length - 1, h = Math.ceil(S.pages[z].y + 110); const low = h < PH * .92;
+    out.forEach((c, n) => { c.mwPdf = () => paint(M, S, n, o, PH, FINE); c.mwBig = low && n === z ? () => paint(M, S, z, o, h, FINE) : c.mwPdf; }); if (low) out[z].mwFit = () => { const c = paint(M, S, z, o, h); c.mwBig = out[z].mwBig; return c; };
     out.plan = { pages: S.pages.map(p => ({ from: p.i, to: p.j, fill: +p.fill.toFixed(3), drawn: p.drawn, bottom: p.y, cut: p.j < M.rows.length && !!M.rows[p.j].cut })), rows: M.rows.length, level: S.level, cost: S.c, kinds: M.rows.map(r => r.k + (r.pic ? '*' : '')), units: M.rows.map(r => r.unit), cuts: M.rows.map(r => r.cut) }; window.MWPage.last = out.plan; return out;
   }
   window.MWPage = { make, measure, plan, fill, LOW, PH, TOP, END };
