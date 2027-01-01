@@ -78,7 +78,7 @@
   function lostCard(e, i, box) { const c = box.querySelector('.sv-err,.hl.err'); if (!c || c._q) return; c._q = 1; c.textContent = window.MWLost(S.sl()); const b = el('button', 'rq-b', T('حلّ هذه المسألة وحدها', 'Solve this problem alone', 'Résoudre ce problème seul', 'Resolver solo este problema', 'Resolver só este problema')); b.type = 'button'; b.onclick = z => { z.stopPropagation(); solveOne(i, b); }; c.append(el('br'), b); }
   let busy = false;
   async function solveOne(i, b) {
-    const r = S.last, old = items(r)[i]; if (busy || !old || !old.lost) return; busy = true; const t0 = b.textContent; b.disabled = true; b.textContent = T('جارٍ حلّ المسألة…', 'Solving…', 'Résolution…', 'Resolviendo…', 'A resolver…'); let why = '';
+    const r = S.last, old = items(r)[i]; if (busy || !old || !old.lost) return; busy = true; const t0 = b.textContent; b.disabled = true; b.textContent = T('جاري حل المسألة…', 'Solving…', 'Résolution…', 'Resolviendo…', 'A resolver…'); let why = '';
     const it = { photo: true, label: old.label, problem: old.problem, kind: 'photo', ...(old.fig ? { fig: true } : {}) };
     try { let img = null; if (old.fig && window.MWShot && MWShot.src) img = await fetch(MWShot.src).then(x => x.blob()).catch(() => null); await S.askItems([it], { img, all: r.multi }, r.lang || S.sl()); if (window.MWMx) MWMx.fix(it); if (!it.steps || !it.steps.length && !it.cases) why = 'lost'; } catch (x) { why = x && x.code || 'lost'; }
     busy = false; if (S.last !== r) return; // the student has opened something else
