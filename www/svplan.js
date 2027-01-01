@@ -6,7 +6,8 @@
    Nothing in this file knows a particular problem: it reads relations, names, counts and data. No AI, no page, no network. */
 
 /* ---------- text ---------- */
-const AR = '\\u0621-\\u064A', dig = s => String(s == null ? '' : s).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g, '.').replace(/[−–]/g, '-').replace(/[\u200e\u200f\u2066-\u2069\u0640]/g, '');
+const AR = '\\u0621-\\u064A';
+const dig = s => String(s == null ? '' : s).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g, '.').replace(/[−–]/g, '-').replace(/[\u200e\u200f\u2066-\u2069\u0640]/g, '');
 const flat = s => dig(s).replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase();
 const has = (t, ar, la) => new RegExp('(?:^|[^' + AR + '])[وفثبل]?(?:ال|لل)?(?:' + ar + ')(?![' + AR + '])' + (la ? '|(?:^|[^a-zà-ÿ])(?:' + la + ')(?![a-zà-ÿ])' : '')).test(t);
 const COUNT = { 'واحد': 1, 'واحده': 1, 'اثنين': 2, 'اثنان': 2, 'اثنتين': 2, 'ثلاث': 3, 'ثلاثه': 3, 'اربع': 4, 'اربعه': 4, 'خمس': 5, 'خمسه': 5, 'ست': 6, 'سته': 6, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, deux: 2, trois: 3, dos: 2, tres: 3, dois: 2, duas: 2 };
@@ -1069,5 +1070,5 @@ const rawUnit = (problem, u) => { const m = new RegExp('\\d\\s*([\\u0621-\\u064A
 /* «س = {١، ٢، ٣}» · "A = {2, 4, 6}" */
 function sets(problem) { const o = []; dig(problem).replace(/([A-Z]|[\u0621-\u064A]ـ?|[\u0621-\u064A]{2,20}|[A-Za-z]{2,20})\s*=\s*\{([^{}]{1,160})\}/g, (m, n, e) => { const E = [...new Set(e.split(/\s*[,،؛;]\s*/).map(x => x.trim()).filter(Boolean))]; if (E.length && E.length <= 12 && !E.some(x => /\.\.|…|:|\|/.test(x)) && !o.some(r => r[0] === n)) o.push([n, ...E]); return m; }); return o; }
 
-window.MWPlan = { flat, numbers, clauses, pairs, points, relations, both, shares, demand, asFrac, sidesOf, purpose, partsOfPlan, shapedParts, dressed, polyArea, planOf, gridOf, planFault, composite, regionsOf, areaIn, boxIn, holds, nest, composeFault, composeSeen, elements, demands, shapeSaid, thing, cut, wears, RENDERER, GEOMETRY, visual, look, verify, shows, measure, corners, shapeOf, unmet, hard, cover, tuples, refill, due, shown, choices, chosenOf, bracketsOf, intervals, parity, final, oneGap, results, gaps, bridge, span, lettered, register, place, only, split, sheet, tally, STATES, model, settle, verdict, foreign, goneName, leftName, cutSay, names, stepOf, conditions, construct, chosen, unseen, worth, placed, scene, boxScene, special, build, sets };
+window.MWPlan = { dig, flat, numbers, clauses, pairs, points, relations, both, shares, demand, asFrac, sidesOf, purpose, partsOfPlan, shapedParts, dressed, polyArea, planOf, gridOf, planFault, composite, regionsOf, areaIn, boxIn, holds, nest, composeFault, composeSeen, elements, demands, shapeSaid, thing, cut, wears, RENDERER, GEOMETRY, visual, look, verify, shows, measure, corners, shapeOf, unmet, hard, cover, tuples, refill, due, shown, choices, chosenOf, bracketsOf, intervals, parity, final, oneGap, results, gaps, bridge, span, lettered, register, place, only, split, sheet, tally, STATES, model, settle, verdict, foreign, goneName, leftName, cutSay, names, stepOf, conditions, construct, chosen, unseen, worth, placed, scene, boxScene, special, build, sets };
 })();
