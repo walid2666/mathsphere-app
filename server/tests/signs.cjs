@@ -82,6 +82,39 @@ const W = process.argv[2] || require('path').join(__dirname, '../../www');
     }
     r['a sheet with three graphs'] = { n, bad };
   }
+  // brackets that hold only a fraction (Walid, 2027-01-01, choices أ and د of his sheet): gone where the bar is enough, kept where they mean a product, a function or a base
+  {
+    const bad = []; let n = 0; const L = [['ل = (١/٤) π نق²', 0], ['م = (١/٢) × ٢نق × ع', 0], ['ل = −(١/٤)س²', 0], ['قيمة (١/٤) π نق²', 0], ['ل = ٣(١/٤)', 1], ['د(١/٢) = ٣', 1], ['ل = (١/٢)^٣', 1], ['ل = جا (١/٢)س', 1], ['ل = (١/٢ + ١)س', 1]];
+    a.srv = async q => q.task === 'solve' ? { end: { problems: q.data.items.map((it, i) => ({ i, problem: it.problem, ck: 'ok', steps: L.map((l, k) => ({ t: 'الخطوة ' + k, m: l[0] })), items: [], answer: 'ل = ١' })) } } : { error: 'failed', status: 502 };
+    await a.solve([{ label: '13', text: 'احسب مساحة الشكل المقابل ل بدلالة نق' }, { label: '14', text: 'احسب محيط الشكل المقابل ل بدلالة نق' }], 1500);
+    const g = await a.p.evaluate(() => ({ b: [...Solver.mainOut.querySelector('.sv-sub-body').querySelectorAll('.sv-m')].map(x => !!x.querySelector('.mx-b')), t: Solver.mainOut.innerText.replace(/\s+/g, ' ') }));
+    L.forEach(([t, w], k) => { n++; if (g.b[k + 1] !== !!w) bad.push(t + ' ' + g.b[k]); });
+    n++; if (/السؤال ال/.test(g.t) || (g.t.match(/السؤال (?:13|١٣)/g) || []).length < 2) bad.push('one form of the number of a question: ' + g.t.slice(-200));
+    r['brackets round a fraction, name of a question'] = { n, bad };
+  }
+  // the printed solution of the sheet belongs to another question (Walid's question 25): said above our solution, on the page and in the files; nothing is asked when the sheet prints none
+  {
+    const bad = []; let n = 0, asked = 0;
+    a.srv = async q => q.task === 'solve' ? { end: { problems: q.data.items.map((it, i) => ({ i, problem: it.problem, ck: 'ok', steps: [{ t: 'الرأس', m: '(٠ ، ٣)' }], items: [], answer: 'رأسه (٠ ، ٣)' })) } } : q.task === 'sheet' ? (asked++, { items: [{ i: 0, bad: [{ n: 'المدى', was: '[٣ ، ∞[', now: ']−∞ ، ٣]' }] }] }) : { error: 'failed', status: 502 };
+    for (const printed of ['المدى = [٣ ، ∞[', '']) {
+      await a.solve([{ label: '25', text: 'ارسم المنحنى د(س) = ٣ − س²', printed }, { label: '26', text: 'ارسم المنحنى د(س) = ١ − (س + ٢)²' }], 2500);
+      const g = await a.p.evaluate(async () => { let L; const mk = MWPage.make; MWPage.make = async function () { L = arguments[0]; return mk.apply(this, arguments); }; const C = CanvasRenderingContext2D.prototype, fill = C.fillText, move = C.moveTo; let X0 = 0, out = 0; C.moveTo = function (x) { X0 = x - 22; return move.apply(this, arguments); }; C.fillText = function (t, x) { if (/^⚠/.test(t) && this.textAlign === 'right' && x - this.measureText(t).width < X0 + 8) out++; return fill.apply(this, arguments); }; await Solver.openExport(); Object.assign(C, { fillText: fill, moveTo: move}); MWPage.make = mk; return { out, card: [...Solver.mainOut.querySelectorAll('.sv-warn9')].map(x => x.innerText.replace(/\s+/g, ' ')), file: L.filter(x => x.k === 'warn').map(x => x.l + ' ' + x.t) }; });
+      n += 3; if (g.out) bad.push('the name of the notice leaves its frame'); if (g.card.length !== (printed ? 1 : 0) || printed && !/المطبوع.*٣.*الصحيح.*٣/.test(g.card[0])) bad.push('screen ' + JSON.stringify(g)); if (g.file.length !== (printed ? 1 : 0)) bad.push('file ' + JSON.stringify(g));
+    }
+    n++; if (asked !== 1) bad.push('asked ' + asked); r['printed solution of another question'] = { n, bad };
+  }
+  // a sheet of graphs (Walid's questions 24 to 26): every drawing is done, none is called "not completely shown"; no number of an axis stands under the name of a point; the name of the notice stays inside its frame
+  {
+    const bad = []; let n = 0; const I = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    for (const lang of ['ar', 'en']) {
+      const Q = Array.from({ length: 6 }, (_, i) => { const a = i < 2 ? [1, -1][i] : [1, -1, 2][I(0, 2)], h = I(-4, 4), k = i < 2 ? 0 : I(-4, 4), f = x => a * (x - h) ** 2 + k, e = `${a === 1 ? '' : a === -1 ? '−' : a}(x ${h < 0 ? '+ ' + -h : '− ' + h})² ${k < 0 ? '− ' + -k : '+ ' + k}`; return { e, f, h, P: [-2, -1, 0, 1, 2].map(d => `(${h + d}, ${f(h + d)})`.replace(/-/g, '−')).join(', ') }; });
+      a.srv = async q => q.task === 'solve' ? { end: { problems: q.data.items.map((it, i) => ({ i, problem: it.problem, ck: 'ok', requiresDiagram: true, steps: [{ t: lang === 'ar' ? 'بتعيين بعض النقاط' : 'Some points', m: lang === 'ar' ? Q[i].P.replace(/, (?=[−\d]+\))/g, ' ، ') : Q[i].P }], asks: [{ id: '1', part: '', n: lang === 'ar' ? 'رسم الشكل البياني' : 'Graph', k: 'draw', s: 'ok', v: '' }], items: [], answer: 'V' })) } } : { error: 'failed', status: 502 };
+      await a.solve(Q.map((q, i) => ({ label: String(i + 1), text: lang === 'ar' ? 'ارسم الشكل البياني للدالة د(س) = ' + q.e.replace(/x/g, 'س') : 'Draw the graph of f(x) = ' + q.e })), 4000);
+      const g = await a.p.evaluate(() => ((MWState.last || {}).M || []).map(m => ({ n: (m.see || {}).n, bad: (m.see || { bad: ['not looked at'] }).bad, s: m.draws.map(d => d.s).join() })));
+      n += 6; if (g.length !== 6) bad.push('bodies ' + g.length); g.forEach((z, i) => { if (lang === 'ar' && !z.n || z.bad.length || z.s !== 'done') bad.push(lang + ' ' + Q[i].e + ' ' + JSON.stringify(z)); });
+    }
+    r['a sheet of graphs: drawn, shown, nothing on top of anything'] = { n, bad };
+  }
   // 7. typed functions: |x − 2| and 2^x as the book writes them, in the steps, the answer and the label of the graph
   {
     const bad = []; let n = 0;

@@ -5,6 +5,7 @@ import http from 'node:http'; import { spawn } from 'node:child_process'; import
 import { judge, model } from './engine.js';
 const ELL = JSON.parse(readFileSync(join(import.meta.dirname, 'ellipse.json'), 'utf8')), ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', page = null, slow = 1, sheet = null, read = null, whole = null, repair = () => ({}), fill = () => [], marks = () => [];
 const DRAW = { step: 1, kind: 'parts', values: [24, 16, 32], labels: ['a', 'b', 'c'], rows: [], axis: [], op: '', rule: '', example: false, say: 'three parts' };
+let wrong = [];
 const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { try { return r.end(readFileSync(join(HERE, q.url))); } catch { r.writeHead(404); return r.end(); } } let b = ''; q.setEncoding('utf8').on('data', c => b += c).on('end', () => {
   const m = JSON.parse(b); seen.push({ ...m, key: q.headers['x-api-key'] });
   const send = (s, o) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
@@ -20,6 +21,7 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   else if (p.draws) out = { draws: mode === 'baddraw' || mode === 'haikubad' && m.model.includes('haiku') ? [{ ...DRAW, values: [24, 17, 32] }] : [DRAW] };
   else if (p.text) out = { k: /خطأ/.test(JSON.parse(last).question) ? 'fixed' : 'answer', text: 'لأن\n= ٢', steps: [{ t: 'a', m: 'b' }], answer: '7' };
   else if (p.items && p.items.items.properties.student) out = { items: [{ label: '1', problem: '2+2', student: '5', correct: false, right: '4', note: 'n', lines: [], first_wrong: 0, why: '', topic: 'lin' }] };
+  else if (p.items && p.items.items.properties.bad) out = { items: JSON.parse(last).map(x => ({ id: x.id, bad: wrong })) };
   else if (p.items) out = { items: JSON.parse(last) };
   else if (p.problems.items.properties.fig && read) out = { problems: read, arabic_digits: true, ...(whole ? { page: whole } : {}) };
   else if (p.problems.items.properties.fig) out = { problems: mode === 'other' ? [{ label: '1', maths: false, text: '', fig: false }] : [{ label: '1', maths: true, text: '2+2', fig: false }, ...(mode === 'mixed' ? [{ label: '2', maths: false, text: '', fig: false }] : [])] };
@@ -264,6 +266,12 @@ await t('the solver may write anything into "check": it never breaks a solution'
 });
 await t('reading: a sign with two readings is asked about, never a doubt that is not in the text', async () => {
   read = [{ label: '1', maths: true, fig: false, text: 'أوجد ٣ن + ١ = ٧', doubts: [{ at: '٣ن', a: '٣ن', b: '٢ن', why: '' }, { at: 'zz', a: '', b: 'y', why: '' }, { at: '٧', a: '٧', b: '٧', why: '' }] }]; const p = (await call({ task: 'read', lang: 'ar', images: img }, T)).problems[0]; read = null; assert.deepEqual(p.doubts, [{ at: '٣ن', b: '٢ن', why: '' }]);
+});
+await t('a printed solution of another question: only a statement that stands on the sheet and differs in more than its form is called wrong', async () => {
+  wrong = [{ n: 'المدى', was: '[٣ ، ∞[', now: ']−∞ ، ٣]' }, { n: 'المدى', was: ']−∞ ، ٣]', now: ']−∞ ، ٣]' }, { n: 'الرأس', was: '(٠ ، ٣)', now: '[٠ ، ٣[' }, { n: 'س', was: '□٣', now: '٥' }];
+  const ask = printed => call({ task: 'sheet', lang: 'ar', data: { items: [{ problem: 'ارسم د(س) = ٣ − س²', steps: [], answer: 'رأسه (٠ ، ٣)', printed }] } }, T);
+  let r = await ask('الرأس (٠ ، ٣)\nالمدى = [٣، ∞['); assert.deepEqual([r.s, r.items], [200, [{ i: 0, bad: [{ n: 'المدى', was: '[٣ ، ∞[', now: ']−∞ ، ٣]' }] }]]); assert.equal(seen.at(-1).model, 'claude-sonnet-5-6');
+  r = await ask('الرأس (٠ ، ٣)'); assert.deepEqual(r.items, []); r = await ask(''); assert.equal(r.s, 400); wrong = [];
 });
 await t('pressed twice, or sent again within the hour: one answer, one payment, one count; another grade is another problem', async () => {
   slow = 5; const b = { ...solve('7 + 8'), same: 1, cur: { c: 'eg', y: 'p3' } }, n = seen.length, d = 'device-twin'; const [x, y] = await Promise.all([job({ ...b, job: 'job-twin-00000001' }, d), job({ ...b, job: 'job-twin-00000002' }, d)]); slow = 1;
