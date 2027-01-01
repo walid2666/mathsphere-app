@@ -133,5 +133,9 @@
 {"c": "fr", "y": "3e", "q": "أوجد قيمة 2,5 × 1,6", "a": ["4"], "app": "ar", "here": 1},
 {"c": "edx", "y": "y11", "q": "Solve x² − 4x − 21 < 0\na) −3 < x < 7\nb) x < −3 or x > 7\nc) −7 < x < 3\nd) 3 < x < 7", "a": ["a) −3 < x < 7"], "here": 1},
 {"c": "us", "y": "alg2", "q": "Solve x² − 4x − 21 > 0\na) (−3, 7)\nb) (−∞, −3) ∪ (7, ∞)\nc) (−7, 3)", "a": ["b) (−∞, −3) ∪ (7, ∞)"], "here": 1},
-{"c": "us", "y": "alg2", "q": "Solve x² − 4x − 21 ≥ 0\na) x < −3 or x > 7\nb) x ≤ −3 or x ≥ 7\nc) −3 ≤ x ≤ 7", "a": ["b) x ≤ −3 or x ≥ 7"], "here": 1}
+{"c": "us", "y": "alg2", "q": "Solve x² − 4x − 21 ≥ 0\na) x < −3 or x > 7\nb) x ≤ −3 or x ≥ 7\nc) −3 ≤ x ≤ 7", "a": ["b) x ≤ −3 or x ≥ 7"], "here": 1},
+{"c": "edx", "y": "y11", "q": "Solve 2t² − 5t − 12 < 0", "a": ["−3/2 < t < 4"], "here": 1},
+{"c": "cie", "y": "y11", "q": "Solve x² − 2x − 15 ≥ 0", "a": ["x ≤ −3 or x ≥ 5"], "here": 1},
+{"c": "fr", "y": "3e", "q": "Déterminer l’antécédent de 5,5 par la fonction f(x) = 2x − 3", "a": ["x = 17/4 = 4,25"], "here": 1},
+{"c": "fr", "y": "3e", "q": "Quelle est l’image de −2 par la fonction f définie par f(x) = x² − 3x ?", "a": ["10"], "here": 1}
 ]
