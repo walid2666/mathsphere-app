@@ -48,7 +48,7 @@
   // which part is open now (null = nothing to explain, or something else is on top)
   function where() {
     if (!App.profile || document.hidden) return null;
-    if ([...document.querySelectorAll('.tm-ov, .sv-sheet, .sim-ov, .mw-upd.big, .hp-ov, .gs-ov, .tl-modal')].some(shown)) return null;
+    if ([...document.querySelectorAll('.tm-ov, .sv-sheet, .sim-ov, .mw-upd.big, .mw-upd.work, .hp-ov, .gs-ov, .tl-modal')].some(shown)) return null;
     if (shown(q('#gate')) || shown(q('.adv-modal'))) return null;
     if ((window.MWKAR && MWKAR.view) || (window.MWMap && MWMap.view)) return null;
     if (q('.bd-ov')) return 'board';
