@@ -125,13 +125,23 @@ export function solid(problem, text) {
   const S = solidAt(problem, text); if (S || !/(?<![\w\u0621-\u064A])[xس]\s*=\s*[^\n،,.]{0,20}[yص]/.test(west3(problem))) return S;
   const V = solidAt(turnedOver(problem), turnedOver(text)); return V && { ...V, axis: V.axis === 'x' ? 'y' : 'x', outer: turnedOver(V.outer), inner: turnedOver(V.inner), zone: { ...V.zone, over: true } }; // x is given by y: the same solid with the two axes exchanged
 }
+/* the border of a region read from the y axis, when it is as simple as in a school book: y = x² gives x = √y, y = 4 − x² gives x = √(4 − y) */
+function asOf(x, a, b, ar) {
+  const P = [.11, .27, .48, .69, .88].map(q => a + q * (b - a)), v = ar ? 'ص' : 'y', part = n => { for (let q = 1; q <= 12; q++) if (Math.abs(n * q - Math.round(n * q)) < 2e-4) return [Math.round(n * q), q]; return null; }, num = ([p, q]) => q === 1 ? '' + p : `${p}/${q}`;
+  for (const k of ['line', 'root', 'square']) {
+    const g = u => { const w = x(u); return k === 'line' ? w : k === 'root' ? w * w : Math.sqrt(w); }, B = (g(P[4]) - g(P[0])) / (P[4] - P[0]), A = part(g(P[0]) - B * P[0]), C = part(B); if (!A || !C || !C[0]) continue;
+    const back = u => { const w = A[0] / A[1] + C[0] / C[1] * u; return k === 'line' ? w : k === 'root' ? Math.sign(x(P[2])) * Math.sqrt(w) : w * w; }; if (!P.every(u => Math.abs(back(u) - x(u)) < 2e-4 * (1 + Math.abs(x(u))))) continue;
+    const c = Math.abs(C[0]), y = `${c === 1 ? '' : c}${v}${C[1] === 1 ? '' : '/' + C[1]}`, L = !A[0] ? (C[0] < 0 ? '-' : '') + y : C[0] < 0 ? `${num(A)} - ${y}` : `${y} ${A[0] < 0 ? '-' : '+'} ${num([Math.abs(A[0]), A[1]])}`, bare = L === v;
+    return `${ar ? 'س' : 'x'} = ` + (k === 'line' ? L : k === 'root' ? (x(P[2]) < 0 ? '-' : '') + (bare ? '√' + v : `√(${L})`) : bare ? v + '²' : `(${L})²`);
+  } return '';
+}
 function solidAt(problem, text) {
   const t = TURN.test(west3(problem)) && turnAxis(problem), z = t && regionBetween(problem, text); if (!z) return null; const s = solidOf({ f: z.top, g: z.low, a: z.a, b: z.b }, t); if (!s) return null;
   // where it is cut: the place that the solution itself names, else a round place where both radii can be seen
   const T = west3(text || ''), V = s.axis === 'x' ? '[xXس]' : '[yYص]', named = [...T.matchAll(new RegExp(`${V}\\s*=\\s*(-?\\d+(?:\\.\\d+)?(?:\\s*/\\s*\\d+)?)\\s*[:،,]?\\s*(?:[rRن]|نق)`, 'g'))].map(m => rule(m[1]).c), ring = [.2, .4, .5, .6, .8].some(w => s.in(s.a + w * (s.b - s.a)) > 1e-6), w = s.b - s.a;
   const good = u => { const R = s.out(u), r = s.in(u), top = Math.max(...[.1, .3, .5, .7, .9].map(q => s.out(s.a + q * w))); return u > s.a + .12 * w && u < s.b - .12 * w && R > .3 * top && (!ring || r > .15 * R && r < .8 * R); }, all = [...named, ...Array.from({ length: 41 }, (_, i) => Math.ceil(s.a + 1e-9) + i).filter(u => u < s.b), ...[.5, .6, .4, .7, .3, .25, .75, .2, .8].map(q => +(s.a + q * w).toFixed(w < 2 ? 2 : 1))], u = all.find(good) ?? s.a + w / 2;
   // the graph that makes the outer surface and the one that makes the inner, and the side of the line on which the region lies
-  const at5 = [.1, .3, .5, .7, .9].map(q => s.a + q * w), makes = r => s.axis === 'x' ? ([z.top, z.low].find(g => at5.every(u => Math.abs(Math.abs(g.f(u) - s.at) - r(u)) < 1e-6)) || {}).t || '' : '', mid = (z.a + z.b) / 2, below = s.axis === 'x' ? at5.every(u => z.top.f(u) < s.at + 1e-9 && z.low.f(u) < s.at + 1e-9) : z.b < s.at + 1e-9 && mid < s.at;
+  const at5 = [.1, .3, .5, .7, .9].map(q => s.a + q * w), mid = (z.a + z.b) / 2, below = s.axis === 'x' ? at5.every(u => z.top.f(u) < s.at + 1e-9 && z.low.f(u) < s.at + 1e-9) : z.b < s.at + 1e-9 && mid < s.at, makes = r => s.axis === 'x' ? ([z.top, z.low].find(g => at5.every(u => Math.abs(Math.abs(g.f(u) - s.at) - r(u)) < 1e-6)) || {}).t || '' : asOf(u => s.at + (below ? -1 : 1) * r(u), s.a, s.b, /[سص]/.test(z.top.t + z.low.t));
   return { ...s, zone: z, outer: makes(s.out), inner: ring ? makes(s.in) : '', side: below ? -1 : 1, ring, cut: { u: neat(u), R: neat(s.out(u)), r: ring ? neat(s.in(u)) : 0 } };
 }
 /* a drawing of a solid has the very radii of the problem at every place, and a cross-section between its ends */
