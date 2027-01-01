@@ -2502,3 +2502,26 @@ body[data-theme=light] .fd-h{background:#fff;color:#1b2433}body[data-theme=light
 .sv-shot[hidden]~.sv-out .sv-cf-photo{display:block}
 .sv-zoom{position:fixed;inset:0;z-index:400;background:#05060a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}.sv-zoom img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transform-origin:0 0;-webkit-user-drag:none}
 .sv-zoom .tb{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;direction:ltr}.sv-zoom button{width:52px;height:52px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);background:#171a24;color:#fff;font:700 25px/1 system-ui;cursor:pointer}
+
+/* international education inside Egypt: the two tracks, and the cards of systems, years and certificates */
+.x-tracks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
+.x-track,.x-card{position:relative;border-radius:16px;border:1px solid var(--a-line);background:var(--a-panel);color:var(--a-ink);font-family:inherit;cursor:pointer}
+.x-track{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:84px;padding:12px 8px;text-align:center}
+.x-track b{font-size:14px;line-height:1.35}
+.x-track .mw-new{position:absolute;top:-8px;inset-inline-end:8px;margin:0}
+.x-track.on,.x-card.on{border-color:var(--a-acc);background:linear-gradient(180deg,rgba(217,180,106,.16),rgba(217,180,106,.04));box-shadow:0 0 0 1px var(--a-acc) inset}
+.x-track.on b{color:var(--a-acc2)}
+.x-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.x-grid.one{grid-template-columns:1fr}
+.x-card{display:flex;align-items:center;gap:10px;min-height:64px;padding:12px 14px;text-align:start}
+.x-card-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.x-card-t b{font-size:15px;line-height:1.35}
+.x-card-t small{font-size:12px;line-height:1.45;color:var(--a-mut);overflow-wrap:anywhere}
+.x-use{width:100%;margin:0 0 10px}
+.mw-seg.mw-long button{white-space:normal;max-width:100%}
+.mw-seg.mw-two button{min-height:52px;flex:1 1 40%}
+.mw-sch-intl:empty{display:none}
+.mw-sch-intl{display:flex;flex-direction:column;gap:8px}
+.mw-sch-x-s{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--mw-line);font-size:13.5px}
+.mw-sch-x-s small{flex:1 1 100%;color:var(--mw-mut);line-height:1.5}
+.mw-sch-x-s .mw-btn{margin-inline-start:auto}

@@ -132,12 +132,19 @@
   // ck (+ ckn = its name) for sa/kw/ae/qa/ib, eg for Egypt. yset = the year was chosen by hand (kids otherwise follow their age).
   const C_OF = { sa: 'sa', kw: 'kw', ae: 'ae', qa: 'qa', ib: 'ib' };
   const isEgSys = s => ['gov', 'exp', 'azhar'].includes(s);
+  // 'xe' = international education inside Egypt: adv.xs is the system (British, American...), ck the year and track, «gb.y10.cie-0580» (solver source: learn/intl-register.js)
+  const hasYears = s => !!C_OF[s] || isEgSys(s) || s === 'xe';
+  // a year stands once in the list: with the pupil's own track, or its first one
+  const intlYears = a => { const L = []; MWIntl.all().filter(x => x.system.id === a.xs).forEach(x => {
+    const ages = String(x.year.age || '').match(/\d+/g) || [0, 0], y = { key: x.id, year: x.year, name: x.year.name, stage: x.stage.name, lo: +ages[0], hi: +(ages[1] || ages[0]) }, i = L.findIndex(z => z.year === x.year);
+    if (i < 0) L.push(y); else if (x.id === a.ck) L[i] = y; }); return L; };
   const EG_LOW = [['kg1', 'رياض الأطفال: المستوى الأول', 'KG 1', 4], ['kg2', 'رياض الأطفال: المستوى الثاني', 'KG 2', 5], ['p1', 'الصف الأول الابتدائي', 'Primary 1', 6], ['p2', 'الصف الثاني الابتدائي', 'Primary 2', 7], ['p3', 'الصف الثالث الابتدائي', 'Primary 3', 8], ['p4', 'الصف الرابع الابتدائي', 'Primary 4', 9], ['p5', 'الصف الخامس الابتدائي', 'Primary 5', 10], ['p6', 'الصف السادس الابتدائي', 'Primary 6', 11]];
   /* third secondary, literary section: the Statistics book is a year of its own (lessons and exams key sec3-stat) */
   const EG_STAT = ["sec3-stat", "الصف الثالث الثانوي (الإحصاء: القسم الأدبي)", "Sec 3 (Statistics, literary section)"];
   const EG_ST = { kg: { ar: 'رياض الأطفال', en: 'Kindergarten' }, p: { ar: 'المرحلة الابتدائية', en: 'Primary stage' }, prep: { ar: 'المرحلة الإعدادية', en: 'Preparatory stage' }, sec: { ar: 'المرحلة الثانوية', en: 'Secondary stage' } };
   // null while the country's year index is still loading
-  const yearList = sys => {
+  const yearList = (sys, p) => {
+    if (sys === 'xe') return intlYears(advOf(p));
     const G = Adv.CURR.gradesOf(sys);
     if (isEgSys(sys)) return EG_LOW.map(([k, ar, en, age]) => ({ key: k, name: { ar, en }, stage: EG_ST[k[0] === 'k' ? 'kg' : 'p'], lo: age, hi: age + 1 })).concat(G.map((g, i) => ({ grade: i, name: g, stage: EG_ST[i < 3 ? 'prep' : 'sec'], lo: 12 + i, hi: 13 + i })), [{ key: EG_STAT[0], g: 5, name: { ar: EG_STAT[1], en: EG_STAT[2] }, stage: EG_ST.sec, lo: 17, hi: 17 }]);
     const cc = C_OF[sys], I = cc && (window.MWK_LESSONS_C_INDEX || {})[cc];
@@ -152,16 +159,16 @@
     const a = advOf(p), low = (a.sys || sys) === sys || (isEgSys(sys) && isEgSys(a.sys)) ? (isEgSys(sys) ? a.eg : a.ck) : null;
     const k = low && L.find(y => y.key === low); if (k) return k;
     const byG = g => L.find(y => y.grade === g) || L[L.length - 1];
-    if (isStudent(p)) return byG(a.grade != null ? a.grade : Adv.CURR.ageToGrade(p.age));
+    if (isStudent(p) && sys !== 'xe') return byG(a.grade != null ? a.grade : Adv.CURR.ageToGrade(p.age));
     if (a.yset && a.grade != null) return byG(a.grade);
-    const age = p.age || 8; return L.find(y => age >= y.lo && age < y.hi) || (age < L[0].lo ? L[0] : L[L.length - 1]);
+    const age = p.age || 8; return L.find(y => age >= y.lo && age < y.hi) || (!L.length ? null : age < L[0].lo ? L[0] : L[L.length - 1]);
   };
   // the profile's school year and stage as Arabic group names, for the statistics without names (usage.js)
   App.yearInfo = async p => {
     const a = advOf(p), c = COUNTRIES.find(x => x[0] === ccOf(p)) || COUNTRIES[0], sys = a.sys || c[1], cc = C_OF[sys];
     if (cc && !(window.MWK_LESSONS_C_INDEX || {})[cc]) await Adv.loadCIdx(cc);
-    const L = yearList(sys), y = L && L.length && yearOf(p, sys, L); if (!y || !y.name) return null;
-    const land = (COUNTRIES.find(x => x[1] === sys) || (isEgSys(sys) ? COUNTRIES[0] : c))[3];
+    const L = yearList(sys, p), y = L && L.length && yearOf(p, sys, L); if (!y || !y.name) return null;
+    const land = sys === 'xe' ? 'مصر (دولي)' : (COUNTRIES.find(x => x[1] === sys) || (isEgSys(sys) ? COUNTRIES[0] : c))[3];
     return { year: land + ' · ' + (y.name.ar || y.name.en), stage: (y.stage && (y.stage.ar || y.stage.en)) || '' };
   };
   const isLowYear = a => !!(a && (isEgSys(a.sys) ? a.eg === EG_STAT[0] || EG_LOW.some(e => e[0] === a.eg) : a.ck));
@@ -170,7 +177,8 @@
   const yName = y => { const n = y.name || {}; return T(n.ar, n.en, n.fr || n.en, n.es || n.en, n.pt || n.en); };
   const pickYear = (p, sys, y, auto) => {
     const a = advOf(p), g0 = a.grade != null ? a.grade : 0, nm = { ar: y.name.ar, en: y.name.en };
-    if (y.key) setAdv(p, isEgSys(sys) ? { sys, grade: y.g != null ? y.g : g0, eg: y.key, ck: null, ckn: nm } : { sys, grade: g0, ck: y.key, ckn: nm, eg: null });
+    if (sys === 'xe') { const x = MWIntl.find(y.key); setAdv(p, { sys, xs: x.system.id, grade: g0, ck: y.key, ckn: MWIntl.label(x), eg: null, yset: 1 }); }
+    else if (y.key) setAdv(p, isEgSys(sys) ? { sys, grade: y.g != null ? y.g : g0, eg: y.key, ck: null, ckn: nm } : { sys, grade: g0, ck: y.key, ckn: nm, eg: null });
     else setAdv(p, Object.assign({ sys, grade: y.grade, ck: null, ckn: null }, auto ? {} : { yset: 1 }, a.eg === EG_STAT[0] || EG_LOW.some(e => e[0] === a.eg) ? { eg: null } : {}));
   };
   // the name of the profile's own year, for the home cards
@@ -209,8 +217,9 @@
   };
   const yearField = (p, sys, repaint) => {
     const yf = el('div', 'mw-field'); { const h = el('span', '', T('السنة الدراسية', 'School year', 'Classe', 'Curso', 'Ano')); if (window.MWNew) h.append(' ', MWNew.badge('yearstages')); yf.appendChild(h); }
-    const L = yearList(sys);
+    const L = yearList(sys, p);
     if (!L) { yf.appendChild(el('small', 'mw-hint', T('جارٍ التحميل…', 'Loading…', 'Chargement…', 'Cargando…', 'A carregar…'))); Adv.loadCIdx(C_OF[sys]).then(I => { if (I && yf.isConnected) repaint(); }); return yf; }
+    if (!L.length) { yf.appendChild(el('small', 'mw-hint', T('هذا النظام غير متاح الآن. اختر نظامًا آخر.', 'This system is not available now. Choose another one.', "Ce système n'est pas disponible. Choisis-en un autre.", 'Este sistema no está disponible. Elige otro.', 'Este sistema não está disponível. Escolhe outro.'))); return yf; }
     const cur = yearOf(p, sys, L), wrap = el('div', 'mw-yrs'), at = p.id + '/' + sys, groups = [];
     L.forEach(y => { const k = y.stage ? String(y.stage.ar || y.stage.en).split(/[:：]/)[0].trim() : ''; let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, stage: y.stage, years: [] }); g.years.push(y); });
     const take = () => { const h = wrap.offsetHeight, top = wrap.getBoundingClientRect().top, f = wrap.querySelector('.mw-yrs-fx'); if (f) f.remove(); (wrap.getAnimations ? wrap.getAnimations() : []).forEach(x => x.cancel()); const lay = el('div', 'mw-yrs mw-yrs-fx'); lay.setAttribute('aria-hidden', 'true'); lay.append(...wrap.childNodes); return { h, lay, top }; };
@@ -246,6 +255,7 @@
   // country and school year of the open profile for the photo solver, as the lesson-file key: { c: 'sa', y: 'sec3' }. Nothing about the person.
   window.MWCur = () => { try {
     const p = App.profile, a = p && advOf(p); if (!a || !a.sys) return null;
+    if (a.sys === 'xe') { const x = MWIntl.find(a.ck); return x ? { c: x.track.cur.c, y: x.track.cur.k, x: x.id } : null; }
     if (isEgSys(a.sys) || a.sys === 'lang') { const e = a.eg === EG_STAT[0] ? 'sec3-stat' : EG_LOW.some(x => x[0] === a.eg) ? a.eg : ['prep1', 'prep2', 'prep3', 'sec1', 'sec2', 'sec3'][a.grade]; return { c: 'eg', y: e || '' }; }
     const Y = { sa: 'm1 m2 m3 sec1 sec2 sec3', kw: 'g6 g7 g8 g9 g10 g11s g11a g12s g12a', ae: 'g6 g7 g8 g9g g9a g10g g10a g11g g11a g12g g12a', qa: 'g7 g8 g9 g10 g11s g11a g12s g12a' }[a.sys]; // the same order as Adv.CURR.gradesOf
     return Y ? { c: a.sys, y: a.ck || Y.split(' ')[a.grade] || '' } : null;
@@ -254,7 +264,7 @@
   // country/year chosen here also counts as the advanced mode's school info, so it is not asked again
   let advKept = true; // false when the phone refused to store the year or the school
   const setAdv = (p, o) => { const a0 = advOf(p), a = Object.assign({}, a0, o); const ch = k => k in o && (o[k] == null ? null : o[k]) !== (a0[k] == null ? null : a0[k]); const fam = ch('sys') && isEgSys(o.sys) && isEgSys(a0.sys);
-    if (ch('grade') || (ch('sys') && !fam) || ch('ck') || ch('eg')) { if (!('eg' in o)) delete a.eg; if (!('ck' in o)) delete a.ck; if (!('ckn' in o)) delete a.ckn; delete a.egp; if (typeof advStash === 'object') Object.keys(advStash).forEach(k => delete advStash[k]); if (window.Adv) { Adv.cKey = null; Adv.cOpen = null; Adv.egKey = null; Adv.cExamSel = null; Adv.egExamSel = null; } }
+    if (ch('grade') || (ch('sys') && !fam) || ch('ck') || ch('eg')) { if (!('eg' in o)) delete a.eg; if (!('ck' in o)) delete a.ck; if (!('ckn' in o)) delete a.ckn; if (!('xs' in o)) delete a.xs; delete a.egp; if (typeof advStash === 'object') Object.keys(advStash).forEach(k => delete advStash[k]); if (window.Adv) { Adv.cKey = null; Adv.cOpen = null; Adv.egKey = null; Adv.cExamSel = null; Adv.egExamSel = null; Adv.egTrack = null; Adv._xPlace = null; } }
     Object.keys(a).forEach(k => { if (a[k] === null) delete a[k]; }); /* a new year: the curriculum and exams follow it at once (no old year's track or page kept) */ if (a.sys) a.school = Object.assign({ year: acYear() }, a.school || {}, { type: a.sys, name: p.schoolName || (a.school && a.school.name) || '' }); advKept = false; localStorage.setItem('mwk.adv.' + p.id, JSON.stringify(a)); advKept = true; };
   const phoneCC = () => { let l = ''; try { l = (window.AndroidApp && AndroidApp.locale && AndroidApp.locale()) || ''; } catch (e) {} l = l || (navigator.languages && navigator.languages[0]) || navigator.language || ''; const m = /[-_]([A-Za-z]{2})\b/.exec(l); const r = m ? m[1].toLowerCase() : ''; return { eg: 'eg', sa: 'sa', kw: 'kw', ae: 'ae', qa: 'qa', gb: 'gb', uk: 'gb', us: 'us', fr: 'fr', es: 'es', pt: 'pt' }[r] || ''; };
   // a profile whose curriculum is switched off keeps its year in mwk.hold.<id> and moves to its country's own curriculum (or chooses one);
@@ -269,7 +279,7 @@
       if (off) {
         const c = COUNTRIES.find(x => x[0] === p.cc), sys = c ? c[1] : null, n = Object.assign({}, a);
         store.set(HOLD(p), { adv: a, cc: p.cc || null, country: p.country || '', sys });
-        ['sys', 'grade', 'ck', 'ckn', 'eg', 'egp', 'yset'].forEach(k => delete n[k]);
+        ['sys', 'grade', 'ck', 'ckn', 'xs', 'eg', 'egp', 'yset'].forEach(k => delete n[k]);
         if (sys) { n.sys = sys; n.grade = window.Adv && Adv.CURR ? Adv.CURR.ageToGrade(p.age) : 0; } else if (p.cc) { delete p.cc; delete p.country; ch = true; }
         if (n.school) { n.school = Object.assign({}, n.school); if (sys) n.school.type = sys; else delete n.school.type; }
         store.set('adv.' + p.id, n);
@@ -295,7 +305,7 @@
     const r = el('div', 'mw-hold-b'); r.append(btn('mw-btn', T('اختيار منهج آخر', 'Choose another curriculum', 'Choisir un autre programme', 'Elegir otro currículo', 'Escolher outro currículo'), () => { seen(); App.showProfile(); }), btn('mw-btn ghost', T('حسنًا', 'OK', 'OK', 'De acuerdo', 'OK'), () => { seen(); n.remove(); }));
     n.appendChild(r); body.appendChild(n);
   };
-  const ccOf = p => p.cc || (COUNTRIES.find(c => c[1] === advOf(p).sys) || [])[0] || null;
+  const ccOf = p => p.cc || (advOf(p).sys === 'xe' && 'eg') || (COUNTRIES.find(c => c[1] === advOf(p).sys) || [])[0] || null;
   const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
   const schoolsLoading = {}, schoolIndex = {};
   const loadSchools = cc => {
@@ -311,23 +321,37 @@
   const schoolMapUrl = p => { if (!p || !p.schoolName) return null; if (typeof p.schoolLat === 'number') { const ll = p.schoolLat + ',' + p.schoolLon; if (window.AndroidApp && AndroidApp.openUrl) return 'geo:' + ll + '?z=18&q=' + ll + '(' + encodeURIComponent(String(p.schoolName).replace(/[()]/g, ' ')) + ')'; return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ll); } return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([p.schoolName, p.schoolCity || p.city, CNAME[p.cc] || ''].filter(Boolean).join(', ')); };
   const openOut = u => { try { if (window.AndroidApp && AndroidApp.openUrl) return AndroidApp.openUrl(u); } catch (e) {} const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
   App.schoolMapUrl = schoolMapUrl;
-  const schoolPicker = (p, onPick) => {
+  // the international schools inside Egypt (intl/eg-schools.js): those that the Egyptian list does not hold join it, and the chosen one names its systems
+  const intlSchools = p => ccOf(p) === 'eg' && window.MWIntl && MWIntl.shown() ? MWIntl.schools().then(L => {
+    if (L && !schoolIndex.intl) schoolIndex.intl = L.filter(x => !x.app).map(x => ({ name: x.name.ar || x.name.en, ar: x.name.ar, en: x.name.en, region: x.gov && x.gov.ar, region_en: x.gov && x.gov.en, city: x.city && x.city.ar, city_en: x.city && x.city.en }));
+    return L || []; }) : Promise.resolve([]);
+  const schoolsOf = cc => { const own = (window.MWK_SCHOOLS && window.MWK_SCHOOLS[cc]) || []; return cc === 'eg' && schoolIndex.intl ? own.concat(schoolIndex.intl) : own; };
+  const schoolSystems = (p, host, repaint) => intlSchools(p).then(L => {
+    host.textContent = ''; const q = fold(p.schoolName), X = q ? L.filter(z => [...(z.app || []), z.name.ar, z.name.en].some(n => n && fold(n) === q)) : []; // two schools may share a name in the list
+    X.forEach(x => {
+    x.systems.forEach(z => { const S = MWIntl.system(z.s); if (!S) return; const mine = advOf(p).sys === 'xe' && advOf(p).xs === z.s, row = el('div', 'mw-sch-x-s');
+      row.append(el('b', '', [S.flag + ' ' + yName(S), X.length > 1 && x.gov ? yName({ name: x.gov }) : ''].filter(Boolean).join(' · '))); if (z.diff) row.append(el('small', '', yName({ name: z.diff })));
+      if (z.boards) row.append(el('small', '', T('جهات يذكرها موقع المدرسة: ', 'Boards named by the school: ', "Organismes cités par l'école : ", 'Entidades que nombra el colegio: ', 'Entidades indicadas pela escola: ') + z.boards.join(' · ')));
+      if (x.national && !mine) row.append(el('small', '', T('بالمدرسة قسم مصري أيضًا، فاختر المسار الذي تدرس فيه.', 'The school also has an Egyptian section, so choose the track you study in.', "L'école a aussi une section égyptienne : choisis ton parcours.", 'El colegio también tiene una sección egipcia: elige tu itinerario.', 'A escola também tem uma secção egípcia: escolhe o teu percurso.')));
+      if (!mine && repaint) row.append(btn('mw-btn ghost', T('اختر هذا النظام', 'Choose this system', 'Choisir ce système', 'Elegir este sistema', 'Escolher este sistema'), e => { e.preventDefault(); useSystem(p, z.s); repaint(); })); host.append(row); }); });
+  });
+  const schoolPicker = (p, onPick, repaint) => {
     const w = el('label', 'mw-field mw-sch'); w.appendChild(el('span', '', '🏫 ' + T('المدرسة', 'School', 'École', 'Colegio', 'Escola')));
     const inp = el('input'); inp.type = 'text'; inp.value = p.schoolName || ''; inp.maxLength = 80; inp.autocomplete = 'off';
     inp.placeholder = T('اكتب أول حروف اسم مدرستك…', 'Type the first letters of your school…', 'Tape les premières lettres de ton école…', 'Escribe las primeras letras de tu colegio…', 'Escreve as primeiras letras da tua escola…');
-    const list = el('div', 'mw-sch-list'); list.hidden = true; w.append(inp, list);
+    const list = el('div', 'mw-sch-list'); list.hidden = true; w.append(inp, list); const sysBox = el('div', 'mw-sch-intl'); if (p.schoolName) schoolSystems(p, sysBox, repaint); else intlSchools(p);
     // where a school is: governorate · district (from the data, else the nearest governorate capital by its coordinates)
     const GOV = [['القاهرة', 30.044, 31.236], ['الجيزة', 30.013, 31.209], ['الإسكندرية', 31.2, 29.92], ['القليوبية', 30.46, 31.18], ['الشرقية', 30.587, 31.502], ['الدقهلية', 31.04, 31.38], ['الغربية', 30.79, 31.0], ['المنوفية', 30.56, 31.01], ['البحيرة', 31.03, 30.47], ['كفر الشيخ', 31.11, 30.94], ['دمياط', 31.42, 31.81], ['بورسعيد', 31.26, 32.3], ['الإسماعيلية', 30.6, 32.27], ['السويس', 29.97, 32.53], ['الفيوم', 29.31, 30.84], ['بني سويف', 29.07, 31.1], ['المنيا', 28.11, 30.75], ['أسيوط', 27.18, 31.18], ['سوهاج', 26.56, 31.69], ['قنا', 26.16, 32.73], ['الأقصر', 25.69, 32.64], ['أسوان', 24.09, 32.9], ['البحر الأحمر', 27.26, 33.81], ['مطروح', 31.35, 27.24], ['شمال سيناء', 31.13, 33.8], ['جنوب سيناء', 27.91, 34.33], ['الوادي الجديد', 25.44, 30.55]];
     const govOf = x => { if (typeof x.lat !== 'number' || (p.cc && p.cc !== 'eg')) return ''; let best = null, bd = 1e9; GOV.forEach(g => { const d = (g[1] - x.lat) ** 2 + ((g[2] - x.lon) * Math.cos(x.lat * Math.PI / 180)) ** 2; if (d < bd) { bd = d; best = g[0]; } }); return Math.sqrt(bd) * 111 < 90 ? best : ''; };
     const schPlace = x => { const ar = App.lang === 'ar', reg = (ar ? x.region : x.region_en) || x.region || x.region_en, city = (ar ? x.city : x.city_en) || x.city || x.city_en; const gov = x.gov || reg || govOf(x); const dist = (ar ? x.district : x.district_en || x.district) || (city && city !== gov ? city : ''); const t = x.type && x.type !== 'مدرسة' && !(gov && dist) ? x.type : ''; return [gov, dist, t].filter(Boolean).join(' · ') || x.country || ''; };
     // many schools share a name: those of the student's own town come first
     const inTown = x => !!p.city && typeof x === 'object' && (x.city === p.city || x.region === p.city);
-    const pick = (name, x) => { inp.value = name; p.schoolName = name; delete p.schoolLat; delete p.schoolLon; delete p.schoolCity; delete p.schoolApx; if (x && typeof x === 'object') { if (x.ap && typeof x.lat !== 'number') p.schoolApx = x.ap; if (x.city && !p.city) p.city = x.city; if (x.city) p.schoolCity = x.city; if (x.type) p.schoolType = x.type; if (typeof x.lat === 'number' && typeof x.lon === 'number') { p.schoolLat = x.lat; p.schoolLon = x.lon; } } mapB(); saveProfiles(); if (advOf(p).sys) setAdv(p, {}); list.hidden = true; onPick && onPick(); };
+    const pick = (name, x) => { inp.value = name; p.schoolName = name; delete p.schoolLat; delete p.schoolLon; delete p.schoolCity; delete p.schoolApx; if (x && typeof x === 'object') { if (x.ap && typeof x.lat !== 'number') p.schoolApx = x.ap; if (x.city && !p.city) p.city = x.city; if (x.city) p.schoolCity = x.city; if (x.type) p.schoolType = x.type; if (typeof x.lat === 'number' && typeof x.lon === 'number') { p.schoolLat = x.lat; p.schoolLon = x.lon; } } mapB(); saveProfiles(); if (advOf(p).sys) setAdv(p, {}); list.hidden = true; schoolSystems(p, sysBox, repaint); onPick && onPick(); };
     const paint = () => {
       const cc = ccOf(p), typed = inp.value.slice(0, inp.selectionEnd > inp.selectionStart ? inp.selectionStart : inp.value.length), q = fold(typed); list.innerHTML = ''; let best = null;
       if (!q) { list.hidden = true; return; }
       { const x = btn('mw-sch-x', '✕ ' + T('إغلاق القائمة', 'Close the list', 'Fermer la liste', 'Cerrar la lista', 'Fechar a lista'), e => { e.preventDefault(); list.hidden = true; inp.blur(); }); x.onmousedown = e => e.preventDefault(); list.appendChild(x); }
-      const all = (window.MWK_SCHOOLS && window.MWK_SCHOOLS[cc]) || [];
+      const all = schoolsOf(cc);
       const idx = schoolIndex[cc] && schoolIndex[cc].n === all.length ? schoolIndex[cc] : (schoolIndex[cc] = { n: all.length, nm: all.map(x => fold(schNames(x))), pl: all.map(x => fold(typeof x === 'object' ? [x.city, x.region, x.district].filter(Boolean).join(' ') : '')) });
       // rank: the shown name starts with the query, then any name, then a word in a name, then inside a name;
       // the city counts only for 3+ letters, so a short query never lists schools just because of their town
@@ -360,8 +384,8 @@
       if (del || !best || !t || best.length <= t.length || fold(best.slice(0, t.length)) !== fold(t)) return;
       inp.value = t + best.slice(t.length); try { inp.setSelectionRange(t.length, inp.value.length, 'backward'); } catch (er) {}
     };
-    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const v = inp.value.trim(); if (!v) return; const all = (window.MWK_SCHOOLS && window.MWK_SCHOOLS[ccOf(p)]) || []; const same = all.filter(y => schName(y) === v), x = same.length < 2 ? same[0] : same.find(inTown); pick(v, x); inp.blur(); } };
-    inp.onchange = () => { if (inp.value.trim() !== p.schoolName) { delete p.schoolLat; delete p.schoolLon; delete p.schoolCity; delete p.schoolApx; } p.schoolName = inp.value.trim(); saveProfiles(); mapB(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const v = inp.value.trim(); if (!v) return; const all = schoolsOf(ccOf(p)); const same = all.filter(y => schName(y) === v), x = same.length < 2 ? same[0] : same.find(inTown); pick(v, x); inp.blur(); } };
+    inp.onchange = () => { if (inp.value.trim() !== p.schoolName) { delete p.schoolLat; delete p.schoolLon; delete p.schoolCity; delete p.schoolApx; } p.schoolName = inp.value.trim(); saveProfiles(); mapB(); schoolSystems(p, sysBox, repaint); };
     inp.onblur = () => setTimeout(() => { list.hidden = true; }, 200);
     // "see your school on the map": Google Maps satellite at the school's spot, or a search by name when we have no spot
     // where the map opens when the school has no known spot: its city or governorate, else the country (web 247)
@@ -374,7 +398,7 @@
     const mb = btn('mw-map', '📍 ' + T('اعرض مدرستك على الخريطة', 'See your school on the map', 'Voir ton école sur la carte', 'Ver tu colegio en el mapa', 'Ver a tua escola no mapa'), e => { e.preventDefault(); if (window.MWMap) MWMap.open({ lat: p.schoolLat, lon: p.schoolLon, name: p.schoolName, sub: p.schoolCity || p.city || '', lang: App.lang, center: mapCtr(), cz: Array.isArray(p.schoolApx) ? p.schoolApx[2] || 15 : 0, onSet: (la, lo) => { p.schoolLat = +la.toFixed(6); p.schoolLon = +lo.toFixed(6); saveProfiles(); if (App.screen === 'profile') savedNote(p); } }); else { const u = schoolMapUrl(p); if (u) openOut(u); } });
     mb.appendChild(MWNew.badge('schoolpin')); mb.addEventListener('click', () => MWNew.seen('schoolpin'));
     function mapB() { mb.hidden = !p.schoolName; }
-    w.appendChild(mb); mapB();
+    w.append(mb, sysBox); mapB();
     return w;
   };
   // country chips + school year chips (students), saved to the profile and to the advanced mode
@@ -402,6 +426,22 @@
   const cityField = (o, save) => { const w = el('div', 'mw-field'); w.appendChild(el('span', '', T('المدينة', 'City', 'Ville', 'Ciudad', 'Cidade'))); const cc = ccOf(o);
     const b = btn('mw-select mw-city-b', o.city || (cc ? T('اختر المدينة', 'Choose the city', 'Choisis la ville', 'Elige la ciudad', 'Escolhe a cidade') : T('اختر منهج الدولة أولًا', 'Choose the country first', "Choisis d'abord le pays", 'Elige primero el país', 'Escolhe primeiro o país')), () => { if (cc) citySheet(cc, (v, c) => { o.city = v; if (c && c.rg) o.region = c.rg; save(); }); });
     if (!o.city) b.classList.add('empty'); b.disabled = !cc; w.appendChild(b); return w; };
+  // Egypt has two tracks: Egyptian education, and the international systems taught inside Egypt (shown once one of them has reviewed lessons)
+  const choice = (title, cls, list, badge) => { const f = el('div', 'mw-field'), h = el('span', '', title), g = el('div', cls); if (badge) h.append(' ', MWNew.badge(badge)); list.forEach(([name, on, pick]) => { const b = btn(on ? 'on' : '', '', pick), t = el('b', '', name); t.dir = 'auto'; b.appendChild(t); b.setAttribute('aria-pressed', String(!!on)); g.appendChild(b); }); f.append(h, g); return f; };
+  const useSystem = (p, xs) => { MWNew.seen('intl'); const a = { xs }, L = intlYears(a), age = p.age || 8; pickYear(p, 'xe', L.find(y => age >= y.lo && age < y.hi) || (age < L[0].lo ? L[0] : L[L.length - 1])); };
+  const intlFields = (p, repaint) => {
+    const a = advOf(p), intl = a.sys === 'xe', S = MWIntl.systems();
+    const F = [choice(T('المسار التعليمي', 'Education track', 'Parcours', 'Itinerario educativo', 'Percurso de ensino'), 'mw-seg wrap mw-long mw-two', [
+      [T('التعليم المصري', 'Egyptian education', 'Enseignement égyptien', 'Educación egipcia', 'Ensino egípcio'), !intl, () => { if (intl) setAdv(p, { sys: 'gov', grade: Adv.CURR.ageToGrade(p.age), yset: null }); repaint(); }],
+      [T('التعليم الدولي داخل مصر', 'International education in Egypt', 'Enseignement international en Égypte', 'Educación internacional en Egipto', 'Ensino internacional no Egito'), intl, () => { if (!intl) useSystem(p, S[0].id); repaint(); }]], 'intl')];
+    if (intl) F.push(choice(T('نظام التعليم', 'Education system', "Système d'enseignement", 'Sistema educativo', 'Sistema de ensino'), 'mw-seg wrap mw-long', S.map(s => [s.flag + ' ' + yName(s), s.id === a.xs, () => { if (s.id !== a.xs) useSystem(p, s.id); repaint(); }])));
+    return F;
+  };
+  // a year with more than one track or certificate asks for it too
+  const trackField = (p, repaint) => {
+    const x = MWIntl.find(advOf(p).ck), L = x ? MWIntl.all().filter(z => z.year === x.year) : []; if (L.length < 2) return [];
+    return [choice(T('المسار أو الشهادة', 'Track or certificate', 'Filière ou diplôme', 'Itinerario o título', 'Percurso ou certificado'), 'mw-seg wrap mw-long', L.map(z => [yName(z.track), z === x || z.id === x.id, () => { pickYear(p, 'xe', { key: z.id, name: z.year.name }); repaint(); }]))];
+  };
   const placeBlock = (p, repaint) => {
     const box = el('div', 'mw-form');
     if (!p.cc) { const rc = phoneCC(); const c0 = COUNTRIES.find(c => c[0] === rc); if (c0 && !advOf(p).sys) { p.cc = rc; p.country = T(c0[3], c0[4], c0[5], c0[6], c0[7]); saveProfiles(); } }
@@ -410,22 +450,24 @@
     const cs = el('div', 'mw-seg wrap mw-ccgrid'); const cc = ccOf(p);
     COUNTRIES.slice().sort((x, y) => (window.MWK_SHOWN(y[1]) || cc === y[0]) - (window.MWK_SHOWN(x[1]) || cc === x[0])).forEach(([id, sys, flag, ar, en, fr, es, pt]) => { if (!window.MWK_SHOWN(sys) && cc !== id) { const sb = btn('mw-cct soon', ''); sb.disabled = true; sb.append(el('span', 'mw-ccf', flag), el('b', '', T(ar, en, fr, es, pt)), devEl(sys, App.lang)); cs.appendChild(sb); return; } const cb = cs.appendChild(btn('mw-cct' + (cc === id ? ' on' : ''), '', () => {
       if (id === 'sa') MWNew.seen('sa'); if (id === 'kw') MWNew.seen('kw'); if (id === 'ae') MWNew.seen('ae'); if (id === 'qa') MWNew.seen('qa'); p.cc = id; p.country = T(ar, en, fr, es, pt); if (p.cc !== cc) { delete p.schoolName; delete p.city; delete p.region; } saveProfiles();
-      const a = advOf(p); const keep = a.sys === sys || (sys === 'gov' && ['gov', 'exp', 'azhar'].includes(a.sys));
+      const a = advOf(p); const keep = a.sys === sys || (sys === 'gov' && ['gov', 'exp', 'azhar', 'xe'].includes(a.sys));
+      if (keep && a.sys === 'xe') return repaint();
       setAdv(p, { sys: keep ? a.sys : sys, grade: keep && a.grade != null ? a.grade : (window.Adv && Adv.CURR ? Adv.CURR.ageToGrade(p.age) : 0) });
       repaint();
     })); cb.append(el('span', 'mw-ccf', flag), el('b', '', T(ar, en, fr, es, pt))); const dv = devEl(sys, App.lang); if (dv) cb.appendChild(dv); if (id === 'sa' || id === 'kw' || id === 'ae' || id === 'qa') cb.appendChild(MWNew.badge(id)); });
     cf.appendChild(cs); box.appendChild(cf);
     { const lf = el('div', 'mw-field'); lf.appendChild(el('span', '', T('لغة التطبيق', 'App language', 'Langue de l\'appli', 'Idioma de la app', 'Idioma da app'))); const ls = el('div', 'mw-seg wrap'); ALL_LANGS.forEach(([v, l]) => ls.appendChild(btn(langCode() === v ? 'on' : '', l, () => { setLang(v, p); repaint(); }))); lf.appendChild(ls); box.appendChild(lf); }
+    if (cc === 'eg' && window.MWIntl && MWIntl.shown()) box.append(...intlFields(p, repaint));
     if (isStudent(p) && cc && window.Adv && Adv.CURR) {
       const a = advOf(p), sys = a.sys || (COUNTRIES.find(c => c[0] === cc) || [])[1] || 'gov';
-      if (cc === 'eg') {
+      if (cc === 'eg' && sys !== 'xe') {
         const tf = el('div', 'mw-field'); tf.appendChild(el('span', '', T('نوع المدرسة', 'School type', 'Type d\'école', 'Tipo de colegio', 'Tipo de escola')));
         const ts = el('div', 'mw-seg wrap'); [['gov', 'حكومي عربي', 'Government (Arabic)'], ['exp', 'تجريبي / لغات', 'Experimental / Language'], ['azhar', 'أزهري', 'Al-Azhar'], ['igcse', 'دولي بريطاني', 'British (IGCSE)'], ['us', 'دولي أمريكي', 'American'], ['ib', 'IB', 'IB']].filter(([k]) => ['gov', 'exp', 'azhar'].includes(k) || window.MWK_SHOWN(k) || k === sys).forEach(([k, ar, en]) => ts.appendChild(btn(sys === k ? 'on' : '', T(ar, en), () => { setAdv(p, { sys: k, grade: a.grade != null ? a.grade : Adv.CURR.ageToGrade(p.age) }); repaint(); })));
         tf.appendChild(ts); box.appendChild(tf);
       }
     }
-    if (cc && window.Adv && Adv.CURR) { const sys = advOf(p).sys || (COUNTRIES.find(c => c[0] === cc) || [])[1] || 'gov'; box.appendChild(yearField(p, sys, repaint)); }
-    if (cc) box.appendChild(schoolPicker(p));
+    if (cc && window.Adv && Adv.CURR) { const sys = advOf(p).sys || (COUNTRIES.find(c => c[0] === cc) || [])[1] || 'gov'; box.appendChild(yearField(p, sys, repaint)); if (sys === 'xe') box.append(...trackField(p, repaint)); }
+    if (cc) box.appendChild(schoolPicker(p, null, repaint));
     else { const w = el('div', 'mw-field mw-sch off'); w.append(el('span', '', '🏫 ' + T('المدرسة', 'School', 'École', 'Colegio', 'Escola')), el('small', 'mw-hint', T('اختر الدولة أولًا في الأعلى، ثم اكتب اسم مدرستك.', 'Pick your country above first, then type your school.', 'Choisis d\'abord ton pays, puis tape ton école.', 'Elige primero tu país y luego escribe tu colegio.', 'Escolhe primeiro o teu país e depois escreve a tua escola.'))); box.appendChild(w); }
     return box;
   };
@@ -636,7 +678,7 @@
       }
       { // the curriculum (Walid 2026-12-21): two blocks side by side: his own year (highlighted) + every year of his registered country
         const a0 = advOf(p), own = a0.sys ? (['exp', 'azhar', 'nat'].includes(a0.sys) ? 'gov' : a0.sys) : null;
-        const CN = { gov: ['مصر', 'Egypt', 'Égypte', 'Egipto', 'Egito'], sa: ['السعودية', 'Saudi Arabia', 'Arabie saoudite', 'Arabia Saudí', 'Arábia Saudita'], kw: ['الكويت', 'Kuwait', 'Koweït', 'Kuwait', 'Kuwait'], ae: ['الإمارات', 'the UAE', 'Émirats arabes unis', 'Emiratos Árabes Unidos', 'Emirados Árabes Unidos'], qa: ['قطر', 'Qatar', 'Qatar', 'Catar', 'Catar'], ib: ['IB', 'IB', 'IB', 'IB', 'IB'], igcse: ['بريطانيا', 'the UK', 'Royaume-Uni', 'Reino Unido', 'Reino Unido'], us: ['الولايات المتحدة', 'the USA', 'États-Unis', 'EE. UU.', 'EUA'], fr: ['فرنسا', 'France', 'France', 'Francia', 'França'], es: ['إسبانيا', 'Spain', 'Espagne', 'España', 'Espanha'], pt: ['البرتغال', 'Portugal', 'Portugal', 'Portugal', 'Portugal'] }[own];
+        const CN = { xe: ['التعليم الدولي في مصر', 'international education in Egypt', "l'enseignement international en Égypte", 'la educación internacional en Egipto', 'o ensino internacional no Egito'], gov: ['مصر', 'Egypt', 'Égypte', 'Egipto', 'Egito'], sa: ['السعودية', 'Saudi Arabia', 'Arabie saoudite', 'Arabia Saudí', 'Arábia Saudita'], kw: ['الكويت', 'Kuwait', 'Koweït', 'Kuwait', 'Kuwait'], ae: ['الإمارات', 'the UAE', 'Émirats arabes unis', 'Emiratos Árabes Unidos', 'Emirados Árabes Unidos'], qa: ['قطر', 'Qatar', 'Qatar', 'Catar', 'Catar'], ib: ['IB', 'IB', 'IB', 'IB', 'IB'], igcse: ['بريطانيا', 'the UK', 'Royaume-Uni', 'Reino Unido', 'Reino Unido'], us: ['الولايات المتحدة', 'the USA', 'États-Unis', 'EE. UU.', 'EUA'], fr: ['فرنسا', 'France', 'France', 'Francia', 'França'], es: ['إسبانيا', 'Spain', 'Espagne', 'España', 'Espanha'], pt: ['البرتغال', 'Portugal', 'Portugal', 'Portugal', 'Portugal'] }[own];
         const gname = yearLabel(a0);
         const openCur = mode => go(() => { App.homeReturn = true; Adv.curMode = mode; Adv.egKey = null; Adv.cOpen = null; Adv.cKey = null; if (mode === 'all') MWNew.seen('allyrs'); Adv.open('learn'); });
         if (CN && gname) {
@@ -705,7 +747,7 @@
       const hero = el('div', 'mw-kid-hero'); hero.append(el('small', '', T(`${s.solved} مسألة محلولة`, `${s.solved} problems solved`, `${s.solved} problèmes résolus`, `${s.solved} problemas resueltos`, `${s.solved} problemas resolvidos`)), el('b', '', T(`هيا نتعلّم يا ${nameOf(p, i)}`, `Let's learn, ${nameOf(p, i)}`, `Apprenons, ${nameOf(p, i)}`, `Vamos a aprender, ${nameOf(p, i)}`, `Vamos aprender, ${nameOf(p, i)}`)));
       body.appendChild(hero);
       tiles(body, [
-        ['book', T('دروسي', 'My lessons', 'Mes leçons', 'Mis lecciones', 'As minhas lições'), (ccOf(p) === 'eg' ? T('من KG إلى السنة 6', 'KG to Year 6', 'De la maternelle à la 6e', 'De infantil a 6.º', 'Do pré-escolar ao 6.º ano') : C_OF[advOf(p).sys] ? (advOf(p).ck && yearLabel(advOf(p))) || T('دروس سنتك الدراسية', 'Your school year\'s lessons', 'Les leçons de ton année', 'Las lecciones de tu curso', 'As lições do teu ano') : T('من السنة 1 إلى 6', 'Years 1 to 6', 'Du CP au CM2 et 6e', 'De 1º a 6º', 'Do 1.º ao 6.º ano')), go(() => App.kidLearn()), 'f', true],
+        ['book', T('دروسي', 'My lessons', 'Mes leçons', 'Mis lecciones', 'As minhas lições'), (ccOf(p) === 'eg' && advOf(p).sys !== 'xe' ? T('من KG إلى السنة 6', 'KG to Year 6', 'De la maternelle à la 6e', 'De infantil a 6.º', 'Do pré-escolar ao 6.º ano') : C_OF[advOf(p).sys] || advOf(p).sys === 'xe' ? (advOf(p).ck && yearLabel(advOf(p))) || T('دروس سنتك الدراسية', 'Your school year\'s lessons', 'Les leçons de ton année', 'Las lecciones de tu curso', 'As lições do teu ano') : T('من السنة 1 إلى 6', 'Years 1 to 6', 'Du CP au CM2 et 6e', 'De 1º a 6º', 'Do 1.º ao 6.º ano')), go(() => App.kidLearn()), 'f', true],
         ['story', T('الحكايات', 'Stories', 'Histoires', 'Historias', 'Histórias'), T('شاهد الحساب يحدث أمامك', 'Watch the maths happen', 'Regarde les maths se passer', 'Mira cómo ocurren las mates', 'Vê a matemática acontecer'), go(() => { const x = 1 + ((Math.random() * 5) | 0), y = 1 + ((Math.random() * 4) | 0); App.openFarm('+', x, y); }), 'g', true],
         ['apple', T('عدّ التفاح', 'Count apples', 'Compter les pommes', 'Contar manzanas', 'Contar maçãs'), T('بالكاميرا أمامك', 'With the camera', 'Avec la caméra', 'Con la cámara', 'Com a câmara'), go(() => openAR({ kind: 'apples' })), 'c', true],
         ['pizza', T('الكسور', 'Fractions', 'Fractions', 'Fracciones', 'Frações'), T('بيتزا مقسّمة', 'Pizza slices', 'Parts de pizza', 'Porciones de pizza', 'Fatias de pizza'), go(() => openAR({ kind: 'pizza' })), 'b', true],
@@ -720,9 +762,9 @@
   // kids' «دروسي»: Egypt KG/primary = the kids' lesson pages; countries with full curricula (and a kid placed in an upper year) = the curriculum screen on the profile's own year
   App.kidLearn = function () {
     const p = this.profile; if (!p) return; const a = advOf(p), cc = ccOf(p), sys = a.sys || (COUNTRIES.find(c => c[0] === cc) || COUNTRIES[0])[1];
-    if (!window.Adv || !Adv.CURR || (!C_OF[sys] && !isEgSys(sys))) return this.kidLessons();
+    if (!window.Adv || !Adv.CURR || !hasYears(sys)) return this.kidLessons();
     const run = () => {
-      const L = yearList(sys); if (!L) return this.kidLessons(); const y = yearOf(p, sys, L);
+      const L = yearList(sys, p); if (!L || !L.length) return this.kidLessons(); const y = yearOf(p, sys, L);
       if (isEgSys(sys) && y.key) return this.kidLessons(/^kg/.test(y.key) ? y.key : +y.key.slice(1));
       const c = advOf(p); if (!c.school || c.sys !== sys || (y.key ? c.ck !== y.key : (c.ck || c.grade !== y.grade))) pickYear(p, sys, y, true);
       App.homeReturn = true; if (this.screen === 'adv') stashAdv(); Adv.curMode = 'mine'; Adv.egKey = null; Adv.cOpen = null; Adv.cKey = null; Adv.browse = null; Adv.browseGrade = null; openAdvGroup('learn', 'learn');

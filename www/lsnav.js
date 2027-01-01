@@ -13,7 +13,7 @@
   const isLesson = a => !!a && typeof a === 'object' && !!(a.eg || a.c) && a.li != null;
 
   // one shape for both kinds of page: D = the year's data, at = the lesson on the screen, open(at), close()
-  const all = D => { const L = []; (D && D.terms || []).forEach((t, ti) => (t.units || []).forEach((u, ui) => (u.lessons || []).forEach((l, li) => L.push({ t, u, l, ti, ui, li })))); return L; };
+  const all = D => { const L = [], own = D && MWIntl.isFolder(D.cc) && Adv.xTrack(D.cc, D.key), tr = own ? own.track : null; /* a track of an international system shows only its own lessons (Core, Extended...) */ (D && D.terms || []).forEach((t, ti) => (t.units || []).forEach((u, ui) => (u.lessons || []).forEach((l, li) => MWIntl.teaches(tr, l) && L.push({ t, u, l, ti, ui, li })))); return L; };
   const same = (a, b) => +a.ti === +b.ti && +a.ui === +b.ui && +a.li === +b.li;
   const namer = lang => o => { const k = Adv._lsLang; Adv._lsLang = lang; try { return Adv.lessonText(o, lang); } finally { Adv._lsLang = k; } };
   const put = (n, s) => { n.textContent = s; n.dir = 'auto'; return n; };
@@ -75,6 +75,7 @@
     if (direct) return Adv.go('learn'); // straight back to the place he left
     Adv._listY = null; moved = false; Adv.go('learn');
     findRow(a, () => { // a lesson of another year or country (from the search or the saved lessons): open that year
+      if (!a.eg && MWIntl.isFolder(a.c)) { Adv.xOpen(a.c, a.k); Adv.go('learn'); return findRow(a); }
       const sys = a.eg ? 'gov' : a.c === 'gb' ? 'igcse' : a.c, mine = Adv.pref().sys; Adv.curMode = sys === mine || a.eg && /^(gov|exp|azhar)$/.test(mine) ? 'all' : 'other';
       if (Adv.curMode === 'other') Adv.browse = sys; if (a.eg) Adv.egKey = a.eg; else Adv.cOpen = 'c:' + a.k;
       Adv.go('learn'); findRow(a);
