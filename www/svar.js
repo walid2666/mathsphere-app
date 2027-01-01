@@ -115,27 +115,15 @@
     u.fillText = function (t, x, y, m) { t = String(t); if (/^[-−]?[0-9.]+°?$/.test(t)) t = ad(t.replace(/^[-−]/, '')) + (/^[-−]/.test(t) ? '−' : ''); return m === undefined ? ft.call(u, t, x, y) : ft.call(u, t, x, y, m); };
   };
 
-  // ---------- the solver reads the Arabic text, and keeps the pupil's own text in the box, the history and the online request
-  let now = null;
-  const run0 = S.run, ren0 = S.render, ai0 = S.aiSolve, rem0 = S.remember, hin0 = S.renderHints;
-  S.run = function () {
-    const box = this.input, q = box.value; let r = /[\u0621-\u064A٠-٩٫٪]/.test(q) ? read(q) : null;
+  // ---------- what the pupil typed, for the engine: { t: the text in its letters, N: the signs to write the solution back in }, or null when it can be taken as it is
+  function typed(q) {
+    let r = /[\u0621-\u064A٠-٩٫٪]/.test(q) ? read(q) : null;
     const sum = /^\s*(?:اطرح|اضرب|اقسم|اجمع|add|subtract|multiply|divide)\s*:?\s+([\d\s.,+\-−×÷*\/()]+)$/i.exec(r ? r.t : q); if (sum) r = { t: sum[1], N: r ? r.N : { d: 0, m: {}, la: 1 } };
     // جا(٣٠ : a bracket opened by a key and never closed is closed at the end, as on any calculator
     const t0 = r ? r.t : q, gap = /\n/.test(t0.trim()) || /[[\]]/.test(t0) ? 0 : (t0.match(/\(/g) || []).length - (t0.match(/\)/g) || []).length;
     if (gap > 0 && gap < 4) r = { t: t0.trim() + ')'.repeat(gap), N: r ? r.N : { d: 0, m: {}, la: 1 } };
-    if (!r) { now = null; return run0.apply(this, arguments); }
-    if (cc() === 'sa') r.N.p = 1; now = { q, t: r.t.trim(), N: r.N }; box.value = r.t;
-    try { return run0.apply(this, arguments); } finally { box.value = q; const k = now; setTimeout(() => { if (now === k && now) now.old = 1; }, 0); }
-  };
-  S.render = function (e) { if (now && !now.old && e && !e.photo && !e._ar && this.out === this.mainOut) { if (!now.N.la) e._ar = now.N; e._qt = now.t; e.q = now.q; } return ren0.apply(this, arguments); };
-  if (hin0) S.renderHints = function (e) { return hin0.call(this, e && e._ar ? nt.sol(e, this.sl()) : e); };
-  S.remember = function (e, t) { if (now && t && t.text && !t.img && e && e._qt) t = { text: e.q }; return rem0.call(this, e, t); };
-  if (ai0) S.aiSolve = function (o) { if (now && o && o.text && o.text.trim() === now.t) o = Object.assign({}, o, { text: now.q }); return ai0.call(this, o); };
-  // «اشرح لي» reads the pupil's own letters: سين and صاد, not «إكس»
-  const spk0 = S.speakMath;
-  if (spk0) S.speakMath = function (t, lg) { const e = this.last; if (lg === 'ar' && e && e._ar && typeof t === 'string') t = back(t, e._ar).replace(/←/g, '→').replace(/نهـا/g, 'lim').replace(/لو_هـ/g, 'ln'); return spk0.call(this, t, lg); };
-  const exp0 = S.explainStep;
-  if (exp0) S.explainStep = function (i, lg) { const r = exp0.apply(this, arguments), e = this.last; if (lg === 'ar' && e && e._ar && r) ['show', 'm'].forEach(k => { if (typeof r[k] === 'string') r[k] = back(r[k], e._ar); }); return r; };
-  window.MWArk = { read, back, cc, book, latin: t => { const r = read(t); return r ? r.t : t; } };
+    if (!r) return null;
+    if (cc() === 'sa') r.N.p = 1; return { t: r.t.trim(), N: r.N };
+  }
+  window.MWArk = { read, back, typed, cc, book, latin: t => { const r = read(t); return r ? r.t : t; } };
 })();
