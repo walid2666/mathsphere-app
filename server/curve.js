@@ -86,18 +86,18 @@ export function turnAxis(problem) { const m = ABOUT.exec(west3(problem)); if (!m
 /* the zone { f, g, a, b } turned about a line: the two radii at every place, null when a cross-section is not one ring */
 function solidOf(z, t) {
   const f = z.f.f, g = z.g.f, k = t.at, fin = v => Number.isFinite(v) ? v : 0;
-  if (t.axis === 'x') { const both = x => [f(x) - k, g(x) - k], R = x => { const [p, q] = both(x); return Math.max(Math.abs(fin(p)), Math.abs(fin(q))); }, r = x => { const [p, q] = both(x); return p * q < 0 ? 0 : Math.min(Math.abs(fin(p)), Math.abs(fin(q))); }; return { axis: 'x', at: k, a: z.a, b: z.b, out: R, in: r, vol: Math.PI * integral(x => R(x) ** 2 - r(x) ** 2, z.a, z.b) }; }
+  if (t.axis === 'x') { const both = x => [f(x) - k, g(x) - k], R = x => { const [p, q] = both(x); return Math.max(Math.abs(fin(p)), Math.abs(fin(q))); }, r = x => { const [p, q] = both(x); return p * q < 0 ? 0 : Math.min(Math.abs(fin(p)), Math.abs(fin(q))); }; const m = (z.a + z.b) / 2; return { axis: 'x', at: k, side: fin(f(m)) + fin(g(m)) < 2 * k ? -1 : 1, a: z.a, b: z.b, out: R, in: r, vol: Math.PI * integral(x => R(x) ** 2 - r(x) ** 2, z.a, z.b) }; }
   if (z.a < k - 1e-9 && z.b > k + 1e-9 && !(same(x => f(x), x => f(2 * k - x)) && same(x => g(x), x => g(2 * k - x)))) return null; // the region lies on both sides of the line
   const n = 1200, X = Array.from({ length: n + 1 }, (_, i) => z.a + (z.b - z.a) * i / n), lo = X.map(x => Math.min(fin(f(x)), fin(g(x)))), hi = X.map(x => Math.max(fin(f(x)), fin(g(x)))), a = Math.min(...lo), b = Math.max(...hi); let whole = true;
   // at the height y: the nearest and the farthest place of the region, the edges between two samples by proportion
   const at = y => { let p = Infinity, r = 0, runs = 0, on = false; for (let i = 0; i <= n; i++) { const is = lo[i] <= y + 1e-9 && hi[i] >= y - 1e-9; if (is) { const u = Math.abs(X[i] - k); p = Math.min(p, u); r = Math.max(r, u); if (!on) runs++; } else if (i && on !== is || i && !is) { /* between the samples */ } on = is; } if (runs > (z.a < k - 1e-9 && z.b > k + 1e-9 ? 2 : 1)) whole = false; return [r, p === Infinity ? 0 : p]; };
   const m = 240, Y = Array.from({ length: m + 1 }, (_, i) => a + (b - a) * i / m), V = Y.map((y, i) => at(Math.min(b - 1e-7, Math.max(a + 1e-7, y)))); if (!whole) return null; const on = j => y => { const u = Math.min(m, Math.max(0, (y - a) / (b - a) * m)), i = Math.min(m - 1, Math.floor(u)), w = u - i; return V[i][j] * (1 - w) + V[i + 1][j] * w; }, step = (z.b - z.a) / n;
-  const inner = on(1); return { axis: 'y', at: k, a, b, out: on(0), in: y => { const v = inner(y); return v < 1.5 * step ? 0 : v; }, vol: 2 * Math.PI * integral(x => Math.abs(x - k) * Math.abs(fin(f(x)) - fin(g(x))), z.a, z.b) * (z.a < k - 1e-9 && z.b > k + 1e-9 ? .5 : 1) };
+  const inner = on(1); return { axis: 'y', at: k, side: z.a + z.b < 2 * k ? -1 : 1, a, b, out: on(0), in: y => { const v = inner(y); return v < 1.5 * step ? 0 : v; }, vol: 2 * Math.PI * integral(x => Math.abs(x - k) * Math.abs(fin(f(x)) - fin(g(x))), z.a, z.b) * (z.a < k - 1e-9 && z.b > k + 1e-9 ? .5 : 1) };
 }
 const turnedOver = t => west3(t).replace(/(?<![A-Za-z\u0621-\u064A])[xyXYسص](?![A-Za-z\u0621-\u064A])/g, c => ({ x: 'y', y: 'x', X: 'Y', Y: 'X', 'س': 'ص', 'ص': 'س' })[c]).replace(/محور ال(سينات|صادات)/g, (m, w) => 'محور ال' + (w === 'سينات' ? 'صادات' : 'سينات'));
 export function solid(problem, text) {
   const S = solidAt(problem, text); if (S || !/(?<![\w\u0621-\u064A])[xس]\s*=\s*[^\n،,.]{0,20}[yص]/.test(west3(problem))) return S;
-  const V = solidAt(turnedOver(problem), turnedOver(text)); return V && { ...V, axis: V.axis === 'x' ? 'y' : 'x', zone: { ...V.zone, over: true } }; // x is given by y: the same solid with the two axes exchanged
+  const V = solidAt(turnedOver(problem), turnedOver(text)); return V && { ...V, axis: V.axis === 'x' ? 'y' : 'x', zone: { ...V.zone, top: { ...V.zone.top, t: turnedOver(V.zone.top.t) }, low: { ...V.zone.low, t: turnedOver(V.zone.low.t) }, over: true } }; // x is given by y: the same solid with the two axes exchanged
 }
 function solidAt(problem, text) {
   const t = TURN.test(west3(problem)) && turnAxis(problem), z = t && regionBetween(problem, text); if (!z) return null; const s = solidOf({ f: z.top, g: z.low, a: z.a, b: z.b }, t); if (!s) return null;
