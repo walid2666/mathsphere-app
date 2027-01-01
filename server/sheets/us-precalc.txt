@@ -1,0 +1,15 @@
+Source: Common Core State Standards for Mathematics, High School, fourth-course (+) standards
+Functions and their graphs: Functions, analyzing graphs, continuity and end behavior; Extrema, average rate of change, parent functions and transformations; Function operations, composition and inverse functions
+Polynomial and rational functions: Power and radical functions; polynomial functions; Remainder and factor theorems; zeros of polynomial functions; Rational functions and their graphs; Nonlinear inequalities
+Exponential and logarithmic functions: Exponential functions and logarithmic functions; Properties of logarithms; exponential and logarithmic equations; Modeling with exponential and logarithmic functions
+Trigonometric functions: Right-triangle trigonometry; degrees and radians; The unit circle and exact values; Graphs of trigonometric functions; Inverse trigonometric functions; The law of sines and the law of cosines
+Trigonometric identities and equations: Trigonometric identities and proofs; Trigonometric equations and inequalities; Sum and difference identities; Multiple-angle and product identities
+Matrices and systems of equations: Matrix operations and multiplication; Determinants, Cramer's rule and inverse matrices; Matrices as transformations; Multivariable systems and partial fractions
+Conic sections: Parabolas; Ellipses and circles; Hyperbolas; Identifying conic sections
+Parametric equations and vectors: Parametric equations; Introduction to vectors; vectors in the coordinate plane; Dot products and vector projections; Vectors in three-dimensional space; Dot and cross products in space
+Polar coordinates and complex numbers: Polar coordinates; polar and rectangular forms of equations; Complex numbers and De Moivre's theorem
+Sequences, series and induction: Sequences, series, sigma notation and arithmetic sequences; Geometric sequences and series; Mathematical induction and the binomial theorem
+Counting and probability: Sample spaces, permutations and combinations; Probability rules and conditional probability; Random variables and expected value
+Limits and an introduction to calculus: Estimating limits graphically; evaluating them algebraically; Tangent lines, velocity and derivatives
+Earlier years (g6, g7, g8, alg1, geo, alg2) are known.
+NOT taught up to the end of this year: derivatives of other functions, integrals.

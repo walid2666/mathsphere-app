@@ -1,0 +1,11 @@
+Source: Common Core State Standards for Mathematics, High School, traditional pathway Algebra I (Appendix A)
+Expressions, equations and inequalities: Quantities, units and interpreting expressions; Solving linear equations and literal equations; Linear and compound inequalities; Absolute value equations and inequalities
+Linear functions: Function notation, domain and range; Forms of linear equations; Parallel and perpendicular lines; Arithmetic sequences; Inverse of a linear function; Linear inequalities in two variables
+Systems of equations and inequalities: Systems of linear equations and applications; Systems of linear inequalities
+Exponents, radicals and exponential functions: Rational exponents; Simplifying and operating with radicals; Exponential growth and decay; Geometric sequences
+Descriptive statistics: Center, spread and standard deviation; Two-way tables and relative frequency; Linear regression, correlation and residuals
+Polynomials and factoring: Operations on polynomials; Factoring: GCF and x² + bx + c; Factoring ax² + bx + c and special cases
+Quadratic functions and equations: Graphs of quadratic functions; Solving quadratics by factoring; Square roots and completing the square; The quadratic formula and the discriminant; Vertex form and transformations; Linear and quadratic systems
+Comparing functions and models: Piecewise, absolute value and step functions; Choosing a model: linear, quadratic or exponential?
+Earlier years (g6, g7, g8) are known.
+NOT taught up to the end of this year: two-column and coordinate proofs; congruent and similar triangles in a proof; sine, cosine and tangent; the Law of Sines and the Law of Cosines; circle theorems, arc length and sectors; equations of circles; conditional probability; permutations and combinations; complex numbers; polynomial division and the factor theorem; the binomial theorem; radical and rational equations; logarithms; sums of series; the unit circle and trigonometric identities; the normal distribution; sum, difference and double-angle formulas; matrices and determinants; ellipses and hyperbolas; vectors; polar coordinates and De Moivre's theorem; proof by induction; or anything more advanced.

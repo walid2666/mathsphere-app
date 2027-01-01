@@ -177,7 +177,7 @@
   const yName = y => { const n = y.name || {}; return T(n.ar, n.en, n.fr || n.en, n.es || n.en, n.pt || n.en); };
   const pickYear = (p, sys, y, auto) => {
     const a = advOf(p), g0 = a.grade != null ? a.grade : 0, nm = { ar: y.name.ar, en: y.name.en };
-    if (sys === 'xe') { const x = MWIntl.find(y.key); setAdv(p, { sys, xs: x.system.id, grade: g0, ck: y.key, ckn: MWIntl.label(x), eg: null, yset: 1 }); }
+    if (sys === 'xe') { const x = MWIntl.find(y.key); setAdv(p, { sys, xs: x.system.id, grade: g0, ck: y.key, ckn: MWIntl.label(x), eg: null, yset: 1 }); if (p === App.profile) spelling(p); }
     else if (y.key) setAdv(p, isEgSys(sys) ? { sys, grade: y.g != null ? y.g : g0, eg: y.key, ck: null, ckn: nm } : { sys, grade: g0, ck: y.key, ckn: nm, eg: null });
     else setAdv(p, Object.assign({ sys, grade: y.grade, ck: null, ckn: null }, auto ? {} : { yset: 1 }, a.eg === EG_STAT[0] || EG_LOW.some(e => e[0] === a.eg) ? { eg: null } : {}));
   };
@@ -625,11 +625,13 @@
     this.show('pform'); if (keepY) { scr.scrollTop = keepY[0]; body.scrollTop = keepY[1]; window.scrollTo(0, keepY[2]); } else { scr.scrollTop = 0; window.scrollTo(0, 0); }
   };
 
+  // American or British English: what the profile picked, else the way of the pupil's own international system, also for English solutions in an Arabic app
+  const spelling = p => { const school = (window.MWCur() || {}).c, intl = /^(us|cie|edx)$/.test(school); if (p.lang === 'en' || intl) EnVar.set(p.enVar || (school === 'us' ? 'us' : EnVar.of(p))); };
   // ---------- 3. after picking: the home screen of the tier
   App.usePlayer = function (p) { this.tell('switch', p); takePlayer.call(this, p); this.tell('player', p); };
   function takePlayer(p) {
     this.profile = p; this.age = p.age; window.Sound && Sound.digit(p.age % 10); this.resetCalc && this.resetCalc();
-    const ev = EnVar.of(p), evCh = p.lang === 'en' && ev !== (EnVar.us ? 'us' : 'gb'); if (p.lang === 'en') EnVar.set(ev);
+    const was = EnVar.us; spelling(p); const evCh = p.lang === 'en' && was !== EnVar.us;
     if ((p.lang && p.lang !== App.lang) || evCh) { App.lang = p.lang || App.lang; store.set('lang', App.lang); App.putWords(); }
     if (!p.placed) return this.showPlace();
     this.showHome();

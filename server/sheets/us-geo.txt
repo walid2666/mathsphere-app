@@ -1,0 +1,14 @@
+Source: Common Core State Standards for Mathematics, High School, traditional pathway Geometry (Appendix A)
+Foundations of geometry and proof: Points, lines, planes and segments; Distance, midpoints and locating a point on a segment; Angles, congruence and angle relationships; Inductive reasoning, logic, conditional statements and deductive reasoning; Postulates, algebraic proof, and segment and angle relationships
+Parallel lines and constructions: Parallel lines, transversals and proving lines parallel; Parallel and perpendicular lines, and distance to a line; Constructions with compass and straightedge
+Transformations: Reflections, translations and rotations; Symmetry, compositions and tessellations
+Congruent triangles: Classifying triangles; angles of triangles; Triangle congruence and its criteria; Congruence proofs; Isosceles triangles and coordinate proof
+Relationships in triangles: Bisectors, medians and altitudes of triangles; Inequalities in triangles
+Polygons and quadrilaterals: Angles of polygons; Parallelograms and tests for them; Rectangles, rhombi, squares, trapezoids and kites
+Similarity: Dilations and similar polygons; Similar triangles and proportional parts
+Right triangles and trigonometry: Geometric mean, the Pythagorean theorem and special right triangles; Trigonometric ratios in right triangles; Solving right triangles; angles of elevation and depression; Law of Sines, Law of Cosines and the area of a triangle
+Circles and the parabola: Circles: central angles, arcs and chords; Inscribed angles and tangents; Angles and segments from secants and chords; Arc length, sectors and radians; Equations of circles and parabolas
+Area, solids and modeling: Areas of plane figures and modeling; Surface area, cross sections and solids of revolution; Volume and Cavalieri’s principle
+Probability: Events and the rules of probability; Conditional probability and independence; Permutations, combinations and fair decisions
+Earlier years (g6, g7, g8, alg1) are known.
+NOT taught up to the end of this year: complex numbers; polynomial division and the factor theorem; the binomial theorem; radical and rational equations; logarithms; sums of series; the unit circle and trigonometric identities; the normal distribution; sum, difference and double-angle formulas; matrices and determinants; ellipses and hyperbolas; vectors; polar coordinates and De Moivre's theorem; proof by induction; limits and the derivative of a polynomial; derivatives of other functions, integrals.

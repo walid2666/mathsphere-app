@@ -1,0 +1,12 @@
+Source: Common Core State Standards for Mathematics, Grade 8 (8.NS, 8.EE, 8.F, 8.G, 8.SP)
+Real numbers and exponents: Rational and irrational numbers; Square roots and cube roots; Properties of integer exponents; Scientific notation
+Transformations, congruence and similarity: Rigid transformations; Congruence through transformations; Dilations in the coordinate plane; Similarity and the AA rule; Angles and parallel lines
+Linear equations in one variable: Solving multi-step linear equations; Number of solutions of a linear equation
+Slope and linear relationships: Slope and rate of change; Slope-intercept form y = mx + b
+Functions: What is a function?; Linear vs nonlinear functions and comparing functions
+Systems of linear equations: Solving systems by graphing; Solving systems algebraically and word problems
+The Pythagorean theorem: The Pythagorean theorem and its converse; Distance between points and 3D applications
+Volume of cylinders, cones and spheres: Volume of cylinders, cones and spheres
+Patterns in two-variable data: Scatter plots and association; Line of best fit; Two-way tables
+Earlier years (g6, g7) are known.
+NOT taught up to the end of this year: function notation; absolute value equations; rational exponents and simplified radicals; multiplying polynomials and factoring; completing the square, the quadratic formula and the discriminant; arithmetic and geometric sequences; standard deviation; two-column and coordinate proofs; congruent and similar triangles in a proof; sine, cosine and tangent; the Law of Sines and the Law of Cosines; circle theorems, arc length and sectors; equations of circles; conditional probability; permutations and combinations; complex numbers; polynomial division and the factor theorem; the binomial theorem; radical and rational equations; logarithms; sums of series; the unit circle and trigonometric identities; or anything more advanced.

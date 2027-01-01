@@ -1,0 +1,9 @@
+Source: Pearson Edexcel International GCSE Mathematics (Specification A) 4MA1, issue 2 (November 2017). Order of topics over the two years: ours.
+Quadratics and further algebra: Solving quadratic equations; Completing the square (Higher); Algebraic fractions and their equations (Higher); Harder formulas and non-linear simultaneous equations (Higher); Direct and inverse proportion in algebra (Higher); Quadratic inequalities and algebraic proof (Higher)
+Graphs, functions and differentiation: Graphs in practical situations; Graphs of functions and solving equations graphically; Functions, inverse and composite (Higher); Differentiation and the gradient of a curve (Higher); Turning points and uses of differentiation (Higher); Transformations of graphs (Higher)
+Similarity, circles and solids: Similarity: lengths, areas and volumes; Angles in circles; Chords and tangents; Surface area and volume
+Trigonometry for any triangle: The sine rule (Higher); The cosine rule (Higher); Trigonometric graphs and equations (Higher); Pythagoras and trigonometry in 3D (Higher)
+Transformations and vectors: Transformations; Vectors and their magnitude (Higher); Geometry with vectors (Higher)
+Further probability and statistics: Combined events and tree diagrams; Conditional probability (Higher); Cumulative frequency and quartiles (Higher); Histograms and frequency density (Higher)
+Earlier years (y10) are known.
+NOT taught up to the end of this year: logarithms, radians, trigonometric identities, integration, the chain rule, complex numbers, matrices.

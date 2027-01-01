@@ -1,0 +1,12 @@
+Source: Common Core State Standards for Mathematics, High School, traditional pathway Algebra II (Appendix A)
+Functions and systems: Key features of functions and rates of change; Parent functions and transformations; Systems of equations in two and three variables; Systems of inequalities and linear programming
+Quadratic equations and complex numbers: Quadratic functions: graphs and factoring; Complex numbers; Completing the square, the quadratic formula and the discriminant; Quadratic inequalities
+Polynomials: Operations with polynomials and dividing them; Polynomial identities and the binomial theorem; Graphs of polynomial functions; The factor theorem and solving polynomial equations; Roots and zeros of polynomials
+Inverse functions and radicals: Operations on functions; inverse functions and relations; Square root functions, nth roots and rational exponents; Solving radical equations and inequalities
+Exponential and logarithmic functions: Exponential functions: growth and decay; Logarithms and logarithmic functions; Properties of logarithms; Solving exponential and logarithmic equations; The number e, natural logarithms and growth
+Rational expressions and functions: Multiplying, dividing, adding and subtracting rational expressions; Graphs of rational functions; Variation and formulas; Rational equations and inequalities
+Sequences and series: Arithmetic sequences and series; Geometric sequences and series, and infinite geometric series; Sigma notation, recursive rules and loans
+Trigonometric functions: Angles and radian measure; The unit circle; Graphs of trigonometric functions and modeling; Trigonometric identities; Inverse trigonometric functions and trigonometric equations
+Statistics and inference: Statistical studies and samples; The normal distribution; Making inferences with simulations; Probability distributions and decisions
+Earlier years (g6, g7, g8, alg1, geo) are known.
+NOT taught up to the end of this year: sum, difference and double-angle formulas; matrices and determinants; ellipses and hyperbolas; vectors; polar coordinates and De Moivre's theorem; proof by induction; limits and the derivative of a polynomial; derivatives of other functions, integrals.
