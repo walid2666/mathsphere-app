@@ -6,7 +6,7 @@
   const li = () => Math.max(0, ['ar', 'en', 'fr', 'es', 'pt'].indexOf(window.App && App.lang || 'ar'));
   const L = a => a[li()];
   const TX = {
-    back: ['جارٍ استكمال الحلّ…', 'Picking the solution up again…', 'Reprise de la solution…', 'Retomando la solución…', 'A retomar a resolução…'],
+    back: ['جاري استكمال الحلّ…', 'Picking the solution up again…', 'Reprise de la solution…', 'Retomando la solución…', 'A retomar a resolução…'],
     cut: ['انقطع الاتصال قبل أن يصلك الحلّ. اضغط «إعادة المحاولة» لتستكمله، ولن تُحتسب عليك هذه المسألة مرتين.', 'The connection was cut before the solution reached you. Tap “Try again” to pick it up; this problem is not counted twice.', 'La connexion a été coupée avant l’arrivée de la solution. Touche « Réessayer » pour la reprendre ; ce problème n’est pas compté deux fois.', 'La conexión se cortó antes de que llegara la solución. Toca «Reintentar» para retomarla; este problema no se cuenta dos veces.', 'A ligação caiu antes de a resolução chegar. Toca em «Tentar de novo» para a retomar; este problema não conta duas vezes.'],
     no: ['المسألة', 'Problem', 'Problème', 'Problema', 'Problema'],
     due: ['الرسم المطلوب يظهر هنا بعد اكتمال الحلّ.', 'The drawing that is asked for appears here when the solution is complete.', 'Le dessin demandé apparaît ici quand la solution est terminée.', 'El dibujo pedido aparece aquí cuando la solución esté completa.', 'O desenho pedido aparece aqui quando a resolução estiver completa.'],

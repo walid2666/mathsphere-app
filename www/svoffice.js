@@ -151,15 +151,21 @@
     txt(pick(lang, TXT.made), { b: 1, z: 40, c: NAVY }, { style: 'Title', after: 40 }); txt(name || 'MathSphere', { z: 20, c: '7A8496' }, { after: 160 });
     const shot = await photo(1600); if (shot) body += para({ x: pic(shot, 17, 11, pick(lang, TXT.shot)), rtl: ar }, { center: 1, after: 120 });
     let title = '';
+    const near = i => (S[i] || {}).k === 'ans' || (S[i] || {}).k === 'warn' && (S[i + 1] || {}).k === 'ans'; // a note about the drawing stands with the answer
     S.forEach((s, si) => {
       if (s.title && s.title !== title) { title = s.title; txt(title, { b: 1, z: 34, c: NAVY }, { style: 'Heading1', keep: 1, before: 360, after: 80 }); }
       if (s.k === 'problem') s.heads.forEach(b => { const [h, t] = cut(b.t); if (h) head(h); body += lines(Object.assign({}, b, { t }), {}, {}); });
-      else if (s.k === 'warn') body += frame(para({ x: words('⚠ ' + s.b.l, ar, { b: 1, c: TONE.warn[2] }), rtl: ar }, { keep: 1 }) + lines(Object.assign({}, s.b, { k: 't' }), {}, {}), TONE.warn, ar) + thin();
+      else if (s.k === 'warn') {
+        const inner = para({ x: words('⚠ ' + s.b.l, ar, { b: 1, c: TONE.warn[2] }), rtl: ar }, { keep: 1 }) + lines(Object.assign({}, s.b, { k: 't' }), {}, {});
+        // before the answer: framed paragraphs, which Word and LibreOffice keep with the step above and the answer below (a table they do not)
+        if (si && near(si)) body += inner.replace(/<w:p><w:pPr>(?:<w:keepNext\/>)?(?:<w:keepLines\/>)?<w:widowControl\/>/g, `<w:p><w:pPr><w:keepNext/><w:keepLines/><w:widowControl/><w:pBdr>${['top', 'left', 'bottom', 'right'].map(q => `<w:${q} w:val="single" w:sz="12" w:space="6" w:color="${TONE.warn[1]}"/>`).join('')}</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="${TONE.warn[0]}"/>`).replace(/<w:jc /g, '<w:ind w:left="140" w:right="140"/><w:jc ').replace(/(<w:spacing [^>]*\/>)(?=<\/w:pPr>)/g, '$1<w:ind w:left="140" w:right="140"/>') + thin(1);
+        else body += frame(inner, TONE.warn, ar) + thin();
+      }
       else if (s.k === 'graph') { const g = graph(s.g); if (g) { head(pick(lang, TXT.graph)); body += para({ x: pic(g, 15, 10, pick(lang, TXT.graph)), rtl: ar }, { center: 1 }); } }
       else if (s.k === 'ans') s.boxes.forEach(b => { const T = TONE[b.tone] || TONE.ok; if (b.k === 'qed') return void (body += lines(b, { b: 1, c: T[2] }, { before: 120 })); body += thin(1) + frame(para({ x: words(b.l || '', ar, { b: 1, z: 28, c: T[2] }), rtl: ar }, { keep: 1 }) + lines(b, {}, {}), T, ar); });
       else { head(s.h); s.blocks.forEach((k, bi) => { const old = body; body = '';
         if (k.h) { const L = readLines(k.h); L.forEach((l, i) => { const q = wline(l, ar, { b: 1, c: NAVY }), no = i ? '' : k.no ? words(k.no + ') ', q.rtl || /^<m:oMathPara>/.test(q.x) && ar, { b: 1, c: GOLD }) : ''; if (/^<m:oMathPara>/.test(q.x)) { q.x = q.x.replace(/<m:oMathPara>.*?<\/m:oMathParaPr>|<\/m:oMathPara>/g, ''); q.rtl = ar; q.jc = ''; } body += para({ x: no + q.x, rtl: q.rtl, jc: q.jc }, { keep: k.m.length ? 1 : 0, before: i ? 0 : 160 }); }); }
-        k.m.forEach(b => { const g = window.MWKidStep && MWKidStep.picture(b.t); if (g) { if (g.say) txt(g.say, { c: '176B36' }, { ind: 420, keep: 1 }); body += para({ x: pic(g, 11, 8.5, g.say || pick(lang, TXT.graph)), rtl: ar }, { center: 1, after: 120 }); return; } body += lines(b, {}, { ind: 420 }); }); if (k.why) body += lines(Object.assign({}, k.why, { k: 't' }), { c: '566072' }, { ind: 420, after: 120 }); body = old + tie(body, bi === s.blocks.length - 1 && (S[si + 1] || {}).k === 'ans'); }); }
+        k.m.forEach(b => { const g = window.MWKidStep && MWKidStep.picture(b.t); if (g) { if (g.say) txt(g.say, { c: '176B36' }, { ind: 420, keep: 1 }); body += para({ x: pic(g, 11, 8.5, g.say || pick(lang, TXT.graph)), rtl: ar }, { center: 1, after: 120 }); return; } body += lines(b, {}, { ind: 420 }); }); if (k.why) body += lines(Object.assign({}, k.why, { k: 't' }), { c: '566072' }, { ind: 420, after: 120 }); body = old + tie(body, bi === s.blocks.length - 1 && near(si + 1)); }); }
     });
     // Word wants a paragraph after a table: a line of one point, or an empty page follows when the box fills its page. Enter there goes back to normal writing
     body += /<\/w:tbl>$/.test(body) ? `<w:p><w:pPr><w:pStyle w:val="Tail"/>${ar ? '<w:bidi/>' : ''}</w:pPr></w:p>` : para({ x: '', rtl: ar }, { after: 0 });
@@ -220,7 +226,7 @@
       const w = (FW - GAP) / 2, K = [].concat(...B.map(b => split(card(b, w), h0))), lay = cap => { const o = [[]]; let y = 0; K.forEach(k => { if (y && y + k.h > cap) { o.push([]); y = 0; } o[o.length - 1].push(k); y += k.h + .16; }); return o; };
       const n = lay(h0).length, m = Math.max(2, n + n % 2); let lo = Math.max(...K.map(k => k.h)), hi = h0; for (let i = 0; i < 14; i++) { const q = (lo + hi) / 2; if (lay(q).length <= m) hi = q; else lo = q; }
       const cols = lay(hi); let s0 = null; for (let i = 0; i < cols.length; i += 2) { const s = slide(t, tone), pr = [cols[i], cols[i + 1]]; s0 = s0 || s; s.d.push(p => pr.forEach((q, j) => { let y = y0; (q || []).forEach(k => { show(p, k, (ar ? !j : j) ? X0 + w + GAP : X0, y); y += k.h + .16; }); })); } return s0; };
-    const shot = await photo(1800); let used = false; S.forEach((s, i) => { const p = S[i - 1]; if (s.k === 'warn' && p && p.k === 'problem') p.warn = s.b; });
+    const shot = await photo(1800); let used = false; S.forEach((s, i) => { const p = S[i - 1]; if (s.k === 'warn' && p && p.k === 'problem') p.warn = s.b; else if (s.k === 'warn' && S[i + 1] && S[i + 1].k === 'ans') S[i + 1].note = s.b; });
     const fin = window.MWFinal ? MWFinal(lang) : '', acard = (b, lab) => { const T = TONE[b.tone] || TONE.ok, m = []; if (b.k === 'qed') m.push({ b: Object.assign({}, b, { k: 't' }), say: 1, bold: 1, z: 24 }); else readLines(b).forEach(L => { const one = t => Object.assign({}, b, { k: 'm', raw: 1, t }), v = /[=≈<>≤≥√0-9٠-٩]/.test(L.t); if (L.name && v) m.push({ b: one(L.name), say: 1, bold: 1, c: T[2], nm: 1 }); m.push(L.hd || L.nt || !v ? { b: one((v || !L.name ? '' : L.name + ' ') + L.t), say: 1, bold: L.hd, nm: L.hd || /:$/.test(L.t), c: L.hd || /:$/.test(L.t) ? T[2] : C.ink } : { b: one(L.t), z: 24 }); }); return { h: lab && b.l ? { t: b.l } : null, hc: T[2], tone: T, m }; };
     const one = B => { const w = (FW - GAP) / 2; let n = 1, y = 0; [].concat(...B.map(b => split(card(b, w), FH))).forEach(k => { if (y && y + k.h > FH) { n++; y = 0; } y += k.h + .16; }); return n < 3; };
     const wcard = b => ({ h: { t: '⚠ ' + b.l }, hc: TONE.warn[2], tone: TONE.warn, m: [{ b: Object.assign({}, b, { k: 't' }), say: 1 }] });
@@ -234,10 +240,10 @@
           else { const w = 6.3, K = B.map(b => card(b, w)), H = K.reduce((q, k) => q + k.h + .16, -.16); if (H <= FH) { slide(T).d.push(p => { const pw = FW - w - GAP; pic(p, ar ? X0 : X0 + w + GAP, Y0, pw, FH); let y = Y0; K.forEach(k => { show(p, k, ar ? X0 + pw + GAP : X0, y); y += k.h + .16; }); }); return; } }
           slide(pick(lang, TXT.shot)).d.push(p => pic(p, X0, Y0, FW, FH)); }
         flow(T, B, Y0, FH);
-      } else if (s.k === 'warn') { const i = S.indexOf(s); if (!i || !S[i - 1].warn) flow(pt + s.b.l, [wcard(s.b)], Y0, FH); }
+      } else if (s.k === 'warn') { const i = S.indexOf(s); if ((!i || !S[i - 1].warn) && !(S[i + 1] && S[i + 1].note)) flow(pt + s.b.l, [wcard(s.b)], Y0, FH); }
       else if (s.k === 'graph') { const g = graph(s.g); if (g) slide(pt + pick(lang, TXT.graph)).d.push(p => { const k = Math.min(FW / g.w, FH / g.h); p.addImage({ data: g.d, x: X0 + (FW - g.w * k) / 2, y: Y0, w: g.w * k, h: g.h * k, altText: pick(lang, TXT.graph) }); }); }
-      else if (s.k === 'ans') { if (!s.done) flow(pt + (s.h || fin), s.boxes.map(b => acard(b, s.boxes.length > 1)), Y0, FH); }
-      else { const B = s.blocks.map(k => ({ no: k.no, h: k.h, m: [].concat(...k.m.map(b => readLines(b).map(L => L.hd ? { b: Object.assign({}, b, { raw: 1, t: L.t }), say: 1, c: C.gold, bold: 1 } : { b: Object.assign({}, b, { raw: 1, t: L.t }) }))).concat(k.why ? [{ b: Object.assign({}, k.why, { k: 't' }), say: 1, c: C.mut }] : []) })), nx = S[S.indexOf(s) + 1], J = nx && nx.k === 'ans' && !nx.h && !s.tone && B.concat(nx.boxes.map(b => acard(b, true)));
+      else if (s.k === 'ans') { if (!s.done) flow(pt + (s.h || fin), (s.note ? [wcard(s.note)] : []).concat(s.boxes.map(b => acard(b, s.boxes.length > 1 || s.note))), Y0, FH); }
+      else { const B = s.blocks.map(k => ({ no: k.no, h: k.h, m: [].concat(...k.m.map(b => readLines(b).map(L => L.hd ? { b: Object.assign({}, b, { raw: 1, t: L.t }), say: 1, c: C.gold, bold: 1 } : { b: Object.assign({}, b, { raw: 1, t: L.t }) }))).concat(k.why ? [{ b: Object.assign({}, k.why, { k: 't' }), say: 1, c: C.mut }] : []) })), n1 = S[S.indexOf(s) + 1], nx = n1 && n1.k === 'warn' ? S[S.indexOf(s) + 2] : n1, J = nx && nx.k === 'ans' && !nx.h && !s.tone && B.concat(nx.note ? [wcard(nx.note)] : [], nx.boxes.map(b => acard(b, true)));
         // a short solution keeps its answer on the same slide
         if (J && one(J)) { nx.done = 1; flow(pt + s.h, J, Y0, FH); } else flow(pt + s.h, B, Y0, FH); }
     });

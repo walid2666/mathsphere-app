@@ -543,7 +543,7 @@
     }
     async function hint() {
       if (busy || over || isCpu()) return;
-      busy = true; btns(); sc.msg(Fe('أبحث لك عن نقلة جيدة…', 'Looking for a good move…'));
+      busy = true; btns(); sc.msg(Fe('جاري البحث عن نقلة جيدة…', 'Looking for a good move…'));
       const g = gid, m = await think(S, 'hint'); busy = false; btns();
       if (!m || g !== gid || !t.alive()) return;
       deselect(); sel = m.f; legalNow = E.legal(S);
