@@ -1081,7 +1081,7 @@ function built(w0, problem, sol, lang) {
   let w = w0.fig || w0.cut ? w0 : chosen([w0], problem, sol && sol.text)[0];
   const li = Math.max(0, LANGS.indexOf(lang)), mk = (kind, o, k) => ({ ...BASE(), kind, say: SAY[k || w.fam][li], ...o }), t = w.t || '', q = flat(problem), D = [];
   const TITLES = () => { const a = said(sol, /عنوان|title|titre|titulo|título/), x = said(sol, /افقي|horizontal/), y = said(sol, /راسي(?!ه)|vertical/); return a && x && y ? [[a, x, y]] : null; };
-  if (w.fam === 'revolve') { const S = w.solid9, n = 96, r6 = v => +v.toFixed(6); if (!S) return null; const U = Array.from({ length: n + 1 }, (_, i) => S.a + (S.b - S.a) * i / n); return [mk('revolve', { role: w.role, solid9: { axis: S.axis, at: S.at, a: S.a, b: S.b, out: U.map(u => r6(S.out(u))), in: U.map(u => r6(S.in(u))), cut: S.cut, ring: S.ring, vol: S.vol }, top: S.zone.top.t, low: S.zone.low.t }, w.role === 'solid' ? 'solid9' : 'section9')]; }
+  if (w.fam === 'revolve') { const S = w.solid9, n = 96, r6 = v => +v.toFixed(6); if (!S) return null; const U = Array.from({ length: n + 1 }, (_, i) => S.a + (S.b - S.a) * i / n); return [mk('revolve', { role: w.role, solid9: { axis: S.axis, at: S.at, a: S.a, b: S.b, out: U.map(u => r6(S.out(u))), in: U.map(u => r6(S.in(u))), cut: S.cut, ring: S.ring, side: S.side, vol: S.vol }, top: S.outer, low: S.inner }, w.role === 'solid' ? 'solid9' : 'section9')]; }
   if (w.fam === 'graph' && w.curve) return curveDraws(w.curve, mk, problem);
   if (/^(?:circle|graph|lines|polygon|any)$/.test(w.fam) && w.n < 2) { const S = scene(problem, sol && sol.text); if (S) return sceneDraws(S, mk, li); }
   if (w.fam === 'solid' && w.n < 2) { const S = boxScene(problem, sol && sol.text); if (S) return boxDraws(S, mk, li); }
