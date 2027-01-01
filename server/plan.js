@@ -103,7 +103,7 @@ const LAW = /توزيع\S* (?:ال)?احتمال|probability distribution|loi de
 const REGION = /(?:ال)?منطق(?:ه|تين)|(?:ال)?مساح(?:ه|تين) (?:ال)?(?:محصور|محدود|مظلل)|\bregions?\b|enclosed area|bounded area|région|regi[óo]n|região/;
 /* an order about a solid of revolution is one figure for each thing it names: the region that turns, the solid, its cross-section */
 function turning(t, whole) {
-  const q = flat(whole); if (!/دوران|دوار|يدور|تدور|revol|rotat|tourn|rotaci|rotaç|gira/.test(q) || !turnAxis(whole) && !/دوران|دوار|revolution/.test(t)) return [];
+  const q = flat(whole); if (!/دوران|دوار|يدور|تدور|revol|rotat|tourn|rotaci|rotaç|gira/.test(q) || !turnAxis(whole) && !/دوران|revolution/ /* «قرص دوار» is a spinner */.test(t)) return [];
   const body = /(?:^|[^\u0621-\u064A])(?:و|ل|ال|لل|وال)?م?جسم(?:ا)?(?![\u0621-\u064A])|دوراني|دوار|\bsolid|\bsolide|s[óo]lido/.test(t), cut = /مقطع|شريح|(?:^|\s)(?:و)?(?:ال)?(?:قرص|حلقه)|cross[- ]?section|\bwashers?\b|\bdis[ck]s?\b|section|secci[óo]n|secção|seção/.test(t); if (!body && !cut) return [];
   const own = /(?:ارسم|مثل|draw|sketch|dessine\S*|dibuja|desenha)\S*\s+(?:the )?(?:ال)?(?:منطقه|region|région|región|região)/.test(t); return [...(own ? ['region'] : []), ...(body ? ['solid'] : []), ...(cut ? ['section'] : [])];
 }
@@ -1106,7 +1106,7 @@ function built(w0, problem, sol, lang) {
   let w = w0.fig || w0.cut ? w0 : chosen([w0], problem, sol && sol.text)[0];
   const li = Math.max(0, LANGS.indexOf(lang)), mk = (kind, o, k) => ({ ...BASE(), kind, say: (SAY[k || w.fam] || [])[li], ...o }), t = w.t || '', q = flat(problem), D = [];
   const TITLES = () => { const a = said(sol, /عنوان|title|titre|titulo|título/), x = said(sol, /افقي|horizontal/), y = said(sol, /راسي(?!ه)|vertical/); return a && x && y ? [[a, x, y]] : null; };
-  if (w.fam === 'revolve') { const S = w.solid9, n = 96, r6 = v => +v.toFixed(6); if (!S) return null; const U = Array.from({ length: n + 1 }, (_, i) => S.a + (S.b - S.a) * i / n); return [mk('revolve', { role: w.role, solid9: { axis: S.axis, at: S.at, side: S.side, a: S.a, b: S.b, out: U.map(u => r6(S.out(u))), in: U.map(u => r6(S.in(u))), cut: S.cut, ring: S.ring, vol: S.vol }, top: S.zone.top.t, low: S.zone.low.t }, w.role === 'solid' ? 'solid9' : 'section9')]; }
+  if (w.fam === 'revolve') { const S = w.solid9, n = 96, r6 = v => +v.toFixed(6); if (!S) return null; const U = Array.from({ length: n + 1 }, (_, i) => S.a + (S.b - S.a) * i / n); return [mk('revolve', { role: w.role, solid9: { axis: S.axis, at: S.at, a: S.a, b: S.b, out: U.map(u => r6(S.out(u))), in: U.map(u => r6(S.in(u))), cut: S.cut, ring: S.ring, side: S.side, vol: S.vol }, top: S.outer, low: S.inner }, w.role === 'solid' ? 'solid9' : 'section9')]; }
   if (w.made) return w.made.draws.map(d => mk(d.kind, { ...d, say: d.say[li], made: w.made.k }, w.fam));
   if (w.fam === 'graph' && w.curve) return curveDraws(w.curve, mk, problem);
   if (/^(?:circle|graph|lines|polygon|any)$/.test(w.fam) && w.n < 2) { const S = scene(problem, sol && sol.text); if (S) return sceneDraws(S, mk, li); }
