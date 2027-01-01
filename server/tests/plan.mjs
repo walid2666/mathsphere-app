@@ -8,6 +8,12 @@ const near = (a, b, e = 1e-4) => Math.abs(a - b) <= e * (1 + Math.abs(b)), D = (
 const LAT = () => mix('ABCDEFGHKLMNPQRSTUVW'.split('')), ARL = () => mix('أ ب ج د هـ س ص ع ل م ن ك ر ف ق'.split(' ')), one = (q, sol) => { const W = demands(q, true), O = W.map(w => build(w, q, sol || { names: [], text: q }, pick(['ar', 'en', 'fr']))); return { W, O, all: O.every(Boolean) ? O.flat() : null }; };
 const at = (d, n) => d.pts.find(p => p.t.replace(/ـ/g, '') === n.replace(/ـ/g, '')), cm = ar => ar ? 'سم' : 'cm';
 const p2 = (d, B, C, k) => { const [b, c] = [at(d, B), at(d, C)]; return [b.x + k * (c.x - b.x), b.y + k * (c.y - b.y)]; };
+// the type of a function is worked out from the function, whatever the answer said (Walid, 2027-01-01: «النوع: نهاية صغرى» for a function that is neither even nor odd)
+for (let r = 0; r < N; r++) {
+  const c = I(1, 9), b = I(1, 6), [f, e, want] = pick([[`س² + ${c}`, `x^2+${c}`, 'زوجية'], [`${c} − س²`, `${c}-x^2`, 'زوجية'], [`س² + ${2 * b} س + ${b * b}`, `x^2+${2 * b}*x+${b * b}`, 'ليست زوجية ولا فردية'], [`(س − ${b})²`, `(x-${b})^2`, 'ليست زوجية ولا فردية'], ['س³', 'x^3', 'فردية'], [`س³ − ${b} س`, `x^3-${b}*x`, 'فردية'], [`س³ + ${c}`, `x^3+${c}`, 'ليست زوجية ولا فردية']]), t = R() < .5;
+  const o = final({ problem: `ارسم الشكل البياني للدالة د(س) = ${AR(f)} ومن الرسم استنتج المدى والاطراد والنوع`, steps: [{ t: 'المدى', m: 'المدى = ح' }, { t: 'النوع', m: t ? want : 'نهاية صغرى' }], graph: { fns: [{ expr: e, label: '' }], points: [] }, answer: '', items: [{ n: 'النوع', rows: [{ n: 'النوع', v: t ? want : pick(['نهاية صغرى', 'زوجية', 'فردية']), s: '' }] }] }, 'ar', 'out'), v = o.items.flatMap(i => i.rows || [i]).map(x => x.v).join();
+  ok('the type of a function', v.replace(/^الدالة /, '') === want, f + ' => ' + v);
+}
 for (let r = 0; r < N; r++) {
   const ar = R() < .6, L = (ar ? ARL() : LAT()), s2 = (a, b) => ar ? a + ' ' + b : a + b, A = L[0], B = L[1], C = L[2], E = L[3], sep = ar ? ' ، ' : ', ';
   { // a triangle by two sides and the angle between them; the third side by the law of cosines
