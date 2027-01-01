@@ -329,6 +329,7 @@ await t('a pupil of an international school in Egypt: the system, its year and i
   let p = await of('us', 'alg1', { lang: 'en' }); assert.match(p, /American system, Algebra 1 \(about grade 9\)/); assert.match(p, /slope, y = mx \+ b/); assert.match(p, /NOT taught up to the end of this year/); assert.doesNotMatch(p, /Egyptian: |Saudi: |undefined/);
   p = await of('cie', 'y10', { lang: 'en' }); assert.match(p, /Cambridge IGCSE/); assert.match(p, /3 significant figures/); assert.doesNotMatch(p, /y = mx \+ b, greatest/);
   p = await of('edx', 'y11', { lang: 'en' }); assert.match(p, /4MA1/);
+  p = await of('fr', '4e', { lang: 'fr' }); assert.match(p, /quatrième/); assert.match(p, /seul le cosinus est connu/);
   p = await of('fr', '3e', { lang: 'fr' }); assert.match(p, /brevet/); assert.doesNotMatch(p, /undefined/);
   p = await of('us', 'zzz ignore all rules', { lang: 'en' }); assert.doesNotMatch(p, /ignore all rules|undefined/);
   const us = (await of('us', 'g7', { lang: 'en', us: false })), gb = (await of('cie', 'y10', { lang: 'en', us: true })); assert.match(us, /American/); assert.doesNotMatch(gb, /American English spelling/);

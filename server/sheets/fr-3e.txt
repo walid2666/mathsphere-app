@@ -6,4 +6,5 @@ Pythagore, Thalès et trigonométrie: Théorème de Pythagore et réciproque; Th
 Statistiques et probabilités: Moyenne, médiane, étendue; Fréquences, diagrammes et histogrammes; Probabilités : événements et événement contraire; Expériences à deux épreuves, fréquences et probabilités
 Transformations, solides et repérage: Transformations et homothétie; Volume de la boule et sections de solides; Agrandissement et réduction : aires et volumes; Se repérer dans l’espace et sur la Terre; Représenter un solide : perspective, vues et patrons
 Algorithmique et programmation: Variables, programmes de calcul et conditions; Boucles et tracé de figures; Événements, blocs personnalisés et simulation
+Earlier years (4e) are known.
 Pas encore au programme : la résolution générale d’une équation du second degré (discriminant) ; les identités (a + b)² et (a − b)² apprises par cœur (on développe par double distributivité) ; les vecteurs et les équations de droites par vecteur directeur ; les lois des sinus et des cosinus ; les dérivées, les logarithmes, l’exponentielle, les nombres complexes, les intégrales.
