@@ -1,2 +1,4 @@
 node_modules/
 .wrangler/
+tests/kit/engine/log/
+tests/kit/engine/passed.json

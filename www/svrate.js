@@ -9,11 +9,7 @@
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
   const entry = at => at && S.hist().find(x => x.at === at) || {}, MAX = 300;
   // the family's, teacher's and school's names from the profile are cut out of the note
-  const clean = t => {
-    const p = window.App && App.profile || {}, W = '\\p{L}\\p{M}\\p{N}';
-    [p.father, p.mother, p.teacher, p.schoolName, p.school && p.school.name].forEach(v => String(typeof v === 'string' ? v : '').trim().split(/\s+/).concat(v).forEach(w => { if (typeof w === 'string' && w.trim().length > 2) t = t.replace(new RegExp('(?<![' + W + '])' + w.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![' + W + '])', 'giu'), '…'); }));
-    return t;
-  };
+  const clean = t => window.MWPriv ? MWPriv.note(t) : String(t || ''), bare = t => window.MWPriv ? MWPriv.text(t) : t; // svpriv.js
   const URL = 'https://mathsphere-api.walid26-tab.workers.dev/v1/rate';
   const textOf = e => { const r = e.r || {}; return String(e.q || (r.multi ? r.multi.map(p => p.problem).filter(Boolean).join('\n') : r.problem) || '').slice(0, 500); };
   let timer = 0, busy = false;
@@ -25,7 +21,7 @@
       for (const e of read().filter(x => x.ru).slice(0, 20)) {
         const stop = new AbortController(), t = setTimeout(() => stop.abort(), 10000); let r;
         // text/plain: no extra permission request before it
-        try { r = await fetch(URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ id: e.ru, n: e.rate, q: textOf(e), ...(e.rs ? { s: e.rs } : {}), ...(e.rc != null ? { c: clean(e.rc) } : {}), ...(e.rw != null ? { w: e.rw } : {}) }), signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); } finally { clearTimeout(t); }
+        try { r = await fetch(URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ id: e.ru, n: e.rate, q: bare(textOf(e)), ...(e.rs ? { s: e.rs } : {}), ...(e.rc != null ? { c: clean(e.rc) } : {}), ...(e.rw != null ? { w: e.rw } : {}) }), signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); } finally { clearTimeout(t); }
         if (!r.ok && r.status !== 400) break; // busy or closed: next time
         const h = read(), x = h.find(y => y.at === e.at); // it may have been changed or deleted meanwhile
         if (x && x.rate === e.rate && x.rc === e.rc && x.rw === e.rw && x.ru === e.ru) { x.rid = x.ru; delete x.ru; delete x.rs; localStorage.setItem(key, JSON.stringify(h)); }

@@ -22,5 +22,5 @@ A small Cloudflare Worker between the app and the Claude API. The app sends a jo
 Test (no Claude account, no cost): `node test.mjs` with `wrangler` installed; it runs the Worker locally against a fake Claude.
 `GET /health`; `GET /v1/usage` with `X-Trial` shows this month's spending.  Its `sheet` is the length of the Saudi secondary 3 sheet as the server loads it: 0 means the sheets cannot be reached.
 
-**Before every release:** `node tests/gate.mjs` (needs `WRANGLER`, Playwright and the kit in `/mnt/project-files/solver-tests`) runs the new and the live version side by side and stops at any problem that was right before. `tests/random.mjs <seed> <count>` makes new problems; a seed gives the same ones again.
+**Before every release:** `npm install && npm test` in this folder (`tests/gate.mjs`; the problems are in `tests/kit`, a larger set in the project's workspace is used when it is there) runs the new and the live version side by side and stops at any problem that was right before. `tests/random.mjs <seed> <count>` makes new problems; a seed gives the same ones again.
 **Going back:** `git revert` the release and publish it under the next number (a version that was accepted before needs no new gate run); the Worker goes back with the earlier version in Cloudflare → mathsphere-api → Deployments.
