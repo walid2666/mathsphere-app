@@ -542,7 +542,7 @@ async function completed(x, problem, l, copy, tell) {
   if (gap && x.type !== 'proof' && !(Array.isArray(x.asks) && x.asks.length) && (str(x.warn.a).trim() || cases(x.cases).length)) { x.asks = [{ ref: '1', part: '', n: '' }]; x.results = [cases(x.cases).length ? { ref: '1', n: '', v: '', x: '', y: '', s: 'lack', c: '' } : { ref: '1', n: '', v: str(x.answer, 300), x: '', y: '', s: 'if', c: '' }]; }
   const asks = requests(x, problem); delete x.asks; if (!asks) { delete x.results; if (clash && !cases(x.cases).length && x.answer) x.answer += '\n' + DOUBT[l].join(': '); return x; }
   const got = gather(x, asks, l), K = Array.isArray(x.cases) ? x.cases : [], inCase = new Set(K.flatMap(c => rows(c.res).length ? c.res.map(r => str(r.ref, 20).trim()) : [])), loose = cases(K).length && !inCase.size; delete x.results;
-  const all = [...x.steps, ...K.flatMap(c => c.steps || [])], txt = all.flatMap(s => [s.t, ...String(s.m).split('\n')]).map(bare).join('|'), open = () => asks.filter(a => !got.get(a.ref)?.length && !inCase.has(a.ref) && !loose);
+  const all = [...x.steps, ...K.flatMap(c => c.steps || [])], txt = all.flatMap(s => [s.t, ...String(s.m).split('\n')]).map(bare).join('|'), picture = a => DRAWN.test(a.n) && !got.get(a.ref)?.length /* a drawing is done by the picture itself: it has no value to write, and the app follows its state */, open = () => asks.filter(a => !got.get(a.ref)?.length && !picture(a) && !inCase.has(a.ref) && !loose);
   if (x.type === 'proof' && ![...got.values()].some(L => L.length)) { tell.asks = ledger(asks, got, () => '', x); return x; }
   for (const a of asks) if (!got.has(a.ref)) got.set(a.ref, []);
   // a component that the steps have found and the results left out goes back to its place; three direction cosines are three results, whatever their values
@@ -565,7 +565,8 @@ async function completed(x, problem, l, copy, tell) {
   const left = gap ? [] : open(), one = asks.length === 1 && !asks[0].part && got.get(asks[0].ref).length < 2 && (x.type === 'proof' || !got.get(asks[0].ref).some(r => r.c || r.s)); if (one && !doubt && !cases(x.cases).length) return x; // one thing asked, one result: "answer" says it
   // a part that repeats, word for word, values another entry already shows
   const seen = L => L.map(twin).join('|'); for (const a of [...asks]) if (/^p/.test(a.ref) && got.get(a.ref)?.length && asks.some(b => b !== a && !/^p/.test(b.ref) && seen(got.get(b.ref) || []) === seen(got.get(a.ref)))) asks.splice(asks.indexOf(a), 1);
-  const show = asks.filter(a => gap || !(inCase.has(a.ref) && !got.get(a.ref).length) && !(loose && !got.get(a.ref).length)), sep = l === 'ar' ? ' ، ' : ', ', I = [], text = [];
+  const show = asks.filter(a => !picture(a) && (gap || !(inCase.has(a.ref) && !got.get(a.ref).length) && !(loose && !got.get(a.ref).length))), sep = l === 'ar' ? ' ، ' : ', ', I = [], text = [];
+  if (!show.length && asks.every(picture)) return x;
   if (left.length) { I.push({ n: '', rows: [{ n: '', v: OPEN_ALL[l] }] }); text.push(OPEN_ALL[l]); }
   if (doubt) { I.push({ n: '', rows: [{ n: DOUBT[l][0], v: DOUBT[l][1], s: 'calc' }] }); text.push(DOUBT[l].join(': ')); }
   const why = ({ s, c, told }) => s === 'lack' ? c && !told ? { n: GAP[l][0], v: c, s } : null : s === 'calc' ? { n: CALC[l][0], v: CALC[l][FIGURE.test(problem) ? 2 : 1] + (c ? ` (${c})` : ''), s } : EMPTY.test(s) ? (c ? { n: '', v: c, s } : null) : c ? { n: ONLY[l], v: c, s: 'if' } : null;

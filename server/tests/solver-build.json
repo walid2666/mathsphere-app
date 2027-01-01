@@ -30,7 +30,7 @@
  ],
  "files": {
   "arn.js": "9491fa28e23075ae74e60093db6558752fc84ac37650bf2f2104fb980ab61c37",
-  "kidask.js": "6700f1c1cb74a3b5d45e1d9204d90a23d12fda62ae1734d49693347134b2fb58",
+  "kidask.js": "ea99e13b13ed5ea63218a9b88ff8195d371822d02b6fef9426a668185fda1c46",
   "kiddraw.js": "b6d7c87a5037275bc7a9b2f0938545956e362b233168d1c830ef869e29e4bbcd",
   "kidenglish.js": "13c4da1dce63bfbd1c98a1626bc4c177652bf1164eb0edebfdfe066fd2affac1",
   "kidfind.js": "38deaa29f6f71e9afb32e15a7c15c6c4a7dd5e7cb0fdc072cc13fba381a48fde",
@@ -68,7 +68,7 @@
   "svlive.js": "b16cc44f49638a9d848e64c11526cdf60fe0fbe0a1dfdbc2f55a61286fb83260",
   "svmath.js": "e5d4e55a574b8e0f8dfa11abc73d5ce950a5bf7f726a98d7c87b048a906ae357",
   "svoffice.js": "8a32bde2648d90f3f5170a2e8dbc682d2c4cd0a413505cb2b73b3634fbafc7f0",
-  "svpage.js": "34e491f6d2b1655ba727557ccaec5aa5322fd84c8a62132ae83a2d1551df37db",
+  "svpage.js": "8beccb401a002212c93603bd00cda7fbf90dc1df686a88cef7682a2b244af9e5",
   "svpart.js": "a6ccc91490e35d2be4ed6567a5dd4e6ff11de5045c33cbfeb24031b2ef550bd2",
   "svpriv.js": "229d8294707a88ebf047c61036868a323cf2e4cbafcd841c052a35370bc90f22",
   "svrate.js": "efb327049f40e9bcc461bec12a05a4b2ccecf48e51e2d3c30360bb0d5f10f487",
