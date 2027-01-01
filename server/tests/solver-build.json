@@ -2,6 +2,9 @@
  "note": "www/solver.js is made from the private repository mathsphere-source (node build.mjs). Do not edit it by hand: change src/solver there and build. publish.py refuses a file whose sha256 is not in this list.",
  "made": [
   "03d32edea16717a2d916d75fbdef85fb10a80c136d899e785da50779dbeccdd0",
-  "0534a6781d213f02667240b75ca43aa5dc217bf79e3a7ba39444ff36ba9413f3"
+  "0534a6781d213f02667240b75ca43aa5dc217bf79e3a7ba39444ff36ba9413f3",
+  "b6bf8d60b73596c9d516469fb79e8bb44c571eead3d83065327d736701d58d5b",
+  "8d10032689347f509ca369d950d0de711964f4d0fa653b1fb38131455dad4c84",
+  "577fb6b1ed069b0e924b2f8eaa17e144c44af737baa7dd140e5a47b4ee411db0"
  ]
 }

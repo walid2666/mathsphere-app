@@ -176,5 +176,5 @@
     const r = base.apply(this, arguments); if (this._pv || !e || e.error || e.multi) return r; try { if (this.out.querySelector('.kd:not(.kd-hid)')) return r; const c = card(e.problem || e.q, e); if (c) { const a = this.out.querySelector('.sv-answer.sv-final'); a && a.parentNode === this.out ? a.after(c) : this.out.append(c); } } catch (x) { root.console && console.warn('draw', x); } return r;
   };
   if (S.renderMulti) { const m0 = S.renderMulti; S.renderMulti = function (e) { const r = m0.apply(this, arguments); try { if (!this._pv) { const A = [...this.out.querySelectorAll('.sv-answer.sv-final')]; if (A.length === e.multi.length) e.multi.forEach((p, i) => { if (A[i].nextElementSibling && A[i].nextElementSibling.classList.contains('dw')) return; const c = card(p.problem, p); if (c) A[i].after(c); }); } } catch (x) {} return r; }; }
-  if (S.renderHints) { const h0 = S.renderHints; S.renderHints = function (e) { const r = h0.apply(this, arguments); try { const c = card(e.problem || e.q, e, 1), q = this.out.querySelector('.sv-hq-card'); if (c && q) q.after(c); } catch (x) {} return r; }; }
+  S.on('hints', function (e) { const c = card(e.problem || e.q, e, 1), q = this.out.querySelector('.sv-hq-card'); if (c && q) q.after(c); });
 })(typeof window !== 'undefined' ? window : globalThis);

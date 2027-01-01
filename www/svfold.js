@@ -5,7 +5,7 @@
   const S = window.Solver; if (!S || !S.actionBar || S._fold) return; S._fold = 1;
   const LG = ['ar', 'en', 'fr', 'es', 'pt'], T = (...a) => a[Math.max(0, LG.indexOf(S.lang))] || a[1];
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
-  let open = {}, again = 0, uid = 0; // what is open: kept when the same solution is drawn again (font, language), forgotten with a new one
+  let open = {}, uid = 0; // what is open: kept when the same solution is drawn again (font, language), forgotten with a new one
   const rated = () => { const r = S.last, e = r && r._at && S.hist().find(x => x.at === r._at), n = e && e.rate; return n ? T('تقييمك: ' + n + ' من 10', 'Your rating: ' + n + ' out of 10', 'Ta note : ' + n + ' sur 10', 'Tu puntuación: ' + n + ' de 10', 'A tua avaliação: ' + n + ' em 10') : ''; };
   const plain = n => { const c = n && n.cloneNode(true); if (!c) return ''; c.querySelectorAll('.mw-new').forEach(x => x.remove()); return c.textContent.replace(/^[^\p{L}\p{N}]+/u, '').trim(); };
 
@@ -44,9 +44,8 @@
     n = q('.sv-actions.bottom'); if (n && n.children.length > 1) { const x = el('div', 'sv-actions fd-x'); while (n.children.length > 1) x.append(n.firstElementChild); n.before(x); fold('save', x, '📤', T('حفظ الحل ومشاركته', 'Save and share the solution', 'Enregistrer et partager la solution', 'Guardar y compartir la solución', 'Guardar e partilhar a resolução'), {}); } // «clear all» stays outside
   }
   const run = () => { try { list(); } catch (e) { window.console && console.warn('blocks', e); } };
-  const redo0 = S.redo; S.redo = function () { again++; try { return redo0.apply(this, arguments); } finally { again--; } };
-  const bar0 = S.actionBar; S.actionBar = function () { const r = bar0.apply(this, arguments); if (!again) open = {}; run(); return r; };
+  S.on('solved', () => { if (!S.redrawing) open = {}; list(); });
   // the font change (setFace) puts the old boxes back after the page is drawn
-  const face0 = S.setFace; if (face0) S.setFace = function () { const r = face0.apply(this, arguments); S.mainOut.querySelectorAll('.fd-h').forEach(h => { const b = h.nextElementSibling; if (b) { b.classList.toggle('fd-off', !h.classList.contains('on')); h.setAttribute('aria-controls', b.id); } }); return r; };
+  S.on('face', () => S.mainOut.querySelectorAll('.fd-h').forEach(h => { const b = h.nextElementSibling; if (b) { b.classList.toggle('fd-off', !h.classList.contains('on')); h.setAttribute('aria-controls', b.id); } }));
   if (S.last && S.mainOut && S.mainOut.querySelector('.sv-actions.bottom')) run();
 })();

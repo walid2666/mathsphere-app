@@ -30,7 +30,7 @@
   }
   const rid = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
   window.addEventListener('online', () => later(3000));
-  const open0 = S.open; S.open = function () { later(4000); return open0.apply(this, arguments); };
+  S.on('open', () => later(4000));
 
   // the solution on the screen, as «copy as text» gives it
   const shown = at => { try { return S.last && S.last._at === at && clean(String(S.solText() || '')).trim().slice(0, 6000) || ''; } catch (_) { return ''; } };
@@ -42,15 +42,8 @@
     if (put()) return true; delete e.rs; return put(); // a full phone: the rating without the solution
   }
 
-  // changing the writing style or the language solves a typed problem again as a new object: it is still the same history entry
-  const redo0 = S.redo;
-  S.redo = function () { this._rateAt = this.last && this.last._at; try { return redo0.apply(this, arguments); } finally { this._rateAt = 0; } };
-
-  const bar0 = S.actionBar;
-  S.actionBar = function () {
-    bar0.apply(this, arguments);
+  S.on('solved', function () {
     const sol = this.last; if (!sol) return;
-    if (!sol._at && this._rateAt) sol._at = this._rateAt;
     const box = el('div', 'sv-rate'), head = el('div', 'sv-rate-h'), row = el('div', 'sv-rate-n'), msg = el('p', 'sv-rate-m');
     box.dir = this.lang === 'ar' ? 'rtl' : 'ltr'; msg.setAttribute('aria-live', 'polite');
     const name = T('قيّم هذا الحل من 1 إلى 10', 'Rate this solution from 1 to 10', 'Note cette solution de 1 à 10', 'Puntúa esta solución del 1 al 10', 'Avalia esta resolução de 1 a 10');
@@ -91,12 +84,5 @@
     const note = el('p', 'sv-rate-p', T('يصلنا فقط الرقم ونص المسألة وحلّها، وملاحظتك واسمك الأول إن كتبتهما. لا تكتب رقم هاتفك.', 'We receive only the number, the problem’s text and its solution, plus your note and first name if you write them. Do not write your phone number.', 'Nous recevons seulement la note, le texte du problème et sa solution, ainsi que ta remarque et ton prénom si tu les écris. N’écris pas ton numéro de téléphone.', 'Solo recibimos el número, el texto del problema y su solución, además de tu nota y tu nombre de pila si los escribes. No escribas tu teléfono.', 'Recebemos apenas o número, o texto do problema e a resolução, e a tua nota e o primeiro nome se os escreveres. Não escrevas o teu telefone.'));
     box.append(head, row, msg, form, note); paint(was.rate || 0);
     this.mainOut.insertBefore(box, this.mainOut.querySelector('.sv-actions.bottom'));
-  };
-
-  // the history list shows the rating beside each problem
-  const list0 = S.showHistory;
-  S.showHistory = function () {
-    list0.apply(this, arguments); const h = this.hist();
-    this.out.querySelectorAll('.sv-hrow').forEach((r, i) => { const m = h[i] && h[i].rate && r.querySelector('.sv-hmeta small'); if (m) m.append(' · ', el('span', 'sv-rate-s', T('التقييم: ', 'Rating: ', 'Note : ', 'Puntuación: ', 'Avaliação: ') + T(h[i].rate + ' من 10', h[i].rate + '/10', h[i].rate + '/10', h[i].rate + '/10', h[i].rate + '/10'))); });
-  };
+  });
 })();

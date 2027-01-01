@@ -88,7 +88,7 @@
 
   let t = 0; const soon = ms => { clearTimeout(t); t = setTimeout(() => { try { draw(); } catch (x) { window.console && console.warn('requests', x); } }, ms || 60); };
   document.addEventListener('mw-draws', () => soon(120));
-  const bar0 = S.actionBar; S.actionBar = function () { const r = bar0.apply(this, arguments); card = null; try { draw(); } catch (x) { window.console && console.warn('requests', x); } return r; };
+  S.on('solved', () => { card = null; draw(); });
   window.MWState = { get last() { return last; }, seen, draw, solveOne };
   if (S.last && S.mainOut && S.mainOut.querySelector('.sv-actions')) draw();
 })();
