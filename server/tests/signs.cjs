@@ -82,6 +82,27 @@ const W = process.argv[2] || require('path').join(__dirname, '../../www');
     }
     r['a sheet with three graphs'] = { n, bad };
   }
+  // brackets that hold only a fraction (Walid, 2027-01-01, choices أ and د of his sheet): gone where the bar is enough, kept where they mean a product, a function or a base
+  {
+    const bad = []; let n = 0; const L = [['ل = (١/٤) π نق²', 0], ['م = (١/٢) × ٢نق × ع', 0], ['ل = −(١/٤)س²', 0], ['قيمة (١/٤) π نق²', 0], ['ل = ٣(١/٤)', 1], ['د(١/٢) = ٣', 1], ['ل = (١/٢)^٣', 1], ['ل = جا (١/٢)س', 1], ['ل = (١/٢ + ١)س', 1]];
+    a.srv = async q => q.task === 'solve' ? { end: { problems: q.data.items.map((it, i) => ({ i, problem: it.problem, ck: 'ok', steps: L.map((l, k) => ({ t: 'الخطوة ' + k, m: l[0] })), items: [], answer: 'ل = ١' })) } } : { error: 'failed', status: 502 };
+    await a.solve([{ label: '13', text: 'احسب مساحة الشكل المقابل ل بدلالة نق' }, { label: '14', text: 'احسب محيط الشكل المقابل ل بدلالة نق' }], 1500);
+    const g = await a.p.evaluate(() => ({ b: [...Solver.mainOut.querySelector('.sv-sub-body').querySelectorAll('.sv-m')].map(x => !!x.querySelector('.mx-b')), t: Solver.mainOut.innerText.replace(/\s+/g, ' ') }));
+    L.forEach(([t, w], k) => { n++; if (g.b[k + 1] !== !!w) bad.push(t + ' ' + g.b[k]); });
+    n++; if (/السؤال ال/.test(g.t) || (g.t.match(/السؤال (?:13|١٣)/g) || []).length < 2) bad.push('one form of the number of a question: ' + g.t.slice(-200));
+    r['brackets round a fraction, name of a question'] = { n, bad };
+  }
+  // the printed solution of the sheet belongs to another question (Walid's question 25): said above our solution, on the page and in the files; nothing is asked when the sheet prints none
+  {
+    const bad = []; let n = 0, asked = 0;
+    a.srv = async q => q.task === 'solve' ? { end: { problems: q.data.items.map((it, i) => ({ i, problem: it.problem, ck: 'ok', steps: [{ t: 'الرأس', m: '(٠ ، ٣)' }], items: [], answer: 'رأسه (٠ ، ٣)' })) } } : q.task === 'sheet' ? (asked++, { items: [{ i: 0, bad: [{ n: 'المدى', was: '[٣ ، ∞[', now: ']−∞ ، ٣]' }] }] }) : { error: 'failed', status: 502 };
+    for (const printed of ['المدى = [٣ ، ∞[', '']) {
+      await a.solve([{ label: '25', text: 'ارسم المنحنى د(س) = ٣ − س²', printed }, { label: '26', text: 'ارسم المنحنى د(س) = ١ − (س + ٢)²' }], 2500);
+      const g = await a.p.evaluate(async () => { let L; const mk = MWPage.make; MWPage.make = async function () { L = arguments[0]; return mk.apply(this, arguments); }; await Solver.openExport(); MWPage.make = mk; return { card: [...Solver.mainOut.querySelectorAll('.sv-warn9')].map(x => x.innerText.replace(/\s+/g, ' ')), file: L.filter(x => x.k === 'warn').map(x => x.l + ' ' + x.t) }; });
+      n += 2; if (g.card.length !== (printed ? 1 : 0) || printed && !/المطبوع.*٣.*الصحيح.*٣/.test(g.card[0])) bad.push('screen ' + JSON.stringify(g)); if (g.file.length !== (printed ? 1 : 0)) bad.push('file ' + JSON.stringify(g));
+    }
+    n++; if (asked !== 1) bad.push('asked ' + asked); r['printed solution of another question'] = { n, bad };
+  }
   // 7. typed functions: |x − 2| and 2^x as the book writes them, in the steps, the answer and the label of the graph
   {
     const bad = []; let n = 0;
