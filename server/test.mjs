@@ -3,7 +3,7 @@ import { faults } from './tests/built.mjs';
 import * as PL9 from './plan.js';
 import http from 'node:http'; import { spawn } from 'node:child_process'; import { rmSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
 import { judge, model } from './engine.js';
-const ELL = JSON.parse(readFileSync(join(import.meta.dirname, 'ellipse.json'), 'utf8')), ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', page = null, slow = 1, sheet = null, read = null, repair = () => ({}), fill = () => [], marks = () => [];
+const ELL = JSON.parse(readFileSync(join(import.meta.dirname, 'ellipse.json'), 'utf8')), ROD = JSON.parse(readFileSync(join(import.meta.dirname, 'rod.json'), 'utf8')), HERE = import.meta.dirname, seen = []; let mode = 'ok', page = null, slow = 1, sheet = null, read = null, whole = null, repair = () => ({}), fill = () => [], marks = () => [];
 const DRAW = { step: 1, kind: 'parts', values: [24, 16, 32], labels: ['a', 'b', 'c'], rows: [], axis: [], op: '', rule: '', example: false, say: 'three parts' };
 const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { try { return r.end(readFileSync(join(HERE, q.url))); } catch { r.writeHead(404); return r.end(); } } let b = ''; q.setEncoding('utf8').on('data', c => b += c).on('end', () => {
   const m = JSON.parse(b); seen.push({ ...m, key: q.headers['x-api-key'] });
@@ -11,7 +11,8 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   if (mode === '429') return send(429, { error: { type: 'rate_limit_error' } });
   if (mode === '401') return send(401, { error: { type: 'authentication_error' } });
   const p = m.output_config.format.schema.properties, last = m.messages[0].content.at(-1).text; let out;
-  if (mode === 'junk' && m.model.includes('haiku')) out = 'not json';
+  if (p.parts) out = mode === 'blank' ? { title: '', parts: [], recap: '' } : { title: 'رسم المنحنيات', parts: [{ h: 'الخطوات', rows: [{ t: 'المجال\nأولًا', m: 'د(س)\n= س²' }, { t: '', m: '' }] }, { h: 'فارغ', rows: [] }], recap: 'تذكّر' };
+  else if (mode === 'junk' && m.model.includes('haiku')) out = 'not json';
   else if (p.marks) out = { marks: marks(JSON.parse(last)) };
   else if (p.results) out = { results: fill(JSON.parse(last)) };
   else if (p.checks) out = { checks: [{ n: 1, why: 'x', right: mode !== 'liar' }], miss: mode === 'part' || mode === 'half' && !seen.some(x => /opus/.test(x.model)) ? 'the image' : '', all: mode !== 'part' && !(mode === 'half' && !seen.some(x => /opus/.test(x.model))) };
@@ -20,7 +21,7 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   else if (p.text) out = { k: /خطأ/.test(JSON.parse(last).question) ? 'fixed' : 'answer', text: 'لأن\n= ٢', steps: [{ t: 'a', m: 'b' }], answer: '7' };
   else if (p.items && p.items.items.properties.student) out = { items: [{ label: '1', problem: '2+2', student: '5', correct: false, right: '4', note: 'n', lines: [], first_wrong: 0, why: '', topic: 'lin' }] };
   else if (p.items) out = { items: JSON.parse(last) };
-  else if (p.problems.items.properties.fig && read) out = { problems: read, arabic_digits: true };
+  else if (p.problems.items.properties.fig && read) out = { problems: read, arabic_digits: true, ...(whole ? { page: whole } : {}) };
   else if (p.problems.items.properties.fig) out = { problems: mode === 'other' ? [{ label: '1', maths: false, text: '', fig: false }] : [{ label: '1', maths: true, text: '2+2', fig: false }, ...(mode === 'mixed' ? [{ label: '2', maths: false, text: '', fig: false }] : [])] };
   else if (/^Your solution of this problem was checked/.test(last)) { const d = JSON.parse(last.slice(last.indexOf('\n') + 1)), id = JSON.parse(m.messages[0].content.at(-2).text)[0].id; out = { problems: [{ ...d.earlier, ...structuredClone(repair(d)), id }] }; }
   else if (page && p.problems) out = page(m, JSON.parse(last));
@@ -56,6 +57,15 @@ await t('usage hidden without the code', async () => assert.equal((await fetch('
 await t('preflight', async () => { const r = await fetch('http://127.0.0.1:9912/v1/ai', { method: 'OPTIONS' }); assert.equal(r.status, 204); assert.match(r.headers.get('access-control-allow-headers'), /x-device/); });
 await t('read', async () => { const r = await call({ task: 'read', lang: 'ar', images: img }, T); assert.equal(r.problems[0].text, '2+2'); assert.equal(seen[0].model, 'claude-sonnet-5-6'); assert.equal(seen[0].messages[0].content[0].type, 'image'); assert.equal(seen[0].key, 'k'); });
 await t('read: questions of other subjects are left out and counted', async () => { mode = 'other'; let r = await call({ task: 'read', lang: 'ar', images: img }, T); assert.deepEqual([r.s, r.problems, r.other], [200, [], 1]); mode = 'mixed'; r = await call({ task: 'read', lang: 'ar', images: img }, T); assert.deepEqual([r.problems, r.other], [[{ label: '1', text: '2+2', fig: false }], 1]); assert.match(seen[0].system, /electric circuits/); });
+await t('read: a page that explains a lesson is named, a page with a problem is not', async () => {
+  const ask = async (list, w) => { read = list; whole = w; const r = await call({ task: 'read', lang: 'ar', images: img }, T); read = whole = null; return r.page; }, L = { kind: 'lesson', title: 'رسم المنحنيات', unit: 'سلوك الدالة\n= رسمها', year: 'الصف الثالث الثانوي' };
+  assert.deepEqual(await ask([], L), { ...L, unit: 'سلوك الدالة = رسمها' }); assert.deepEqual(await ask([{ label: '1', maths: true, text: '2+2', fig: false }], L), { kind: 'problems' });
+  assert.deepEqual(await ask([], { kind: 'unclear', title: 'x', unit: '', year: '' }), { kind: 'unclear' }); assert.deepEqual(await ask([], null), { kind: 'none' }); // a model that says nothing about the page
+});
+await t('explain: the page part by part, empty parts left out, by Sonnet; a page that cannot be read is an error', async () => {
+  const b = { task: 'explain', lang: 'ar', images: img, cur: { c: 'eg', y: 'sec3' } }, r = await call(b, T); assert.equal(r.s, 200); assert.deepEqual([r.title, r.parts, r.recap], ['رسم المنحنيات', [{ h: 'الخطوات', rows: [{ t: 'المجال أولًا', m: 'د(س) = س²' }] }], 'تذكّر']);
+  assert.equal(seen[0].model, 'claude-sonnet-5-6'); assert.match(seen[0].system, /Egyptian curriculum/); assert.equal(seen[0].messages[0].content[0].type, 'image'); mode = 'blank'; const e = await call(b, T); assert.deepEqual([e.s, e.error], [422, 'no_page']); assert.equal((await call({ ...b, images: [] }, T)).s, 400);
+});
 await t('read: a page in another language goes to Haiku', async () => { await call({ task: 'read', lang: 'en', images: img }, T); assert.equal(seen.at(-1).model, 'claude-haiku-5-5'); });
 await t('easy to Haiku, hard to Sonnet, order and labels kept', async () => { const r = await call(solve('2+2', 'برهن أن المثلث متساوي الساقين', '3x=9'), T); assert.deepEqual(r.problems.map(p => p.label), ['q0', 'q1', 'q2']); assert.deepEqual(r.problems.map(p => p.steps[0].m.split('-')[1]), ['haiku', 'sonnet', 'haiku']); assert.deepEqual(r.problems.map(p => p.answer), ['A0', 'A1', 'A2']); });
 const job = async (body, dev = 'device-0001', stopAfter, h = T) => { // reads the lines; stopAfter = leaves after so many
@@ -321,8 +331,9 @@ await t('the owner as admin has no limits, as student the student\'s limits on a
 });
 await stop();
 
-stop = await start({ OPEN: '1', PHOTOS_DAY: '2', SOLVES_DAY: '6', HARD_DAY: '1', IP_DAY: '12' });
+stop = await start({ OPEN: '1', PHOTOS_DAY: '2', SOLVES_DAY: '6', HARD_DAY: '1', IP_DAY: '15' });
 await t('open: photos a day', async () => { const p = () => call({ task: 'read', images: img }); assert.equal((await p()).s, 200); const r = await p(); assert.equal(r.s, 200); assert.equal(r._cost, undefined); assert.deepEqual((({ s, error }) => [s, error])(await p()), [429, 'daily_limit']); });
+await t('open: explaining a page counts as a photo', async () => { const p = h => call({ task: 'explain', images: img }, { 'x-device': 'device-0005' }); assert.deepEqual([(await p()).s, (await p()).s, (await p()).error], [200, 200, 'daily_limit']); });
 await t('open: hard problems over the limit go to Haiku', async () => { const r = await call(solve('prove that a=a', 'prove that b=b')); assert.deepEqual(r.problems.map(p => p.steps[0].m.split('-')[1]), ['sonnet', 'haiku']); });
 await t('open: problems a day, another phone is free', async () => { assert.equal((await call(solve('1', '2', '3', '4', '5'))).error, 'daily_limit'); assert.equal((await call(solve('1'), { 'x-device': 'device-0002' })).s, 200); });
 await t('open: one address with ever new device numbers is stopped', async () => { let last; for (let i = 0; i < 14; i++) last = await call(solve('1'), { 'x-device': 'faked-dev-' + i }); assert.equal(last.error, 'daily_limit'); });
