@@ -201,7 +201,34 @@ export function dressed(d, problem, sol) {
   // a length over several points says whose it is: «أ ب = 8 سم», not a number beside one half of the chord
   G.forEach(g => { if (!written(g.v)) put(g.a, g.b, P.some(q => q !== g.a && q !== g.b && on(q, [g.a, g.b])) ? g.a.t + (/[A-Z]/.test(g.a.n) ? '' : ' ') + g.b.t + ' = ' + g.t : g.t); });
   if (R && !written(R.v)) { const k = whole[0], o = P.find(p => Math.hypot(p.x - k.x, p.y - k.y) < .01 * k.r), named = o ? pairs(Q + '\n' + T).filter(m => m[1] === o.n || m[2] === o.n).map(m => at(m[1] === o.n ? m[2] : m[1])).filter(p => near1(dist(o, p), k.r)) : [], free = named.filter(p => !P.some(q => q !== o && q !== p && on(q, [o, p]))), to = free.find(p => drawn(o, p)) || free[0]; if (to) put(o, to, R.t); else { const c = circ.find(c => !(c.a || []).length); if (!c.t) c.t = R.t; } }
-  return { ...d, lines, circ };
+  // «طول نصف قطرها نق»: the letter of the radius on a radius that the solution speaks of
+  const letter = !R && whole.length === 1 && /(?:نصف (?:ال)?قطر\S*|radius)\s*(?:=|يساوي|is|of)?\s*(نق|r)(?![A-Za-z\u0621-\u064A])/i.exec(Q), ring = whole[0], heart = ring && P.find(p => Math.hypot(p.x - ring.x, p.y - ring.y) < .01 * ring.r), onRing = p => ring && near1(Math.hypot(p.x - ring.x, p.y - ring.y), ring.r);
+  // a right angle that the solution uses («و ب ⊥ أ ب», «القائم الزاوية في ب») is marked when it is one on the figure, with both of its sides
+  const ang = (d.ang || []).slice(), square = (a, c, b) => { const u = [a.x - c.x, a.y - c.y], v = [b.x - c.x, b.y - c.y], m = Math.hypot(...u) * Math.hypot(...v); if (!m || Math.abs(u[0] * v[0] + u[1] * v[1]) > .01 * m || ang.length > 3 || ang.some(k => same({ x: k.p[2], y: k.p[3] }, c))) return; [a, b].forEach(p => { if (!drawn(p, c)) put(p, c, ''); }); ang.push({ p: [a.x, a.y, c.x, c.y, b.x, b.y], t: '' }); };
+  for (const t of [Q, T]) {
+    for (const m of t.matchAll(new RegExp(`(?<![A-Za-z\\u0621-\\u064A])([${C}]) ?([${C}])\\s*(?:⊥|عمودي(?:ا)? عل[يى]|is perpendicular to)\\s*([${C}]) ?([${C}])(?![A-Za-z\\u0621-\\u064A])`, 'g'))) { const [a, b, x, y] = m.slice(1).map(at), c = [a, b].find(p => p === x || p === y) || P.find(p => on(p, [a, b]) && on(p, [x, y])); if (c && a !== b && x !== y) square(a === c ? b : a, c, x === c ? y : x); }
+    for (const m of t.matchAll(new RegExp(`(?<![A-Za-z\\u0621-\\u064A])([${C}]) ?([${C}]) ?([${C}])(?![A-Za-z\\u0621-\\u064A])[^\\n.،,]{0,12}?(?:قائم الزاويه|قائم الزاوية|right(?:-angled)?)\\s*(?:في|at)\\s*([${C}])(?![A-Za-z\\u0621-\\u064A])`, 'g'))) { const V = m.slice(1, 4), rest = V.filter(n => n !== m[4]); if (rest.length === 2) square(at(rest[0]), at(m[4]), at(rest[1])); }
+  }
+  if (letter && heart && !lines.concat(circ).some(l => clean(l.t || '').includes(letter[1]))) { const to = P.find(p => onRing(p) && drawn(heart, p)) || P.find(p => onRing(p) && pairs(T).some(m => m[1] === heart.n && m[2] === p.n || m[2] === heart.n && m[1] === p.n)); if (to) put(heart, to, letter[1]); else circ.filter(c => !(c.a || []).length)[0].t = letter[1]; }
+  const zone = (d.lines || []).concat(d.circ || []).some(l => l.fill) ? null : zoneOf(Q, { P, at, ring, heart, onRing, drawn, pairs });
+  return { ...d, lines, circ, ang, ...(zone ? { zone } : {}), ...(onAxes(Q, { P, at, ring }) ? { axes: 1 } : {}) };
+}
+/* does the figure stand in the coordinate plane of the problem? Only when the problem speaks of it and every point whose coordinates it gives stands there, in numbers or in the letter of the radius */
+function onAxes(Q, { at, ring }) {
+  if (!/المستو[يى] (?:ال)?احداث|محور (?:ال)?(?:سينات|صادات|س|ص)(?![\u0621-\u064A])|coordinate plane|[xy]-axis/i.test(Q)) return false; let seen = 0;
+  if (ring && /مركزها (?:هو |هي )?نقط[هة] الاصل|cent(?:er|re)d? (?:is )?(?:at )?the origin/i.test(Q)) { if (Math.hypot(ring.x, ring.y) > .01 * ring.r) return false; seen++; }
+  const one = s => { const m = /^\s*([-−]?)\s*(\d+(?:\.\d+)?)?\s*(نق|r)?\s*$/i.exec(s); return !m || !m[2] && !m[3] || m[3] && !ring ? NaN : (m[1] ? -1 : 1) * (m[2] ? +m[2] : 1) * (m[3] ? ring.r : 1); };
+  for (const m of Q.matchAll(/(?<![A-Za-z\u0621-\u064A])([A-Z\u0621-\u064A])\s*\(([^(),،;؛]*)[,،;؛]([^(),،;؛]*)\)/g)) { const p = at(m[1]), x = one(m[2]), y = one(m[3]); if (!p || isNaN(x) || isNaN(y)) continue; if (Math.hypot(p.x - x, p.y - y) > .02 * Math.max(1e-9, Math.hypot(x, y), ring ? ring.r : 0)) return false; seen++; }
+  return seen > 0;
+}
+/* the region that the problem names by its borders, one of them an arc: between an arc and its chord, two radii or two tangents. Its outline as points, or null */
+function zoneOf(Q, { P, ring, heart, onRing, drawn, pairs }) {
+  const m = /(?:المنطق[هة]|الجزء) المحصور(?:[هة])? بين ([^.\n؛;]*)|region (?:bounded by|enclosed by|between) ([^.\n;]*)/i.exec(Q), t = m && (m[1] || m[2]); if (!t || !ring || !/قوس|\barc\b/i.test(t)) return null;
+  const E = P.filter(onRing), named = pairs(t.slice(t.search(/قوس|\barc\b/i)).split(/\s(?:و(?=ال)|and)\s?/)[0]).map(z => [z[1], z[2]].map(n => E.find(p => p.n === n))).find(z => z[0] && z[1]), tangent = (a, b) => drawn(a, b) && Math.abs((a.x - b.x) * (b.x - ring.x) + (a.y - b.y) * (b.y - ring.y)) < .01 * ring.r * Math.hypot(a.x - b.x, a.y - b.y), out = P.filter(p => Math.hypot(p.x - ring.x, p.y - ring.y) > 1.02 * ring.r);
+  let tip, ends = named; if (/مماس|tangent/i.test(t)) { const A = out.map(a => [a, E.filter(b => tangent(a, b))]).filter(z => z[1].length === 2 && (!named || named.every(p => z[1].includes(p)))); if (A.length !== 1) return null; [tip, ends] = A[0]; } else if (/نصف[يى]? (?:ال)?قطر|radii/i.test(t)) tip = heart; else if (!/وتر|قطع[هة]|ضلع|chord|segment/i.test(t)) return null;
+  if (!ends || /نصف[يى]? (?:ال)?قطر|radii/i.test(t) && !tip) return null;
+  const A = ends.map(p => Math.atan2(p.y - ring.y, p.x - ring.x)); let w = (A[1] - A[0]) % (2 * Math.PI); if (w > Math.PI) w -= 2 * Math.PI; if (w < -Math.PI) w += 2 * Math.PI; if (/الاكبر|major/i.test(t)) w -= Math.sign(w) * 2 * Math.PI; if (Math.abs(Math.abs(w) - Math.PI) < 1e-6) return null; // half a circle has two such arcs
+  const o = tip ? [tip.x, tip.y] : []; for (let i = 0; i <= 48; i++) o.push(ring.x + ring.r * Math.cos(A[0] + w * i / 48), ring.y + ring.r * Math.sin(A[0] + w * i / 48)); return o;
 }
 export const polyArea = p => Math.abs(p.reduce((q, v, i, z) => i % 2 ? q : q + v * z[(i + 3) % z.length] - z[(i + 2) % z.length] * z[i + 1], 0)) / 2;
 export function planOf(problem, sol) {
