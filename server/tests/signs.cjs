@@ -41,6 +41,12 @@ const W = process.argv[2] || require('path').join(__dirname, '../../www');
       for (const p of ['د هـ', 'أ جـ', 'هـ و', 'أ ب', 'AB']) { n++; const x = at(p + ' = (٢ ، ٣)', 'نحسب ' + p); if ((x.match(/\u20d7/g) || []).length !== 2) bad.push(x); }
       put('a point with a tail is no vector', n, bad);
     }
+    { // the style of intervals: one for each country, never a point or a function call turned into an interval
+      const bad = []; let n = 0; for (const [s, o, t] of [['المجال = (−∞ ، 2) ∪ (2 ، ∞)', 'out', 'المجال = ]−∞ ، 2[ ∪ ]2 ، ∞['], ['تزايدية في (1 ، 3)', 'out', 'تزايدية في ]1 ، 3['], ['النقطة (1 ، 2)', 'out', 0], ['f(1, 2)', 'out', 0], ['المدى = [٠ ، ∞) والرأس (٠ ، ٣)', 'out', 'المدى = [٠ ، ∞[ والرأس (٠ ، ٣)'], [']−∞ ، 2[ ∪ [3 ، ∞[', 'round', '(−∞ ، 2) ∪ [3 ، ∞)'], ['[1 ، 2] ، [3 ، 4]', 'round', 0], ['](1)/(2) ، √3[', 'round', '((1)/(2) ، √3)'], ['{1 ، 2} ، (3 ، 4)', 'out', 0]]) { n++; const g = MWPlan.intervals(s, o); if (g !== (t || s)) bad.push(s + ' => ' + g); }
+      for (const [c, l, w] of [['eg', 'ar', 'out'], ['qa', 'ar', 'out'], ['sa', 'ar', 'round'], ['kw', 'ar', 'round'], ['ae', 'ar', 'round'], ['eg', 'fr', 'out'], ['eg', 'en', 'round']]) { n++; if (MWNota.brackets(c, l) !== w) bad.push(c + ' ' + l); }
+      n++; const x = MWPlan.final({ problem: 'حل المعادلة x² = 4', steps: [{ t: '', m: 'x = 2' }], answer: 'x = 2', items: [{ n: 'المطلوب', rows: [{ n: 'مجموعة حل المعادلة', v: 'x = 2 ، x = −2', s: '' }] }] }, 'ar', 'out').items[0].rows[0].v; if (x.replace(/\s/g, '') !== '{2،−2}' && x.replace(/\s/g, '') !== '{2,−2}') bad.push(x);
+      put('style of intervals and sets', n, bad);
+    }
     { // 4. the answer box: one heading for one request, and a value is not named by its own word
       const row = (n, v) => ({ n, v, s: '' }), I = [{ n: 'المطلوب الأول', rows: [row('نقطة رأس المنحنى', '(2, −3)')] }, { n: 'المطلوب الأول: نقطتا التقاطع مع محور السينات', rows: [row('النقطة الأولى', '(−1, 0)'), row('النقطة الثانية', '(5, 0)')] }, { n: 'المطلوب الثاني', rows: [row('مدى الدالة', '[−3 ، ∞[')] }, { n: 'المطلوب الثاني: اطراد الدالة', rows: [row('تناقص', 'الدالة تناقصية في ]−∞ ، 2['), row('تزايد', 'الدالة تزايدية في ]2 ، ∞[')] }];
       const f = MWPlan.final({ problem: 'الدالة f(x)\n1) ارسم.\n2) أوجد.', steps: [{ t: 'أ', m: 'x = 2' }], items: I }, 'ar'), o = (f && f.items) || f || [], t = JSON.stringify(o);
@@ -59,6 +65,30 @@ const W = process.argv[2] || require('path').join(__dirname, '../../www');
       n++; if (!s || s.t < 8 || s.c < pts.length || s.hit.length) bad.push(f + ' ' + JSON.stringify(s || 'no graph'));
     }
     r['numbers of the axes beside marked points'] = { n, bad };
+  }
+  // 6. a sheet with several graph questions (Walid, 2027-01-01): every ordered graph is on the page AND in the files, with the service of the drawings off, whether or not the answer brings the data of a graph
+  {
+    const G = [['د(س) = س² + ٤ س + ٤', 'x^2+4*x+4', [[-2, 0], [0, 4]]], ['د(س) = ٣ − س²', '3-x^2', [[0, 3], [1, 2]]], ['د(س) = ١ − (س + ٢)²', '1-(x+2)^2', [[-2, 1], [-1, 0]]]], bad = []; let n = 0; const ar = v => String(v).replace('-', '−').replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+    for (const data of [1, 0]) {
+      a.srv = async q => q.task === 'solve' ? { end: { problems: q.data.items.map((it, i) => { const g = G.find(z => it.problem.includes(z[0])); return { i, problem: it.problem, ck: 'ok', steps: [{ t: 'رأس المنحنى', m: `(${ar(g[2][0][0])} ، ${ar(g[2][0][1])})` }], items: [{ n: 'المدى', rows: [{ n: 'المدى', v: '[٠ ، ∞)', s: '' }] }, { n: 'النوع', rows: [{ n: 'النوع', v: 'نهاية صغرى', s: '' }] }], all: 1, answer: 'المدى = [٠ ، ∞)', ...(data ? { graph: { fns: [{ expr: g[1], label: 'y' }], points: g[2] } } : {}) }; }) } } : { error: 'failed', status: 502 };
+      await a.p.evaluate(() => Object.keys(localStorage).filter(k => /kidask/.test(k)).forEach(k => localStorage.setItem(k, '{}')));
+      await a.solve(G.map(([f], i) => ({ text: `ارسم الشكل البياني للدالة ${f}${data ? '' : ' ثم'} ومن الرسم استنتج المدى والاطراد والنوع` })), 4000);
+      const s = await a.p.evaluate(async () => { let file = 0; const dp = MWKidStep.drawPicture; MWKidStep.drawPicture = function () { file++; return dp.apply(this, arguments); }; try { await Solver.openExport(); } catch {} MWKidStep.drawPicture = dp; return { file, page: [...Solver.mainOut.querySelectorAll('.sv-sub-body')].map(b => b.querySelectorAll('svg [data-view]').length), state: MWState.last.M.map(m => m.asks.filter(x => x.k === 'draw').map(x => x.s).join()), text: Solver.mainOut.innerText.replace(/\s+/g, ' ') }; });
+      n += 3; if (s.page.join() !== '1,1,1' || s.state.join() !== 'done,done,done') bad.push((data ? 'with' : 'without') + ' data: ' + JSON.stringify([s.page, s.state]));
+      n++; if (s.file < 3) bad.push('drawings in the file: ' + s.file);
+      n += 2; if (!/ليست زوجية ولا فردية/.test(s.text) || !/زوجية/.test(s.text.replace(/ليست زوجية/g, '')) || /نهاية صغرى(?! ?المحلية)/.test(s.text)) bad.push('النوع: ' + s.text.slice(-500));
+      if (/∞ ?\)/.test(s.text)) bad.push('intervals of Egypt: ' + (/.{20}∞ ?\)/.exec(s.text) || [''])[0]);
+    }
+    r['a sheet with three graphs'] = { n, bad };
+  }
+  // 7. typed functions: |x − 2| and 2^x as the book writes them, in the steps, the answer and the label of the graph
+  {
+    const bad = []; let n = 0;
+    for (const [q, w] of [['y = |x - 2| - 3', 'y = |x − 2| − 3'], ['y = 2^x', 'y = 2^x'], ['y = 2^(x+1) - 1', 'y = 2^(x + 1) − 1'], ['y = sqrt(x + 1)', 'y = √(x + 1)']]) {
+      const t = await a.p.evaluate(async q => { if (Solver.input) Solver.input.value = q; Solver.last = null; await (Solver.solveText || Solver.run).call(Solver, q); for (let i = 0; i < 40 && !(Solver.last && Solver.last.steps); i++) await new Promise(r => setTimeout(r, 50)); const e = Solver.last || {}; return JSON.stringify([e.steps, e.answer, e.graph]); }, 'ارسم منحنى الدالة ' + q);
+      n += 2; if (!t.includes(w)) bad.push(q + ' => ' + t.slice(0, 200)); if (/abs\(|undefined|NaN/.test(t.replace(/"expr":"[^"]*"/g, ''))) bad.push(q + ' has a word of the calculator: ' + t.slice(0, 200));
+    }
+    r['typed functions'] = { n, bad };
   }
   if (a.errors.length) r.errors = { n: 1, bad: a.errors };
   await a.close(); let no = 0, all = 0; for (const [k, v] of Object.entries(r)) { all += v.n; no += v.bad.length; console.log(`${v.bad.length ? 'WRONG' : 'ok'}  ${k}: ${v.n - Math.min(v.n, v.bad.length)} of ${v.n}` + v.bad.slice(0, 6).map(x => '\n      ' + x).join('')); }
