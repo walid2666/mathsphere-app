@@ -231,28 +231,42 @@ const schoolsForApp = (schools, systems) =>
     .filter((school) => school.systems.length);
 
 // a unit's own test becomes a paper of the exam screen, where every unit test of the app is taken, marked and kept
+const TITLES = {
+  en: [
+    "Unit tests",
+    "Choose the correct answer",
+    "Answer and show your working",
+  ],
+  fr: [
+    "Tests par unité",
+    "Choisis la bonne réponse",
+    "Réponds en rédigeant ta solution",
+  ],
+};
 export function unitTests(lessons, c, k) {
+  const lang = TITLES[lessons.lang] ? lessons.lang : "en";
+  const title = (ar, n) => ({ ar, [lang]: TITLES[lang][n] });
   return lessons.terms
     .map((term, ti) => {
       const id = `${c}-${k}-t${ti + 1}`;
       const units = term.units.map(
-        (unit, ui) => unit.test && testPaper(unit, `${id}-u${ui + 1}`),
+        (unit, ui) => unit.test && testPaper(unit, `${id}-u${ui + 1}`, title),
       );
       return {
         id: id + "-units",
         term: ti + 1,
-        name: { ar: "اختبارات الوحدات", en: "Unit tests" },
+        name: title("اختبارات الوحدات", 0),
         exams: [],
         units: units.map((unit) => unit || null),
       };
     })
     .filter((paper) => paper.units.some(Boolean));
 }
-function testPaper({ test }, id) {
+function testPaper({ test }, id, title) {
   let n = 0;
-  const part = (kind, title, items) => ({
+  const part = (kind, heading, items) => ({
     kind,
-    title,
+    title: heading,
     items: items.map((item) => testItem(item, ++n)),
   });
   const choice = test.items.filter((item) => item.ch);
@@ -262,23 +276,13 @@ function testPaper({ test }, id) {
     title: test.title,
     minutes: test.minutes,
     total: test.total,
+    ...(test.calculator ? { calculator: true } : {}),
     parts: [
       choice.length
-        ? part(
-            "mcq",
-            { ar: "اختر الإجابة الصحيحة", en: "Choose the correct answer" },
-            choice,
-          )
+        ? part("mcq", title("اختر الإجابة الصحيحة", 1), choice)
         : null,
       written.length
-        ? part(
-            "essay",
-            {
-              ar: "أجب مع توضيح خطوات الحل",
-              en: "Answer and show your working",
-            },
-            written,
-          )
+        ? part("essay", title("أجب مع توضيح خطوات الحل", 2), written)
         : null,
     ].filter(Boolean),
   };
