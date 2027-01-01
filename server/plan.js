@@ -3,7 +3,7 @@
    Nothing in this file knows a particular problem: it reads relations, names, counts and data. No AI, no page, no network. */
 
 import { chanceTree, rowsOf, treeOf, treeFault, sameTree, leaves, pathText, share, lawOf, classes, five } from './chance.js';
-import { rule, graphs, sameRule, regionBetween, border, solid, solidFault, turnAxis, crossings } from './curve.js';
+import { rule, graphs, sameRule, regionBetween, border, solid, solidFault, turnAxis, crossings, onPart, bornOf } from './curve.js';
 import { figureOf } from './figure.js';
 /* ---------- text ---------- */
 const AR = '\\u0621-\\u064A';
@@ -573,14 +573,16 @@ function curveFault(d, K) {
   const F = (d.fns || []).map(f => rule(f.e)).filter(Boolean), flatLine = (l, g) => !l.close && l.p.length >= 4 && Math.abs(l.p[0] - l.p[l.p.length - 2]) > 1e-9 && l.p.every((v, i) => i % 2 || Math.abs(g.f(v) - l.p[i + 1]) < 1e-3 * (1 + Math.abs(l.p[i + 1])));
   for (const g of K.fns) if (!F.some(f => sameRule(f.f, g.f)) && !(g.straight && (d.lines || []).some(l => flatLine(l, g)))) return `The graph of ${g.t || g.e} that the problem orders is not on the drawing.`;
   const z = K.zone; if (!z) return ''; const C = (d.lines || []).filter(l => l.close && l.p.length >= 6), X = l => l.p.filter((_, i) => !(i % 2)); if (!C.length) return 'The region is not shaded.';
-  return C.some(l => Math.abs(polyArea(l.p) - z.area) < .07 * z.area && Math.abs(Math.min(...X(l)) - z.a) < .03 * (z.b - z.a) && Math.abs(Math.max(...X(l)) - z.b) < .03 * (z.b - z.a)) ? '' : `The shaded region has to lie between the graphs from x = ${+z.a.toFixed(3)} to x = ${+z.b.toFixed(3)}.`;
+  const fits = L => Math.abs(L.reduce((s, l) => s + polyArea(l.p), 0) - z.area) < .07 * z.area && Math.abs(Math.min(...L.flatMap(X)) - z.a) < .03 * (z.b - z.a) && Math.abs(Math.max(...L.flatMap(X)) - z.b) < .03 * (z.b - z.a);
+  return C.some(l => fits([l])) || fits(C) /* the graphs cross inside: one piece on each side of the crossing */ ? '' : `The shaded region has to lie between the graphs from x = ${+z.a.toFixed(3)} to x = ${+z.b.toFixed(3)}.`;
 }
 /* what one order of a graph has to show: the graphs it names, and the region with its limits. null = one plain curve, or something that is not read for certain */
-export function curveOf(w, problem, text) {
-  const G = graphs(problem); if (!G.length || G[0].piece) return null; const t = w.t + ' ' + (w.more || ''), zone = w.shade ? regionBetween(problem, text) : null; if (w.shade && !zone) return null;
+export function curveOf(w, problem, text, several) {
+  const G = graphs(problem); if (!G.length || G[0].piece) return null; const t = w.t + ' ' + (w.more || ''), zone = w.shade || /المنطقه|المحصور|\bregion\b|\bbounded\b|\benclosed\b/.test(flat(t)) ? regionBetween(problem, text) : null; if (w.shade && !zone) return null;
   const many = /منحنيين|منحنيي|منحنيات|دالتين|دالتي|الدوال|كل من|curves|functions|graphs|courbes|fonctions|curvas|funciones|funções/.test(t), here = graphs(t).map(g => G.find(x => sameRule(x.f, g.f)) || g), main = /منحني|داله|بياني|curve|graph|function|courbe|fonction|curva|funci|funç|gr[áa]fic/.test(t) ? many ? G : [G[0]] : [], F = []; for (const g of [...main, ...here, ...(zone ? [zone.top, zone.low].filter(g => g.n !== 'axis') : [])]) if (!F.some(x => sameRule(x.f, g.f))) F.push(g);
-  if (F.length > 4 || F.length < 2 && !zone || F.some(g => g.e.length > 80)) return null; const line = g => { const a = g.f(1), b = g.f(2), c = g.f(5), m = g.f(-3); return [a, b, c, m].every(Number.isFinite) && Math.abs(c - a - 4 * (b - a)) < 1e-9 * (1 + Math.abs(c)) && Math.abs(a - m - 4 * (b - a)) < 1e-9 * (1 + Math.abs(a)); };
-  return { fns: F.map(g => ({ ...g, straight: line(g) })), zone };
+  const on = zone ? null : onPart(t, problem), born = zone ? null : bornOf(G[0], t, problem + '\n' + (text || '')); if (born === false) return null; /* it is ordered and the solution does not give it */ if (born) { if (born.alone) F.length = 0; born.fns.forEach(g => { if (!F.some(x => sameRule(x.f, g.f))) F.push(g); }); }
+  if (F.length > 4 || !F.length || F.length < 2 && !zone && !on && !born && !several && !/tan\(/.test(F[0].e) || F.some(g => g.e.length > 80)) return null; const line = g => { const a = g.f(1), b = g.f(2), c = g.f(5), m = g.f(-3); return [a, b, c, m].every(Number.isFinite) && Math.abs(c - a - 4 * (b - a)) < 1e-9 * (1 + Math.abs(c)) && Math.abs(a - m - 4 * (b - a)) < 1e-9 * (1 + Math.abs(a)); };
+  return { fns: F.map(g => ({ ...g, straight: line(g) })), zone, on };
 }
 /* a drawing of another kind may still be right (the list of kinds is a rule of thumb); one that is measured and does not fit is wrong */
 export const hard = why => !!why && !/^The problem asks for \w+, this drawing/.test(why) && why !== 'It has not been drawn.';
@@ -973,7 +975,7 @@ function addLines(w, d) {
 export function chosen(W0, problem, text) {
   if (W0.some(w => w.fam === 'plan')) W0 = W0.map(w => { if (w.fam !== 'plan') return w; const { plan, ...r } = w, p = planOf(problem, text); return p ? { ...r, plan: p } : text ? r : w; });
   // the graphs and the region, the solid of revolution: worked out from the problem, its limits proved by the area, the volume or the integral of the solution
-  if (W0.some(w => /^(?:graph|revolve)$/.test(w.fam))) { const S = W0.some(w => w.fam === 'revolve') ? solid(problem, text) : null; W0 = W0.map(w => { if (w.fam === 'revolve') return S ? { ...w, solid9: S } : w; const K = w.fam === 'graph' && curveOf(w, problem, text); return K ? { ...w, curve: K } : w; }); }
+  if (W0.some(w => /^(?:graph|revolve)$/.test(w.fam))) { const S = W0.some(w => w.fam === 'revolve') ? solid(problem, text) : null; W0 = W0.map(w => { if (w.fam === 'revolve') return S ? { ...w, solid9: S } : w; const K = w.fam === 'graph' && curveOf(w, problem, text, W0.filter(x => x.fam === 'graph').length > 1); return K ? { ...w, curve: K } : w; }); }
   // everything else that follows from the equations and the numbers alone (figure.js)
   W0 = W0.map(w => { if (w.curve || w.plan || w.comp || w.cut || w.n > 1 || w.fam === 'solid' && boxScene(problem, text) || /^(?:graph|any|circle|lines)$/.test(w.fam) && scene(problem, text)) return w; const F = figureOf(w, problem, text); return F ? { ...w, made: F } : w; });
   // the tree and the law that the story and the solution give: the drawing is measured against them, whoever made it
@@ -1051,10 +1053,12 @@ function sceneDraws(S, mk, li) {
 /* the graphs of one order on one system of axes, the region between them, and the places where they meet; what belongs to one curve (asymptotes, its highest and lowest points) is added when the axes are made (svgraph.js) */
 function curveDraws(K, mk, problem) {
   const r6 = v => +v.toFixed(6), z = K.zone, P = [], put = (x, y) => { if (Math.abs(x) < 60 && Number.isFinite(y) && !P.some(p => Math.hypot(p.x - x, p.y - y) < 1e-4)) P.push({ x: r6(x), y: r6(y), t: '' }); };
-  K.fns.forEach((f, i) => K.fns.slice(i + 1).forEach(g => crossings(f.f, g.f).slice(0, 5).forEach(x => put(x, f.f(x))))); if (z) z.cuts.forEach(p => put(...p));
+  K.fns.forEach((f, i) => K.fns.slice(i + 1).forEach(g => crossings(f.f, g.f, ...(K.on || [])).slice(0, 5).forEach(x => put(x, f.f(x))))); if (z) z.cuts.forEach(p => put(...p));
   const ar = /[سص]/.test(problem) && !/(?<![A-Za-z])[xy](?![A-Za-z])/.test(problem), pad = z ? Math.max(1.5, .45 * (z.b - z.a)) : 3, xs = P.map(p => p.x).concat(0, z ? [z.a - pad, z.b + pad] : [-3, 3]), a = Math.min(...xs) - 1, b = Math.max(...xs) + 1, ys = P.map(p => p.y).concat(0); if (z) for (let i = 0; i <= 20; i++) { const x = z.a + (z.b - z.a) * i / 20; ys.push(z.top.f(x), z.low.f(x)); } const Y = ys.filter(Number.isFinite), h = Math.max(...Y) - Math.min(...Y), g = Math.max(1, .25 * h);
   const walls = z ? [z.a, z.b].filter(x => Math.abs(z.top.f(x) - z.low.f(x)) > 1e-6).map(x => ({ p: [x, Math.min(z.top.f(x), z.low.f(x)) , x, Math.max(z.top.f(x), z.low.f(x))].map(r6), t: `${ar ? 'س' : 'x'} = ${rootOf(x)}`, dash: false, arrow: false, close: false, fill: '', wall: 1 })).filter(l => l.p.every(Number.isFinite)) : [];
-  return [mk('plane', { exact: 1, axis: [Math.floor(a), Math.ceil(b), Math.floor(Math.min(...Y) - g), Math.ceil(Math.max(...Y) + g)], fns: K.fns.map(f => ({ e: f.e, t: f.t })), pts: P, lines: [...(z ? [{ p: border(z), t: '', dash: false, arrow: false, close: true, fill: 'shaded', zone: 1 }] : []), ...walls], auto: 1 }, z ? 'region' : 'curves')];
+  // a small region is looked at closely
+  const w = z && z.b - z.a, q = z && w < 2.5 ? [Math.min(0, z.a) - .5 * w, Math.max(0, z.b) + .5 * w, Math.min(...ys.filter(Number.isFinite)), Math.max(...ys.filter(Number.isFinite))] : null, view = q && q[3] - q[2] < 6 * (q[1] - q[0]) ? { _view: [q[0], q[1], q[2] - .22 * (q[3] - q[2]), q[3] + .35 * (q[3] - q[2])].map(r6) } : {}, nice = t => String(t || '').replace(/log_?\(?(\d+)\)?(?=\s*[x(])/, (m, k) => 'log' + [...k].map(c => '₀₁₂₃₄₅₆₇₈₉'[c]).join(''));
+  return [mk('plane', { exact: 1, axis: [Math.floor(a), Math.ceil(b), Math.floor(Math.min(...Y) - g), Math.ceil(Math.max(...Y) + g)], fns: K.fns.map(f => ({ e: f.e, t: nice(f.t), ...(K.on ? { on: K.on } : {}) })), pts: P, lines: [...(z ? [z.a, ...z.inner.map(p => p[0]), z.b].slice(1).map((b1, i, L) => ({ p: border({ ...z, a: i ? L[i - 1] : z.a, b: b1 }), t: '', dash: false, arrow: false, close: true, fill: 'shaded', zone: 1 })) : []), ...walls], auto: 1, ...view }, z ? 'region' : 'curves')];
 }
 const rootOf = v => { const s = v < 0 ? '−' : '', u = Math.abs(v); for (const [k, n] of [[Math.PI, 'π'], [Math.E, 'e'], [1, '']]) for (let q = 1; q <= 12; q++) { const p = Math.round(u / k * q); if (p && Math.abs(u - p * k / q) < 1e-7) return s + (p === 1 && n ? '' : p) + n + (q > 1 ? '/' + q : ''); } return u < 1e-9 ? '0' : s + +u.toFixed(2); };
 /* the special things that a problem names, for a picture of which only the kind is known */
@@ -1100,7 +1104,7 @@ export const special = t => ONVIEW.filter(([n, rx]) => n !== 'angle' && rx.test(
 export function build(w, problem, sol, lang) { const D = built(w, problem, sol, lang); return D && (w.fam === 'revolve' || D[0].exact || D[0].made) ? D : D && !unseen(D, w.part ? w.t + ' ' + (w.more || '') : problem) ? D : null; }
 function built(w0, problem, sol, lang) {
   let w = w0.fig || w0.cut ? w0 : chosen([w0], problem, sol && sol.text)[0];
-  const li = Math.max(0, LANGS.indexOf(lang)), mk = (kind, o, k) => ({ ...BASE(), kind, say: SAY[k || w.fam][li], ...o }), t = w.t || '', q = flat(problem), D = [];
+  const li = Math.max(0, LANGS.indexOf(lang)), mk = (kind, o, k) => ({ ...BASE(), kind, say: (SAY[k || w.fam] || [])[li], ...o }), t = w.t || '', q = flat(problem), D = [];
   const TITLES = () => { const a = said(sol, /عنوان|title|titre|titulo|título/), x = said(sol, /افقي|horizontal/), y = said(sol, /راسي(?!ه)|vertical/); return a && x && y ? [[a, x, y]] : null; };
   if (w.fam === 'revolve') { const S = w.solid9, n = 96, r6 = v => +v.toFixed(6); if (!S) return null; const U = Array.from({ length: n + 1 }, (_, i) => S.a + (S.b - S.a) * i / n); return [mk('revolve', { role: w.role, solid9: { axis: S.axis, at: S.at, side: S.side, a: S.a, b: S.b, out: U.map(u => r6(S.out(u))), in: U.map(u => r6(S.in(u))), cut: S.cut, ring: S.ring, vol: S.vol }, top: S.zone.top.t, low: S.zone.low.t }, w.role === 'solid' ? 'solid9' : 'section9')]; }
   if (w.made) return w.made.draws.map(d => mk(d.kind, { ...d, say: d.say[li], made: w.made.k }, w.fam));
