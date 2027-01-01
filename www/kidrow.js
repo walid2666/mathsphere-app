@@ -46,6 +46,6 @@
   // «ش م ش م ش …» instead of a picture: the drawing takes the place of the letters
   const letters = m => { const t = String(m || '').replace(/[\s،,\-_|–—.]+/g, ' ').trim().split(' '); return t.length > 4 && t.every(x => /^[\u0621-\u064Aa-zA-Z]$/.test(x)); };
   function clean(e, P) { (e.steps || []).filter(s => s && (s.t || s.m)).forEach((s, i) => { if (P[i] && letters(s.m)) { s.m = ''; s.t = KS.L('نرسم صورة للمسألة', 'We draw a picture of the problem', 'On dessine la situation', 'Dibujamos la situación', 'Desenhamos a situação'); } }); }
-  const S = window.Solver; if (S && S.render) { const r0 = S.render; S.render = function (e) { try { if (e && (e.steps || []).some(s => s && letters(s.m))) { KS.kit.set(e.lang || S.sl(), 0); const P = read(e); if (P) clean(e, P); } } catch (x) { window.console && console.warn('row', x); } return r0.apply(this, arguments); }; }
-  window.MWKidRow = { draw, read, clean, letters, OBJ };
+  function tidy(e) { try { if (e && (e.steps || []).some(s => s && letters(s.m))) { KS.kit.set(e.lang || Solver.sl(), 0); const P = read(e); if (P) clean(e, P); } } catch (x) { window.console && console.warn('row', x); } }
+  window.MWKidRow = { draw, read, clean, tidy, letters, OBJ };
 })();

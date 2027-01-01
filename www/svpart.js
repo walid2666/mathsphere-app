@@ -265,12 +265,12 @@
     c.restore(); return C0;
   }
   F.draw = draw;
-  const S = window.Solver;
-  if (S && S.graph) { const g0 = S.graph; S.graph = function (g, paper) {
-    if (!g || !g.plot) return g0.call(this, g, paper); const e = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; }, box = e('div', 'sv-card sv-graph' + (paper ? ' on-paper' : '')), l0 = lang; lang = this.sl(); box.append(e('div', 'sv-label', T('الرسم البياني', 'Graph', 'Graphique', 'Gráfica', 'Gráfico'))); lang = l0;
-    const cv = e('canvas'), lg = e('div', 'sv-legend'); box.append(cv, lg); this.out.appendChild(box); g.fns.forEach((z, i) => this.legendItem(lg, G2[paper ? 0 : 1][i % 3], z.label, false));
+  // the card of such a graph on the solution's page
+  F.plotCard = function (S, g, paper) {
+    const e = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; }, box = e('div', 'sv-card sv-graph' + (paper ? ' on-paper' : '')), l0 = lang; lang = S.sl(); box.append(e('div', 'sv-label', T('الرسم البياني', 'Graph', 'Graphique', 'Gráfica', 'Gráfico'))); lang = l0;
+    const cv = e('canvas'), lg = e('div', 'sv-legend'); box.append(cv, lg); S.out.appendChild(box); g.fns.forEach((z, i) => S.legendItem(lg, G2[paper ? 0 : 1][i % 3], z.label, false));
     requestAnimationFrame(() => { const w = box.clientWidth - 24, h = Math.round(w * .78), d = Math.min(2, window.devicePixelRatio || 1); if (w < 40) return; cv.width = w * d; cv.height = h * d; cv.style.width = w + 'px'; cv.style.height = h + 'px'; const c = cv.getContext('2d'); if (window.MWNt && window.MWNt.ctx) window.MWNt.ctx(c); c.scale(d, d); draw(c, 0, 0, w, h, g, paper, !paper); });
-  }; }
+  };
 
   // ---------- words ----------
   const FN1 = '(?:sin|cos|tan|cot|sec|csc|cosec|log|ln|sqrt|exp|abs|pi)', MW = new RegExp(`^(?:[xyab]?${FN1}[a-z]?)+$`, 'i'), SHORT = /^(?:in|on|is|at|to|of|by|as|an|or|if|so|it|we|be|do|no|my|up|et|de|la|le|el|en|os|da|du|un|do)$/i;
@@ -493,6 +493,6 @@ function taught(e, r) {
     if (busy) return taught(e, F(e, l, s0)); lang = l || 'ar'; const old = F.words(e, s0), r = old || !/[\u0621-\u064a]{3,}/.test(e) ? taught(e, F(e, l, s0)) : null; if (r && r.kind === 'multi' && MANY.test(e)) { const q = ask(e, l, s0); if (q && q.kind === 'multi' && q.multi.length >= r.multi.length && q.multi.every(z => z.kind !== 'error')) return q; } if (r && r.kind !== 'error' && (old || r.answer && !PROVE.test(mark(String(e))) && !DRAW.test(mark(String(e))))) return r; const q = ask(e, l, s0); return q || r || taught(e, F(e, l, s0));
   };
   Object.assign(N, F); // «part 2» for one question in parts, «problem 2» for separate problems
-  N.pt = (l, one) => { const L = one ? ['الجزء ', 'Part ', 'Partie ', 'Parte ', 'Parte '] : ['السؤال مقسّم إلى أجزاء (عددها {n})، وهذا حل كل جزء:', 'The question has {n} parts. Here is each one:', 'La question a {n} parties. Voici chacune :', 'La pregunta tiene {n} partes. Aquí está cada una:', 'A pergunta tem {n} partes. Aqui está cada uma:']; return L[Math.max(0, ['ar', 'en', 'fr', 'es', 'pt'].indexOf(l))]; }; N.words = (e, s0) => F.words(e, s0) || !!ask(e, S ? S.sl() : 'ar', s0); N.lead = (e, s0) => { const q = ask(e, S ? S.sl() : 'ar', s0); return q ? String(e).trim() : F.lead(e); };
+  N.pt = (l, one) => { const L = one ? ['الجزء ', 'Part ', 'Partie ', 'Parte ', 'Parte '] : ['السؤال مقسّم إلى أجزاء (عددها {n})، وهذا حل كل جزء:', 'The question has {n} parts. Here is each one:', 'La question a {n} parties. Voici chacune :', 'La pregunta tiene {n} partes. Aquí está cada una:', 'A pergunta tem {n} partes. Aqui está cada uma:']; return L[Math.max(0, ['ar', 'en', 'fr', 'es', 'pt'].indexOf(l))]; }; N.words = (e, s0) => F.words(e, s0) || !!ask(e, window.Solver ? window.Solver.sl() : 'ar', s0); N.lead = (e, s0) => { const q = ask(e, window.Solver ? window.Solver.sl() : 'ar', s0); return q ? String(e).trim() : F.lead(e); };
   N.vet = (e, r) => r && (r.kind === 'proof' || r.kind === 'multi' || r.graph && r.graph.plot) ? null : F.vet(e, r);
 })();
