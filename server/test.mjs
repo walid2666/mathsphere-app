@@ -13,6 +13,7 @@ const fake = http.createServer((q, r) => { if (q.url.startsWith('/sheets/')) { t
   else if (p.marks) out = { marks: marks(JSON.parse(last)) };
   else if (p.results) out = { results: fill(JSON.parse(last)) };
   else if (p.checks) out = { checks: [{ n: 1, why: 'x', right: mode !== 'liar' }], miss: mode === 'part' || mode === 'half' && !seen.some(x => /sonnet/.test(x.model)) ? 'the image' : '', all: mode !== 'part' && !(mode === 'half' && !seen.some(x => /sonnet/.test(x.model))) };
+  else if (p.seen && p.why) out = { seen: 's', right: mode !== 'liar', why: mode === 'liar' ? 'wrong share' : '' };
   else if (p.draws) out = { draws: mode === 'baddraw' || mode === 'haikubad' && m.model.includes('haiku') ? [{ ...DRAW, values: [24, 17, 32] }] : [DRAW] };
   else if (p.text) out = { k: /خطأ/.test(JSON.parse(last).question) ? 'fixed' : 'answer', text: 'لأن\n= ٢', steps: [{ t: 'a', m: 'b' }], answer: '7' };
   else if (p.items && p.items.items.properties.student) out = { items: [{ label: '1', problem: '2+2', student: '5', correct: false, right: '4', note: 'n', lines: [], first_wrong: 0, why: '', topic: 'lin' }] };
@@ -407,6 +408,13 @@ await t('draw ordered by the problem: not counted, made again by the stronger mo
   for (let n = 5; n <= 12; n++) assert.ok((await go(n, D)).end, 'ordered ' + n); assert.equal((await go(13, D)).err, 'daily_limit');
   // a solution with cases: a drawing for every case, or it is not complete
   const C = { ...P, cases: [{ title: 'أ', k: 'if', steps: [{ t: '', m: '٣٢' }], res: [{ n: 'س', v: '٣٢' }], say: '', note: '' }, { title: 'ب', k: 'if', steps: [], res: [{ n: 'س', v: '٢٤' }], say: '', note: '' }] }; r = (await go(20, 'device-must2', {}, C)).end; assert.equal(r.all, false); assert.equal(seen.length, 4); assert.match(seen[2].messages[0].content.at(-1).text, /no right drawing for case 1: أ[^]*case 2: ب/);
+});
+await t('the strong drawing model and its look at the picture work only for the owner until they are switched on', async () => {
+  const P = { problem: 'ارسم مخططًا لحديقة مساحتها ٧٢ م²، ثلثها ورود وتسعاها ياسمين والباقي ممرات', steps: [{ t: 'a', m: '٧٢ ÷ ٣ = ٢٤' }, { t: 'b', m: '٧٢ × (٢)/(٩) = ١٦' }, { t: 'c', m: '٧٢ − ٢٤ − ١٦ = ٣٢' }], answer: '٣٢' }, d = { item: P, age: 'high', need: true, strong: true }; mode = 'ok';
+  seen.length = 0; const a = await call({ task: 'draw', lang: 'ar', data: d }, { 'x-trial': 'secret' }); assert.equal(a.see, 1, JSON.stringify(a)); assert.equal(seen.length, 1); assert.match(seen[0].model, /opus/);
+  seen.length = 0; const b = await call({ task: 'draw', lang: 'ar', data: d }, { 'x-device': 'device-strong1' }); assert.equal(b.see, undefined); assert.ok(seen.every(x => !/opus/.test(x.model))); // a pupil cannot ask for it
+  mode = 'liar'; const c = await call({ task: 'draw', lang: 'ar', data: { ...d, look: true }, images: img }, { 'x-trial': 'secret' }); assert.equal(c.right, false); assert.equal(c.why, 'wrong share'); mode = 'ok';
+  assert.equal((await call({ task: 'draw', lang: 'ar', data: { ...d, look: true }, images: img }, { 'x-device': 'device-strong1' })).error, 'bad_request');
 });
 await t('a lost problem of a page is given back to the day of the phone', async () => {
   const D = 'device-lost-1', go = (i, ...q) => job({ ...solve(...q), job: 'job-lost-00000000' + i, got: Array.from({ length: i }, (_, k) => 'job-lost-00000000' + k) }, D, 0, {}); page = (m, L) => ({ problems: L.filter(x => !/71/.test(x.problem)).map(x => one(x)) });

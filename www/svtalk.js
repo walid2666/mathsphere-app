@@ -85,7 +85,7 @@
     const st = () => { if (!mem.has(r)) mem.set(r, {}); const m = mem.get(r); return m[at] = m[at] || {}; };
     const paint = () => {
       pick.textContent = ''; body.textContent = ''; const s = st(), i = at, log = said(r, i), own = D.own(), left = own && !s.end ? EACH : Math.max(0, EACH - used(r, i));
-      if (P.length > 1) P.forEach((p, k) => { const c = el('button', 'sv-chip' + (k === at ? ' on' : ''), T('المسألة ', 'Problem ', 'Problème ', 'Problema ', 'Problema ') + (p.label || k + 1)); c.type = 'button'; c.setAttribute('aria-pressed', String(k === at)); c.onclick = () => { at = k; paint(); }; pick.append(c); });
+      if (P.length > 1) P.forEach((p, k) => { const c = el('button', 'sv-chip' + (k === at ? ' on' : ''), LB9(T('المسألة ', 'Problem ', 'Problème ', 'Problema ', 'Problema '), p.label || k + 1)); c.type = 'button'; c.setAttribute('aria-pressed', String(k === at)); c.onclick = () => { at = k; paint(); }; pick.append(c); });
       log.concat(s.busy ? { q: s.busy } : []).forEach(x => {
         const q = el('div', 'sv-talk-q', whole(x.q)); q.dir = 'auto'; body.append(q); if (!x.text) return; const a = el('div', 'sv-talk-a'); a.append(el('b', 'sv-talk-k ' + x.k, x.k === 'fixed' ? T('تصحيح الحل', 'Correction', 'Correction', 'Corrección', 'Correção') : x.k === 'right' ? T('راجعنا الخطوة: الحل صحيح', 'Checked again: the solution is right', 'Vérifié : la solution est juste', 'Revisado: la solución es correcta', 'Verificado: a resolução está certa') : T('الرد', 'Reply', 'Réponse', 'Respuesta', 'Resposta')));
         body.append(a); draw(x, a, textOf(P[i], r));
