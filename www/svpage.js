@@ -32,7 +32,10 @@
     items.forEach((b, i) => {
       if (b.k === 'gap') { gap = 1; return; } next(b, i);
       const k = b.k, first = rows.length, add = r => { r.unit = unit; r.mode = mode; r.k = k; r.i = i; r.top = r.top || none; rows.push(r); return r; };
-      if (k === 'graph') {
+      if (k === 'photo') { // the pupil's own sheet over the problem: the whole width, never much higher than half a page, never larger than it is
+        const z = Math.min((PW - (hand ? 300 : 180)) / b.w, (END - TOP) * .55 / b.h, 1.4), w = b.w * z, h = b.h * z, mid = hand ? (ar ? PW - 120 : PW + 120) / 2 : PW / 2;
+        add({ pic: 1, h: A => snap(h + 26, A), draw(c, y) { c.drawImage(b.im, mid - w / 2, y + 2, w, h); c.strokeStyle = '#c9d3e3'; c.lineWidth = 2; c.strokeRect(mid - w / 2, y + 2, w, h); } });
+      } else if (k === 'graph') {
         const w = PW - (hand ? 300 : 240), h = Math.round(w * .62), at = hand ? ar ? 90 : 210 : 120;
         add({ pic: 1, h: A => snap(h + 78, A), draw(c, y) { const C = o.graph(c, at, y + 8, w, h, b.g, true, false); c.save(); c.direction = 'ltr'; c.textAlign = 'left'; c.font = `600 30px ${leg}`; let e = at + 10; b.g.fns.forEach((f, n) => { c.fillStyle = C[n % 3]; c.fillRect(e, y + h + 38, 46, 7); c.fillText(f.label, e + 58, y + h + 50); e += 90 + c.measureText(f.label).width; }); c.restore(); } });
       } else {
