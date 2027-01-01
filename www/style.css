@@ -2487,3 +2487,7 @@ body[data-theme=light] .sv-face{background:#fff;border-color:#dfe5ee}body[data-t
 .fd-pop{animation:fdpop .2s ease-out}@keyframes fdpop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.fd-pop{animation:none}.fd-a{transition:none}}
 body[data-theme=light] .fd-h{background:#fff;color:#1b2433}body[data-theme=light] .fd-b.ks-btn,body[data-theme=light] .fd-b.fd-x{background:#fff}body[data-theme=light] .sv-out .fd-b{border-color:var(--mw-acc,#d9b46a)}
+/* web 534: no doubled gaps between the blocks of a solution, no room kept for an empty block (svpage.js does the same for the pages) */
+.sv-out>div:empty,.sv-sub-body>div:empty{display:none}
+.sv-out>.rq:not(.fd-b),.sv-out>.ks-btn:not(.fd-b),.sv-out>.kd:not(.fd-b),.sv-sub-body>.kd,.sv-sub-body>.ks-btn{margin-top:2px;margin-bottom:0}
+.sv-out>.fd-h{margin-top:0}.sv-out>.sv-sub{margin-top:4px;margin-bottom:0}.sv-out>.sv-actions:not(.fd-b){margin-top:2px;margin-bottom:0}
