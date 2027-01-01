@@ -53,7 +53,7 @@ export function val(a, E) {
     case 'f': {
       const [, n, A] = a; if (FN1[n]) return FN1[n](val(A[0], E)); if (FN[n]) return FN[n](...A.map(x => val(x, E)));
       const x = A[1][1], f = t => val(A[0], { ...E, [x]: t }), p = val(A[2], E), h = 1e-3 * Math.max(1, Math.abs(p));
-      if (n === 'D') return (f(p - 2 * h) - 8 * f(p - h) + 8 * f(p + h) - f(p + 2 * h)) / (12 * h);
+      if (n === 'D') { const q = [-2, -1, 1, 2].map(k => f(p + k * h)), v = (q[0] - 8 * q[1] + 8 * q[2] - q[3]) / (12 * h); return Math.abs(v) <= 1e-14 * Math.max(...q.map(Math.abs)) / h ? 0 : v; } // smaller than the rounding of the values themselves: the slope is 0
       if (n === 'D2') return (-f(p - 2 * h) + 16 * f(p - h) - 30 * f(p) + 16 * f(p + h) - f(p + 2 * h)) / (12 * h * h);
       if (n === 'S') { const q = val(A[3], E); if (!(q - p < 1e4)) return NaN; let s = 0; for (let k = p; k <= q + 1e-9; k++) s += f(k); return s; }
       if (n === 'I') { const q = val(A[3], E); if (!isFinite(p) || !isFinite(q)) return NaN; const G = [[0, .5688888888888889], [.5384693101056831, .47862867049936647], [-.5384693101056831, .47862867049936647], [.9061798459386640, .23692688505618908], [-.9061798459386640, .23692688505618908]], go = N => { let s = 0; const w = (q - p) / N / 2; for (let i = 0; i < N; i++) for (const [u, v] of G) s += v * f(p + (2 * i + 1 + u) * w) * w; return s; }, u = go(20), v = go(47); return near(u, v, 1e-5) ? v : NaN; }

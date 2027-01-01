@@ -3,7 +3,8 @@
    Nothing in this file knows a particular problem: it reads relations, names, counts and data. No AI, no page, no network. */
 
 /* ---------- text ---------- */
-const AR = '\\u0621-\\u064A', dig = s => String(s == null ? '' : s).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g, '.').replace(/[−–]/g, '-').replace(/[\u200e\u200f\u2066-\u2069\u0640]/g, '');
+const AR = '\\u0621-\\u064A';
+export const dig = s => String(s == null ? '' : s).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g, '.').replace(/[−–]/g, '-').replace(/[\u200e\u200f\u2066-\u2069\u0640]/g, '');
 export const flat = s => dig(s).replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase();
 const has = (t, ar, la) => new RegExp('(?:^|[^' + AR + '])[وفثبل]?(?:ال|لل)?(?:' + ar + ')(?![' + AR + '])' + (la ? '|(?:^|[^a-zà-ÿ])(?:' + la + ')(?![a-zà-ÿ])' : '')).test(t);
 const COUNT = { 'واحد': 1, 'واحده': 1, 'اثنين': 2, 'اثنان': 2, 'اثنتين': 2, 'ثلاث': 3, 'ثلاثه': 3, 'اربع': 4, 'اربعه': 4, 'خمس': 5, 'خمسه': 5, 'ست': 6, 'سته': 6, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, deux: 2, trois: 3, dos: 2, tres: 3, dois: 2, duas: 2 };
