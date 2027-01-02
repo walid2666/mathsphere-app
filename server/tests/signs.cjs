@@ -29,6 +29,11 @@ const W = process.argv[2] || require('path').join(__dirname, '../../www');
       for (const c of ['ج', 'ه']) for (const s of ['\u0305', '\u0304', '\u20d7']) for (const t of [`ب ${c}${s}ـ`, `ب${s} ${c}${s}ـ`, `ب${s} ${c}ـ${s}`, `طول ب${s}\u00a0${c}${s}ـ = ٥`]) { n++; const l = pen(t, ARA, 1100).flat().map(q => q[0]); if (l.some(z => /^\s*ـ/.test(z)) || !l.some(z => z.includes(c + 'ـ'))) bad.push(t + ' => ' + l.join('|')); const e = show(t, 900); if ([...e.querySelectorAll('*')].some(q => !q.children.length && /^\s*ـ/.test(q.textContent)) || marks(e).some((q, i, A) => q[0] === 'ـ' && (!i || A[i - 1][0] !== c))) bad.push('screen: ' + t); e.remove(); }
       put('the bar covers the tail of جـ and هـ', n, bad);
     }
+    { // the name before a result is set like the result: a bar or an arrow is a line over the letters, never a sign of the font (Walid's file of 2027-01-02: «طول س̅ ص̅:» came out as empty boxes)
+      const bad = [], MARK = /[\u0300-\u036f\u20d0-\u20ff]/, has = (l, k) => (l || []).some(q => (q.l || []).some(x => x.k === k)); let n = 0;
+      for (const [t, mx] of [['طول س̅ ص̅: س ص = ٤ سم', ARA], ['طول ب̅ جـ̅: ٤ سم', ARA], ['المتجه أ\u00a0ب\u20d7: (٢ ، ٣)', ARA], ['طول X̅Y̅: XY = 4', LAT], ['Length of X̅Y̅: XY = 4 cm', { ar: false, r: false, ind: false }]]) { n++; const b = { k: 'ans', raw: 1, mx, t }, L = MWMx.lines(g, b, 1100), T = [], f = g.fillText; g.fillText = z => T.push(z); L.forEach(l => MWMx.draw(g, l, 0, 0, true)); g.fillText = f; if (T.some(z => MARK.test(z))) bad.push('pages: ' + t + ' => ' + T.join('|')); const R = MWMx.read(b); if (!R.every(r => r.name ? has(r.N, 'o') : has(r.P, 'o'))) bad.push('Word: ' + t); }
+      put('bars and arrows in the name of a result', n, bad);
+    }
     { // 3. a short relation at the end of a sentence stands on one line, at every width
       const bad = []; let n = 0;
       for (const [x, y] of [['ل₁', 'ل₂'], ['س', 'ص']]) for (const R of ['⊥', '∥', '=', '≠', '≡']) for (let w = 420; w < 1100; w += 34) { n++; const t = `إذا كان المستقيم يصنع مع الاتجاه الموجب لمحور السينات زاوية حادة ، فبرهن أن ${x} ${R} ${y}`, L = pen(t, ARA, w), i = L.findIndex(l => l.some(q => q[0].includes(R))), l = L[i] || [], s = flat(l); if (!(s.includes(y[0]) && l.filter(q => q[0].trim()).findIndex(q => q[0].includes(R)) > 0) || i < 0) bad.push(w + ': ' + L.map(flat).join(' / '));
